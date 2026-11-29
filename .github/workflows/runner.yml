@@ -259,6 +259,22 @@ jobs:
           cd "dist/$(cat VERSION)"
           sha256sum -c SHA256SUMS
 
+      # The runner image (#1844) is built from that release directory, never from source, so its
+      # binary is the one SHA256SUMS covers. Built here for both architectures with nothing
+      # pushed and no credentials, so a Dockerfile that stops building fails the pull request
+      # that broke it. QEMU is what lets the arm64 `apk add` run on an x86_64 runner.
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the runner image
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat ouroboros-runner/VERSION)
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            --file ouroboros-runner/Dockerfile "ouroboros-runner/dist/$version"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ouroboros-runner-release
@@ -282,6 +298,20 @@ jobs:
         with:
           name: ouroboros-runner-release
           path: ouroboros-runner/dist
+
+      # The image beside the binaries (#1844): the same release directory, tagged v<VERSION> to
+      # match the release. Like the release it is never replaced — a tag that exists is left
+      # alone — and the push is the last step, after the release is published.
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.DOCKER_HOSTNAME }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
       # `gh release create` with files creates a draft, uploads them, then publishes it, so a
       # run cancelled halfway leaves a draft rather than a published release missing a binary.
@@ -319,3 +349,18 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "ouroboros-runner $version" \
             --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Publish the image
+        shell: bash
+        env:
+          REGISTRY: ${{ secrets.DOCKER_HOSTNAME }}
+        run: |
+          set -euo pipefail
+          version=$(cat ouroboros-runner/VERSION)
+          image="$REGISTRY/ouroboros-runner:v$version"
+          if docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
+            printf '::notice::%s is already published, and an image tag is never replaced.\n' "$image"
+            exit 0
+          fi
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            --file ouroboros-runner/Dockerfile --tag "$image" "ouroboros-runner/dist/$version"

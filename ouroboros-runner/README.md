@@ -87,6 +87,22 @@ make release       # a checksummed release, into dist/<version>/
 golangci-lint over the Go, and `make test` runs the installer's suite after the Go one, so both
 need `shellcheck` and a POSIX `sh` on the machine.
 
+### Container image
+
+`Dockerfile` builds the runner image (#1844) from a release directory, never from source, so its
+binary is the one `SHA256SUMS` covers. `release/runner` publishes it for `linux/amd64` and
+`linux/arm64` as `ouroboros-runner:v<VERSION>`, beside the binaries.
+
+```bash
+make release
+docker buildx build --platform linux/amd64,linux/arm64 -f Dockerfile \
+  -t ouroboros-runner:$(cat VERSION) dist/$(cat VERSION)
+```
+
+State is the volume `/var/lib/ouroboros-runner`; enrollment is `OURO_RUNNER_SERVER` and
+`OURO_RUNNER_TOKEN`. Run `enroll` once, then `run` (the default command). Jobs run in containers
+only where the host's `/var/run/docker.sock` is mounted. See the docs' *Run in a container*.
+
 ### Install
 
 On a build machine, the command the Build Farm page's enroll card renders:

@@ -127,6 +127,71 @@ checked in. If it may have leaked, revoke it under **Farm tokens**.
 If your browser blocks the copy, nothing is left live: *Your browser blocked the copy, so the
 token that was just minted has been revoked.* Allow clipboard access for the page and copy again.
 
+## Run in a container
+
+If you run workers in containers, use the official image instead of the installer. It is built
+from the released binary for `linux/amd64` and `linux/arm64`, and published with the release as
+`ouroboros-runner:v<version>` on the registry your deployment publishes to.
+
+The image keeps the runner's identity on a volume at `/var/lib/ouroboros-runner`, and it takes
+the enrollment settings from environment variables. **Enroll once, then run.** The identity stays
+on the volume, so a restarted container reconnects without enrolling again:
+
+```yaml title="docker-compose.yml"
+services:
+  runner-enroll:
+    image: ouroboros-runner:v0.10.0
+    profiles: [enroll]
+    command: ["enroll", "--tenant", "acme-robotics", "--pool", "pool-a"]
+    environment:
+      OURO_RUNNER_SERVER: https://ouroboros.example.com
+      OURO_RUNNER_TOKEN: ${OURO_RUNNER_TOKEN}
+    volumes:
+      - runner-state:/var/lib/ouroboros-runner
+
+  runner:
+    image: ouroboros-runner:v0.10.0
+    restart: unless-stopped
+    volumes:
+      - runner-state:/var/lib/ouroboros-runner
+
+volumes:
+  runner-state:
+```
+
+```bash
+OURO_RUNNER_TOKEN='orb_enroll_…' docker compose --profile enroll run --rm runner-enroll
+docker compose up -d runner
+```
+
+`enroll` refuses to run twice against the same volume, so run it only the first time. To enroll
+again, remove the volume first.
+
+### Running jobs in containers
+
+The image carries no Docker daemon. To let the runner run jobs in containers, mount the host's
+socket where the agent looks for it, and give the container the socket's group:
+
+```yaml
+    volumes:
+      - runner-state:/var/lib/ouroboros-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID}"
+```
+
+:::caution[The socket is root on the host]
+
+Anything that can use the Docker socket can start a container that controls the host. Mount it
+only on a machine you dedicate to the farm. Without the mount, the runner reports that it has no
+container executor and declines jobs that need one. Set <EnvVar name="OURO_RUNNER_NO_SHELL" /> to
+`true` to also stop it running jobs inside its own container.
+
+:::
+
+See [`ouroboros-runner`](../cli/runner/index.mdx#running-in-a-container) for the variables the
+image reads.
+
 ## Enrollment tokens
 
 Each **Copy command** mints a token that enrolls **one** machine and expires after **24
