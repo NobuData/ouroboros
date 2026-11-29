@@ -170,6 +170,7 @@ export class InboxActionHandlers {
       ["facts.confirm", (context) => this.confirmFact(context)],
       ["facts.retire", (context) => this.retireFact(context)],
       ["research.dismiss_watch_item", (context) => this.dismissWatchItem(context)],
+      ["farm.acknowledge_alert", () => Promise.resolve({ acknowledged: true })],
     ]);
   }
 
