@@ -716,6 +716,23 @@ check_contains "$RUNNER_WORKFLOW" '^  SHELLCHECK_VERSION: "v[0-9]+\.[0-9]+\.[0-9
 check_contains "$RUNNER_WORKFLOW" '^  SHELLCHECK_SHA256: "[0-9a-f]{64}"$' \
   "and to that release's digest"
 
+# The runner image (#1844) is built from the release directory and published by the release
+# job beside the binaries, tagged v<VERSION>. Packaging builds it for both architectures
+# without pushing, so a broken Dockerfile fails the pull request that broke it.
+check_exists ouroboros-runner/Dockerfile 'ouroboros-runner ships a Dockerfile'
+check_contains ouroboros-runner/Dockerfile '^COPY .*ouroboros-runner-linux-\$\{TARGETARCH\}' \
+  'the image carries the released binary, not a source build'
+check_contains ouroboros-runner/Dockerfile '^VOLUME /var/lib/ouroboros-runner$' \
+  'the image keeps its state on a volume'
+check_matches "$package_job" '--platform linux/amd64,linux/arm64' \
+  'package/runner builds the image for both architectures without pushing it'
+check_not_matches "$package_job" '--push' 'packaging pushes no image'
+check_matches "$release_job" 'docker/login-action@v[0-9]' 'release/runner logs in to the registry'
+check_matches "$release_job" '--push' 'release/runner publishes the image'
+check_matches "$release_job" 'ouroboros-runner:v\$version' \
+  'the image is tagged v<VERSION> beside the binaries'
+check_matches "$release_job" 'imagetools inspect' 'and a published tag is never replaced'
+
 # ---------------------------------------------------------------------------
 # The database's live pass (#24)
 # ---------------------------------------------------------------------------
