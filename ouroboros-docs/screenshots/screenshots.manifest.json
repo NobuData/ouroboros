@@ -653,7 +653,7 @@
     },
     {
       "id": "user-guide.run.live",
-      "route": "/runs/3b625a7f-8e42-4ddf-af83-bc297e241895?from=dashboard",
+      "route": "/runs/0b3f99f5-afa6-423c-8552-2e025ae879e6?from=dashboard",
       "workspace": "acme-robotics",
       "ready": ".run-entry",
       "clip": "page",
@@ -663,10 +663,10 @@
         ".run-transcript__list > li:nth-last-child(-n+5) .run-entry__time"
       ],
       "caption": "A live loop in the run console: the stage timeline, the agent's transcript, and the changes, resources and guardrails beside it.",
-      "alt": "The run console for a live loop, Loop #1895, #482 Fix flaky CAN-bus telemetry test, with no Demo data or Simulated label and no capability notice; the header with its coding status, standard-fix v14, claude-fable-5, the elapsed time, the branch loop/482-canbus-flake and the Pause loop, Take over in IDE and Abort run controls; the stage timeline with Issue queued, Understand & scope, Effort re-check and Write attack plan done, Split into subtasks and Back to queue skipped, and Code the change on attempt 2/3; the streaming agent transcript with system, tool, model, plan and gate entries; and the Changes so far, Resources and Guardrails cards.",
-      "capturedAt": "2026-10-23T15:39:34.506Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "4651d5819629e1bbcc9dd7d949d1ddd9b1d5f5e6"
+      "alt": "The run console for a live loop, Loop #1894, #482 Fix flaky CAN-bus telemetry test, with no Demo data or Simulated label and no capability notice; the header with its coding status, standard-fix v14, claude-fable-5, the elapsed time, the branch loop/482-canbus-flake and the Pause loop, Take over in IDE and Abort run controls; the stage timeline with Issue queued, Understand & scope, Effort re-check and Write attack plan done, Split into subtasks and Back to queue skipped, and Code the change on attempt 2/3; the streaming agent transcript with system, tool, model, plan and gate entries; and the Changes so far, Resources and Guardrails cards.",
+      "capturedAt": "2026-11-29T05:59:27.159Z",
+      "uiVersion": "0.174.3",
+      "seedRef": "d85cfd8ee54759f3457a405e867fc5f313b14406"
     },
     {
       "id": "user-guide.run.completed",
