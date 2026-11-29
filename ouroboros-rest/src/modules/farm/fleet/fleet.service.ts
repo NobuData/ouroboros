@@ -27,6 +27,8 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import type { Runner } from "../../db/schema";
 import { GATEWAY_CLOCK, type GatewayClock } from "../gateway/gateway.clock";
+import { AppConfigService } from "../../config/config.service";
+import { latestRelease, type AgentVersions } from "./fleet.versions";
 import { farmWindows } from "./fleet.policy";
 import { FleetRepository } from "./fleet.repository";
 import {
@@ -56,6 +58,7 @@ export class FleetService {
   constructor(
     private readonly fleet: FleetRepository,
     @Inject(GATEWAY_CLOCK) private readonly now: GatewayClock,
+    private readonly config: AppConfigService,
   ) {}
 
   /**
@@ -72,14 +75,16 @@ export class FleetService {
   async page(organizationId: string): Promise<FarmResource> {
     const windows = farmWindows(this.now());
 
+    const versions = await this.agentVersions();
     const [runners, pools, aggregates, live] = await Promise.all([
-      this.runners(organizationId),
+      this.runners(organizationId, versions),
       this.pools(organizationId),
       this.fleet.aggregates(organizationId, windows),
       this.fleet.liveBuild(organizationId),
     ]);
 
     return {
+      agentVersions: versions,
       stats: farmStats({
         // The rows the table renders, not a second count of them. A workspace whose fleet
         // changed between two statements would otherwise get a fraction whose denominator
@@ -106,7 +111,20 @@ export class FleetService {
    * @returns The resources the table renders, and the rows the stat row counts — the same
    *   machines, returned together so the two can never be taken from different reads.
    */
-  private async runners(organizationId: string): Promise<FleetView> {
+  /**
+   * The minimum and latest runner versions the badges are judged against.
+   *
+   * @returns `OURO_FARM_MIN_AGENT_VERSION` and the newest stable release in
+   *   `OURO_FARM_RELEASES_DIR`, each `null` when unavailable.
+   */
+  private async agentVersions(): Promise<AgentVersions> {
+    return {
+      minimum: this.config.farmMinAgentVersion ?? null,
+      latest: await latestRelease(this.config.farmReleasesDir),
+    };
+  }
+
+  private async runners(organizationId: string, versions: AgentVersions): Promise<FleetView> {
     const [rows, depths, current, certificates] = await Promise.all([
       this.fleet.runners(organizationId),
       this.fleet.queueDepths(organizationId),
@@ -125,6 +143,7 @@ export class FleetService {
           currentJob: current.get(row.runner.id),
           // Absent means it holds none: a bearer-fallback machine, or a revoked certificate.
           certificate: certificates.get(row.runner.id),
+          versions,
         }),
       ),
       rows: rows.map((row) => row.runner),

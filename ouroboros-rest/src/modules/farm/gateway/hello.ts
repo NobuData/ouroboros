@@ -66,7 +66,12 @@ export type HelloReading =
       /** The line chosen, which `ack.protocol` states. */
       readonly protocol: number;
     }
-  | { readonly kind: "refuse"; readonly refusal: RefusePayload }
+  | {
+      readonly kind: "refuse";
+      readonly refusal: RefusePayload;
+      /** The build the refused agent reported, when its hello carried one (#1845). */
+      readonly agentVersion?: string;
+    }
   | {
       readonly kind: "violation";
       /** One sentence for the log and the agent's `bye`. Codes and paths only, never content. */
@@ -96,7 +101,11 @@ export function readHello(raw: Buffer | string, policy: VersionPolicy): HelloRea
 
     return verdict.accepted
       ? { kind: "hello", envelope: hello, protocol: verdict.protocol }
-      : { kind: "refuse", refusal: verdict.refusal };
+      : {
+          kind: "refuse",
+          refusal: verdict.refusal,
+          agentVersion: hello.payload.agent.version,
+        };
   }
 
   if (isOnlyVersionUnsupported(decoded.diagnostics)) return readForeignHello(raw, policy);
@@ -249,15 +258,22 @@ function readForeignHello(raw: Buffer | string, policy: VersionPolicy): HelloRea
     };
   }
 
+  const agentVersion = typeof agent?.version === "string" ? agent.version : "";
   const verdict = negotiate(
     {
-      version: typeof agent?.version === "string" ? agent.version : "",
+      version: agentVersion,
       protocol_min: agent?.protocol_min as number,
       protocol_max: agent?.protocol_max as number,
     },
     policy,
   );
-  if (!verdict.accepted) return { kind: "refuse", refusal: verdict.refusal };
+  if (!verdict.accepted) {
+    return {
+      kind: "refuse",
+      refusal: verdict.refusal,
+      ...(agentVersion === "" ? {} : { agentVersion }),
+    };
+  }
 
   // The ranges overlap: read the payload as the line chosen. A payload that is not a legal
   // hello of that line cannot be spoken to in it, and is told so rather than guessed at.

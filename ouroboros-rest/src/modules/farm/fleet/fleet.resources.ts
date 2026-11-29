@@ -28,6 +28,11 @@
  * closed in the meantime.
  */
 
+import {
+  runnerVersionStatus,
+  type AgentVersions,
+  type RunnerVersionStatus,
+} from "./fleet.versions";
 import type { BuildJob, DataOrigin, Runner, RunnerCertificate, RunnerPool } from "../../db/schema";
 import { renewAfter } from "../farm.resources";
 
@@ -166,6 +171,16 @@ export interface RunnerCertificateRef {
   readonly renewAfter: string;
 }
 
+/** The last hello a runner was refused, and why (FG.2, #1845). */
+export interface RunnerRefusalRef {
+  /** The `refuse` code, e.g. `version.below_minimum`. */
+  readonly code: string;
+  /** The sentence the agent was told. */
+  readonly detail: string;
+  /** When it was refused, ISO 8601. */
+  readonly at: string;
+}
+
 /** One machine in the fleet, as the runners table draws it. */
 export interface RunnerResource {
   readonly id: string;
@@ -189,6 +204,17 @@ export interface RunnerResource {
   readonly securityMode: string;
   /** The agent build that last connected, or `null` until one has. */
   readonly agentVersion: string | null;
+  /**
+   * The *Outdated* / *Unsupported* badge (FG.2, #1845): where `agentVersion` stands against the
+   * farm's minimum and latest versions. **`null` when not judged** — a lifecycle action's
+   * response carries no reference versions; the fleet page always does.
+   */
+  readonly versionStatus: RunnerVersionStatus | null;
+  /**
+   * The last hello this runner was refused, or `null` — so a refusal is visible in the fleet
+   * and not only in agent logs. Cleared by the next accepted hello.
+   */
+  readonly lastRefusal: RunnerRefusalRef | null;
   /** What the machine called itself. Recognition, never identity. */
   readonly hostname: string | null;
   /** When the last heartbeat arrived, or `null` for a machine that has never connected. */
@@ -276,6 +302,8 @@ export interface LiveBuildResource {
 /** Everything mockup 08 reads, in one payload. */
 export interface FarmResource {
   readonly stats: FarmStatsResource;
+  /** The minimum supported and latest released runner versions the badges are judged against. */
+  readonly agentVersions: AgentVersions;
   /** The fleet, by name — the order the table renders. Retired machines are absent. */
   readonly runners: readonly RunnerResource[];
   /** The pools, by name. */
@@ -296,6 +324,8 @@ export interface RunnerView {
   readonly currentJob: BuildJob | undefined;
   /** Its live certificate, if it holds one. */
   readonly certificate: RunnerCertificate | undefined;
+  /** The versions to judge `agentVersion` against; absent means the badge is not judged. */
+  readonly versions?: AgentVersions;
 }
 
 /** A pool row with its runner count. */
@@ -325,6 +355,19 @@ export function runnerResource(view: RunnerView): RunnerResource {
     desiredState: runner.desired_state,
     securityMode: runner.security_mode,
     agentVersion: runner.agent_version,
+    versionStatus: view.versions
+      ? runnerVersionStatus(runner.agent_version, view.versions, runner.last_refusal_code !== null)
+      : null,
+    lastRefusal:
+      runner.last_refusal_code !== null &&
+      runner.last_refusal_detail !== null &&
+      runner.last_refusal_at !== null
+        ? {
+            code: runner.last_refusal_code,
+            detail: runner.last_refusal_detail,
+            at: runner.last_refusal_at.toISOString(),
+          }
+        : null,
     hostname: runner.hostname,
     lastSeenAt: runner.last_seen_at?.toISOString() ?? null,
     enrolledAt: runner.enrolled_at.toISOString(),

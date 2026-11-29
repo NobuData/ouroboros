@@ -55,6 +55,7 @@ describe("an agent connection", () => {
     Pick<
       AgentGatewayRepository,
       | "recordHello"
+      | "recordRefusal"
       | "poolOfRecord"
       | "recordHeartbeat"
       | "recordTerminal"
@@ -102,6 +103,7 @@ describe("an agent connection", () => {
     sessions = new AgentSessions(() => NOW, metrics);
     repository = {
       recordHello: jest.fn().mockResolvedValue({ ...row, status: "online" }),
+      recordRefusal: jest.fn().mockResolvedValue(undefined),
       poolOfRecord: jest.fn().mockResolvedValue({
         name: "arm-builders",
         policy: { max_concurrency: 2, env_allowlist: ["CCACHE_DIR", "MAKEFLAGS"] },
@@ -199,6 +201,26 @@ describe("an agent connection", () => {
       expect(socket.closedWith).toEqual({ code: 1000, reason: "refused" });
       expect(repository.recordHello).not.toHaveBeenCalled();
       expect(metrics.snapshot(sessions.gauges()).refused.version).toBe(1);
+      // FG.2: the refusal is on the runner row, so the fleet shows it and not only the logs.
+      expect(repository.recordRefusal).toHaveBeenCalledWith(
+        row.organization_id,
+        row.id,
+        {
+          code: "version.below_minimum",
+          detail: "agent 0.1.0 is below this farm's minimum agent version 0.2.0; upgrade the agent",
+          agentVersion: "0.1.0",
+        },
+        NOW,
+      );
+    });
+
+    it("still refuses when the refusal cannot be recorded", async () => {
+      repository.recordRefusal.mockRejectedValueOnce(new Error("db down"));
+      open({ policy: { ...DEFAULT_VERSION_POLICY, minimumAgentVersion: "0.2.0" } });
+
+      await send(fixtureBytes("valid/hello.json"));
+
+      expect(socket.last("refuse").payload.code).toBe("version.below_minimum");
     });
 
     it("refuses a hello that claims mtls on a connection that authenticated by bearer", async () => {

@@ -60,6 +60,16 @@ export interface HelloRecord {
   readonly capabilities: RunnerCapabilities;
 }
 
+/** What a refused `hello` writes to the runner row (#1845). */
+export interface RefusalRecord {
+  /** The `refuse` frame's code, e.g. `version.below_minimum`. */
+  readonly code: string;
+  /** The sentence the agent was told. */
+  readonly detail: string;
+  /** The build that was refused, when its hello said. */
+  readonly agentVersion?: string;
+}
+
 /** What a heartbeat writes to the runner row. */
 export interface HeartbeatRecord {
   /** What the agent said it is doing. */
@@ -220,6 +230,10 @@ export class AgentGatewayRepository {
         agent_version: hello.agentVersion,
         capabilities: hello.capabilities,
         status: "online",
+        // A machine that connected is no longer being refused (V158).
+        last_refusal_code: null,
+        last_refusal_detail: null,
+        last_refusal_at: null,
         last_seen_at: sql<Date>`greatest(${at}::timestamptz, enrolled_at)`,
       })
       .where("organization_id", "=", organizationId)
@@ -227,6 +241,38 @@ export class AgentGatewayRepository {
       .where("desired_state", "<>", "removed")
       .returningAll()
       .executeTakeFirst();
+  }
+
+  /**
+   * Record a refused `hello`, so the fleet can show it and not only the logs (#1845, FG.2).
+   *
+   * The refused build is written to `agent_version` when the hello carried one, which is how the
+   * runners table can say *which* build was turned away. Status and `last_seen_at` are left
+   * alone: a refused agent never became a live session.
+   *
+   * @param organizationId - The workspace, from the connection's identity.
+   * @param runnerId - The runner, from the same.
+   * @param refusal - The `refuse` frame's code and detail, and the build refused if known.
+   * @param at - When the gateway refused it.
+   */
+  async recordRefusal(
+    organizationId: string,
+    runnerId: string,
+    refusal: RefusalRecord,
+    at: Date,
+  ): Promise<void> {
+    await this.database.db
+      .updateTable("runners")
+      .set({
+        last_refusal_code: refusal.code,
+        last_refusal_detail: refusal.detail,
+        last_refusal_at: at,
+        ...(refusal.agentVersion === undefined ? {} : { agent_version: refusal.agentVersion }),
+      })
+      .where("organization_id", "=", organizationId)
+      .where("id", "=", runnerId)
+      .where("desired_state", "<>", "removed")
+      .execute();
   }
 
   /**

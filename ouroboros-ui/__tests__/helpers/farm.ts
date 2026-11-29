@@ -69,6 +69,8 @@ export function farmRunner(over: Partial<FarmRunner> = {}): FarmRunner {
     desiredState: "active",
     securityMode: "mtls",
     agentVersion: "0.9.0",
+    versionStatus: "current",
+    lastRefusal: null,
     hostname: "forge-02.lan",
     lastSeenAt: "2026-09-19T14:01:53.000Z",
     enrolledAt: "2026-08-01T09:00:00.000Z",
@@ -254,6 +256,7 @@ const SEEDED_RUNNERS: readonly Partial<FarmRunner>[] = [
  */
 export function seededFarm(over: Partial<FarmPage> = {}): FarmPage {
   return {
+    agentVersions: { minimum: null, latest: "0.9.0" },
     stats: farmStats(),
     runners: SEEDED_RUNNERS.map((runner, index) =>
       farmRunner({
@@ -292,6 +295,7 @@ export function seededFarm(over: Partial<FarmPage> = {}): FarmPage {
  */
 export function emptyFarm(): FarmPage {
   return {
+    agentVersions: { minimum: null, latest: null },
     stats: {
       runnersOnline: { online: 0, total: 0, note: null, offline: null },
       buildsToday: {

@@ -37,6 +37,7 @@ import {
   queueReading,
   ramReading,
   uptimeReading,
+  versionBadge,
 } from "./runners";
 import { NOT_MEASURED } from "./view";
 
@@ -162,6 +163,18 @@ export const GROUP_SECURITY = "Security";
 export const GROUP_TELEMETRY = "Telemetry snapshot";
 
 /**
+ * The tone and note an *Outdated* or *Unsupported* build puts on the Agent version fact.
+ *
+ * @param runner The runner.
+ * @returns Nothing for a current or unjudged build.
+ */
+function versionFact(runner: FarmRunner): Pick<RunnerFact, "tone" | "note"> {
+  const badge = versionBadge(runner.versionStatus);
+
+  return badge ? { tone: runner.versionStatus === "unsupported" ? "err" : "warn", note: badge.note } : {};
+}
+
+/**
  * The certificate's facts.
  *
  * @param runner The runner.
@@ -285,7 +298,18 @@ export function runnerFacts(
           term: "Agent version",
           value: runner.agentVersion ?? NOT_MEASURED,
           mono: true,
+          ...versionFact(runner),
         },
+        ...(runner.lastRefusal
+          ? [
+              {
+                term: "Last refused",
+                value: `${runner.lastRefusal.code} · ${datedFromNow(runner.lastRefusal.at, nowMs, day)}`,
+                tone: "err" as const,
+                note: runner.lastRefusal.detail,
+              },
+            ]
+          : []),
         {
           term: "Enrolled",
           value: datedFromNow(runner.enrolledAt, nowMs, day),

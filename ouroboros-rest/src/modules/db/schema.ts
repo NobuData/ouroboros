@@ -5474,6 +5474,12 @@ export interface RunnersTable {
   health_noted_at: Date | null;
   /** Who wrote the note; set null if the person is removed. */
   health_noted_by: string | null;
+  /** The `refuse` code of the last hello this runner was refused (V158, #1845); null once it connects. */
+  last_refusal_code: string | null;
+  /** The sentence the agent was told; set and cleared with {@link last_refusal_code}. */
+  last_refusal_detail: string | null;
+  /** When it was refused; set and cleared with {@link last_refusal_code}. */
+  last_refusal_at: Date | null;
 }
 
 /**
@@ -9607,6 +9613,9 @@ export const TABLE_COLUMNS = {
     "health_note",
     "health_noted_at",
     "health_noted_by",
+    "last_refusal_code",
+    "last_refusal_detail",
+    "last_refusal_at",
   ],
   enrollment_tokens: [
     "id",

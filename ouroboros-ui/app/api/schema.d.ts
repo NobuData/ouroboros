@@ -32626,6 +32626,7 @@ export interface components {
          *     one observation over one set of window boundaries.
          */
         FarmPage: {
+            agentVersions: components["schemas"]["FarmAgentVersions"];
             stats: components["schemas"]["FarmStats"];
             /**
              * @description The fleet, by name. **Retired machines are absent** — they keep their rows because
@@ -32638,6 +32639,35 @@ export interface components {
              *     nothing is running.
              */
             live: components["schemas"]["FarmLiveBuild"] | null;
+        };
+        /**
+         * FarmAgentVersions
+         * @description The two reference versions a runner's *Outdated* / *Unsupported* badge is judged against
+         *     ([#1845](https://github.com/NobuData/ouroboros/issues/1845)).
+         */
+        FarmAgentVersions: {
+            /**
+             * @description `OURO_FARM_MIN_AGENT_VERSION` — the oldest agent build the gateway accepts at `hello`.
+             *     Null when no floor is set.
+             */
+            minimum: string | null;
+            /**
+             * @description The newest stable release in `OURO_FARM_RELEASES_DIR`, which is what `install.sh`
+             *     installs. Null when the deployment serves no release.
+             */
+            latest: string | null;
+        };
+        /**
+         * FarmRunnerRefusal
+         * @description The last `hello` a runner was refused ([#1845](https://github.com/NobuData/ouroboros/issues/1845)).
+         */
+        FarmRunnerRefusal: {
+            /** @description The `refuse` frame's code, e.g. `version.below_minimum`. */
+            code: string;
+            /** @description The sentence the agent was told. */
+            detail: string;
+            /** Format: date-time */
+            at: string;
         };
         /**
          * FarmStats
@@ -32796,8 +32826,20 @@ export interface components {
              * @enum {string}
              */
             securityMode: "mtls" | "bearer_fallback";
-            /** @description The agent build that last connected. Null until one has. */
+            /**
+             * @description The agent build that last connected. Null until one has. A refused build is recorded
+             *     here too, so the table can say which build was turned away.
+             */
             agentVersion: string | null;
+            /**
+             * @description The *Outdated* / *Unsupported* badge. `unsupported` is below `agentVersions.minimum`
+             *     or refused at its last `hello`; `outdated` is below `agentVersions.latest`; `unknown`
+             *     has no SemVer build. **Null when not judged** — the response of a drain, undrain or
+             *     removal carries no reference versions.
+             */
+            versionStatus: ("current" | "outdated" | "unsupported" | "unknown") | null;
+            /** @description The last `hello` this runner was refused, or null. Cleared by the next accepted hello. */
+            lastRefusal: components["schemas"]["FarmRunnerRefusal"] | null;
             /** @description What the machine called itself. Recognition, never identity. */
             hostname: string | null;
             /**

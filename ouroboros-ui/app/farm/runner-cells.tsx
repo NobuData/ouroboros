@@ -10,7 +10,12 @@ import { BUILD_FARM_ORIGIN } from "@/app/runs/origin";
 import { Chip, Meter, cx } from "@/app/ui";
 import type { MeterTone } from "@/app/ui";
 
-import { BEARER_FALLBACK_NOTE, RUNNER_PILLS, type RunnerStatus } from "./runners";
+import {
+  BEARER_FALLBACK_NOTE,
+  RUNNER_PILLS,
+  type RunnerStatus,
+  type VersionBadge,
+} from "./runners";
 import { NOT_MEASURED } from "./view";
 
 /** The job cell's link to its run's test results (#335). */
@@ -108,13 +113,20 @@ export const RunnerNameCell = memo(function RunnerNameCell({
  * @param props.status What the fleet last observed.
  * @param props.lastSeen How stale the row is, or `null` for a row that is not offline.
  * @param props.intent What was asked of it and is not yet observed, or `null`.
+ * @param props.badge The *Outdated* / *Unsupported* badge, or `null` (FG.2).
  * @returns The cell.
  */
 export const RunnerStatusCell = memo(function RunnerStatusCell({
   status,
   lastSeen,
   intent,
-}: Readonly<{ status: RunnerStatus; lastSeen: string | null; intent: string | null }>) {
+  badge,
+}: Readonly<{
+  status: RunnerStatus;
+  lastSeen: string | null;
+  intent: string | null;
+  badge: VersionBadge | null;
+}>) {
   const pill = RUNNER_PILLS[status];
 
   return (
@@ -122,6 +134,12 @@ export const RunnerStatusCell = memo(function RunnerStatusCell({
       <Chip dot={pill.dot} tone={pill.tone}>
         {pill.label}
       </Chip>
+      {badge !== null && (
+        <span title={badge.note}>
+          <Chip tone={badge.tone}>{badge.label}</Chip>
+          <span className="sr-only">{badge.note}</span>
+        </span>
+      )}
       {intent !== null && <span className="farm-runners__intent">{intent}</span>}
       {lastSeen !== null && <span className="farm-runners__seen">{lastSeen}</span>}
     </span>

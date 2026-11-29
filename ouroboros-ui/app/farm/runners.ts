@@ -353,6 +353,46 @@ export function jobNumber(number: number): string {
   return `#${number}`;
 }
 
+/* ------------------------------------------------------------------ the version badge */
+
+/** A badge drawn beside the status pill: its word, its hue and what it means in a sentence. */
+export interface VersionBadge {
+  /** `Outdated` or `Unsupported`. */
+  readonly label: string;
+  /** Which hue. */
+  readonly tone: ChipTone;
+  /** The tooltip and the screen-reader text. */
+  readonly note: string;
+}
+
+/**
+ * The badges (FG.2, #1845). A `current` build and one the fleet could not judge (`unknown`, or
+ * `null`) draw nothing: a missing badge is *no news*, and an `unknown` build is shown in the
+ * details sheet.
+ */
+export const VERSION_BADGES: Readonly<Record<"outdated" | "unsupported", VersionBadge>> = {
+  outdated: {
+    label: "Outdated",
+    tone: "warn",
+    note: "A newer runner release is available. Upgrade by re-running install.sh on this machine.",
+  },
+  unsupported: {
+    label: "Unsupported",
+    tone: "err",
+    note: "This runner is below the minimum supported version, or its last connection was refused. Upgrade it by re-running install.sh.",
+  },
+};
+
+/**
+ * The badge a runner's version status draws.
+ *
+ * @param status The payload's `versionStatus`.
+ * @returns The badge, or `null` when nothing is drawn.
+ */
+export function versionBadge(status: FarmRunner["versionStatus"]): VersionBadge | null {
+  return status === "outdated" || status === "unsupported" ? VERSION_BADGES[status] : null;
+}
+
 /* ------------------------------------------------------------------ the rows */
 
 /** One row of the table: flat, formatted, and nothing but primitives — see the module note. */
@@ -367,6 +407,8 @@ export interface RunnerRow {
   readonly pool: string;
   /** Whether the connection fell back to a bearer token (decision **B3**): the shield affix. */
   readonly degraded: boolean;
+  /** The *Outdated* / *Unsupported* badge, or `null` (FG.2). */
+  readonly versionBadge: VersionBadge | null;
   /** What was last observed, in the payload's vocabulary. */
   readonly status: RunnerStatus;
   /** What an operator last intended — what decides between Drain and Undrain (#260). */
@@ -428,6 +470,7 @@ export function runnerRow(runner: FarmRunner, nowMs: number): RunnerRow {
     arch: runner.arch,
     pool: runner.pool,
     degraded: runner.securityMode === "bearer_fallback",
+    versionBadge: versionBadge(runner.versionStatus),
     status: runner.status,
     desiredState: runner.desiredState,
     intent: intentNote(runner.status, runner.desiredState),
@@ -571,6 +614,7 @@ export function rowAnnouncement(row: RunnerRow): string {
   if (row.intent !== null) parts.push(row.intent);
   if (row.lastSeen !== null) parts.push(row.lastSeen);
   if (row.jobNumber !== null && row.jobNote !== null) parts.push(`${row.jobNumber} ${row.jobNote}`);
+  if (row.versionBadge !== null) parts.push(row.versionBadge.label.toLowerCase());
   if (row.degraded) parts.push(BEARER_FALLBACK_SHORT);
 
   return parts.join(", ");
