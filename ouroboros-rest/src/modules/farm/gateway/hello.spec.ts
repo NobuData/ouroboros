@@ -104,6 +104,13 @@ describe("reading a hello", () => {
       expect(reading.kind === "refuse" && reading.refusal.minimum).toBe(1);
     });
 
+    it("carries the refused agent's build, so the refusal can be recorded (FG.2)", () => {
+      const policy: VersionPolicy = { ...DEFAULT_VERSION_POLICY, minimumAgentVersion: "0.9.0" };
+      const reading = readHello(fixtureBytes("valid/hello.json"), policy);
+
+      expect(reading.kind === "refuse" && reading.agentVersion).toBe("0.1.0");
+    });
+
     it("closes on a first frame that is not a hello", () => {
       expect(readHello(fixtureBytes("valid/heartbeat.json"), DEFAULT_VERSION_POLICY)).toEqual({
         kind: "violation",

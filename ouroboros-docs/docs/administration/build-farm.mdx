@@ -214,7 +214,7 @@ The **Runners** table lists the fleet:
 | --- | --- |
 | **Runner** | The machine's name and architecture, such as `linux/arm64`. |
 | **Pool** | The pool it belongs to. |
-| **Status** | **building**, **idle**, **draining**, **offline** or **removed**. An offline row says when the machine was last seen: *last seen 2h ago*. |
+| **Status** | **building**, **idle**, **draining**, **offline** or **removed**. An offline row says when the machine was last seen: *last seen 2h ago*. An **Outdated** or **Unsupported** badge beside it means the runner needs an upgrade — see [Upgrade a runner](#upgrade-a-runner). |
 | **Current job** | The build it is running, if any. |
 | **CPU**, **RAM** | Its last reported load. |
 | **Queue** | Builds waiting for it, such as `q:2`. |
@@ -230,11 +230,32 @@ To see everything about one runner, open its **⋯** menu and choose **View deta
 <Screenshot id="administration.build-farm.runner-detail" />
 
 - **Machine** — pool, status, architecture, host name, agent version, when it was enrolled and
-  its last heartbeat.
+  its last heartbeat. A runner whose last connection was refused also shows **Last refused**: the
+  reason code, when, and the sentence the agent was told.
 - **Security** — how it authenticates (see [How runners authenticate](#how-runners-authenticate))
   and its certificate's serial and validity.
 - **Telemetry snapshot** — its last CPU, RAM, queues and uptime. An offline runner shows no
   snapshot rather than an old one.
+
+## Upgrade a runner
+
+A runner's **Status** cell carries a badge when its agent is behind:
+
+| Badge | What it means |
+| --- | --- |
+| **Outdated** | The agent is older than the newest release your deployment serves — the newest stable version in <EnvVar name="OURO_FARM_RELEASES_DIR" />. It still works. |
+| **Unsupported** | The agent is older than <EnvVar name="OURO_FARM_MIN_AGENT_VERSION" />, or its last connection was refused. The deployment will not accept it. |
+
+No badge means the agent is current, or has not reported a version yet. **Unsupported** needs
+<EnvVar name="OURO_FARM_MIN_AGENT_VERSION" /> to be set, which it is not by default.
+
+A refused agent exits instead of retrying, so the runner then shows **offline**. Its **View
+details** sheet keeps the reason under **Last refused** until the machine connects again.
+
+To upgrade, run [`install.sh`](../cli/install-sh.mdx) on the machine again — `curl` it from your
+deployment as the **Enroll a runner** card shows. An enrolled machine needs no token: the script
+installs the newest release and keeps the runner's identity, so it keeps its name and its pool.
+The badge clears when the upgraded agent reconnects.
 
 ## Draining and removing a runner
 
@@ -312,7 +333,8 @@ those machines to a certificate — **Remove** them and enroll them again withou
   permit it. Enroll with a client certificate, or see
   [The bearer-token fallback](#the-bearer-token-fallback).
 - **A runner is refused as too old.** Its agent is older than
-  <EnvVar name="OURO_FARM_MIN_AGENT_VERSION" />. Install a newer agent on the machine.
+  <EnvVar name="OURO_FARM_MIN_AGENT_VERSION" />. The runner shows an **Unsupported** badge and the
+  reason under **Last refused**. [Upgrade it](#upgrade-a-runner).
 - **A runner shows offline.** The agent stopped or lost its connection. Check the agent on the
   machine; it reconnects on its own once it can reach the deployment.
 - **Remove is not offered.** The runner is connected and not draining. **Drain** it first.

@@ -355,3 +355,62 @@ describe("the live build", () => {
     });
   });
 });
+
+describe("a runner's version badge", () => {
+  const versions = { minimum: "0.4.0", latest: "0.6.0" };
+
+  it("is judged against the minimum and latest versions", () => {
+    const status = (agent_version: string | null) =>
+      runnerResource({
+        runner: runner({ agent_version }),
+        poolName: "p",
+        queueDepth: 0,
+        currentJob: undefined,
+        certificate: undefined,
+        versions,
+      }).versionStatus;
+
+    expect(status("0.3.9")).toBe("unsupported");
+    expect(status("0.5.0")).toBe("outdated");
+    expect(status("0.6.0")).toBe("current");
+    expect(status("0.7.0")).toBe("current");
+    expect(status("not-a-version")).toBe("unknown");
+    expect(status(null)).toBe("unknown");
+  });
+
+  it("is not judged when no reference versions are given", () => {
+    const resource = runnerResource({
+      runner: runner({ agent_version: "0.1.0" }),
+      poolName: "p",
+      queueDepth: 0,
+      currentJob: undefined,
+      certificate: undefined,
+    });
+
+    expect(resource.versionStatus).toBeNull();
+    expect(resource.lastRefusal).toBeNull();
+  });
+
+  it("shows a refused hello, and calls the runner unsupported whatever its version", () => {
+    const resource = runnerResource({
+      runner: runner({
+        agent_version: "0.6.0",
+        last_refusal_code: "version.below_minimum",
+        last_refusal_detail: "upgrade the agent",
+        last_refusal_at: new Date("2026-09-19T12:00:00.000Z"),
+      }),
+      poolName: "p",
+      queueDepth: 0,
+      currentJob: undefined,
+      certificate: undefined,
+      versions,
+    });
+
+    expect(resource.versionStatus).toBe("unsupported");
+    expect(resource.lastRefusal).toEqual({
+      code: "version.below_minimum",
+      detail: "upgrade the agent",
+      at: "2026-09-19T12:00:00.000Z",
+    });
+  });
+});

@@ -26,6 +26,7 @@ import {
   runnerRows,
   sortRunners,
   uptimeReading,
+  versionBadge,
 } from "@/app/farm/runners";
 import { NOT_MEASURED } from "@/app/farm/view";
 
@@ -235,6 +236,7 @@ describe("a row", () => {
       desiredState: "active",
       intent: null,
       degraded: false,
+      versionBadge: null,
       dim: false,
       lastSeen: null,
       jobNumber: "#479",
@@ -289,6 +291,17 @@ describe("a row", () => {
     expect(row.cpuMeter).toBeNull();
     expect(row.ram).toBe("5.0/64 GB");
     expect(row.dim).toBe(false);
+  });
+
+  it("draws an Outdated or Unsupported badge, and nothing for a current or unjudged build", () => {
+    const badge = (versionStatus: Parameters<typeof versionBadge>[0]) =>
+      runnerRow(farmRunner({ versionStatus }), FARM_READ_AT).versionBadge?.label ?? null;
+
+    expect(badge("outdated")).toBe("Outdated");
+    expect(badge("unsupported")).toBe("Unsupported");
+    expect(badge("current")).toBeNull();
+    expect(badge("unknown")).toBeNull();
+    expect(badge(null)).toBeNull();
   });
 
   it("marks a bearer-fallback connection as degraded, and an mTLS one as not", () => {

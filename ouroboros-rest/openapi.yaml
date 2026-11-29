@@ -15,7 +15,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest
-  version: "0.43.13"
+  version: "0.43.14"
   summary: The public API of Ouroboros — the only boundary between the browser and everything behind it.
   description: |-
     The **communications layer** of
@@ -72905,8 +72905,10 @@ components:
         Everything mockup 08 reads ([#254](https://github.com/NobuData/ouroboros/issues/254)), as
         one observation over one set of window boundaries.
       additionalProperties: false
-      required: [stats, runners, pools, live]
+      required: [agentVersions, stats, runners, pools, live]
       properties:
+        agentVersions:
+          $ref: "#/components/schemas/FarmAgentVersions"
         stats:
           $ref: "#/components/schemas/FarmStats"
         runners:
@@ -72927,6 +72929,44 @@ components:
           description: |-
             The build the LIVE card shows — the one that started most recently — or null when
             nothing is running.
+
+    FarmAgentVersions:
+      type: object
+      title: FarmAgentVersions
+      description: |-
+        The two reference versions a runner's *Outdated* / *Unsupported* badge is judged against
+        ([#1845](https://github.com/NobuData/ouroboros/issues/1845)).
+      additionalProperties: false
+      required: [minimum, latest]
+      properties:
+        minimum:
+          type: [string, "null"]
+          description: |-
+            `OURO_FARM_MIN_AGENT_VERSION` — the oldest agent build the gateway accepts at `hello`.
+            Null when no floor is set.
+        latest:
+          type: [string, "null"]
+          description: |-
+            The newest stable release in `OURO_FARM_RELEASES_DIR`, which is what `install.sh`
+            installs. Null when the deployment serves no release.
+
+    FarmRunnerRefusal:
+      type: object
+      title: FarmRunnerRefusal
+      description: |-
+        The last `hello` a runner was refused ([#1845](https://github.com/NobuData/ouroboros/issues/1845)).
+      additionalProperties: false
+      required: [code, detail, at]
+      properties:
+        code:
+          type: string
+          description: The `refuse` frame's code, e.g. `version.below_minimum`.
+        detail:
+          type: string
+          description: The sentence the agent was told.
+        at:
+          type: string
+          format: date-time
 
     FarmStats:
       type: object
@@ -73111,6 +73151,8 @@ components:
           desiredState,
           securityMode,
           agentVersion,
+          versionStatus,
+          lastRefusal,
           hostname,
           lastSeenAt,
           enrolledAt,
@@ -73161,7 +73203,24 @@ components:
         agentVersion:
           type: [string, "null"]
           description: |-
-            The agent build that last connected. Null until one has.
+            The agent build that last connected. Null until one has. A refused build is recorded
+            here too, so the table can say which build was turned away.
+        versionStatus:
+          oneOf:
+            - type: string
+              enum: [current, outdated, unsupported, unknown]
+            - type: "null"
+          description: |-
+            The *Outdated* / *Unsupported* badge. `unsupported` is below `agentVersions.minimum`
+            or refused at its last `hello`; `outdated` is below `agentVersions.latest`; `unknown`
+            has no SemVer build. **Null when not judged** — the response of a drain, undrain or
+            removal carries no reference versions.
+        lastRefusal:
+          oneOf:
+            - $ref: "#/components/schemas/FarmRunnerRefusal"
+            - type: "null"
+          description: |-
+            The last `hello` this runner was refused, or null. Cleared by the next accepted hello.
         hostname:
           type: [string, "null"]
           description: |-

@@ -288,7 +288,12 @@ function runnerColumns(
       key: "status",
       header: RUNNER_COLUMNS.status,
       cell: (row) => (
-        <RunnerStatusCell intent={row.intent} lastSeen={row.lastSeen} status={row.status} />
+        <RunnerStatusCell
+          badge={row.versionBadge}
+          intent={row.intent}
+          lastSeen={row.lastSeen}
+          status={row.status}
+        />
       ),
     },
     {

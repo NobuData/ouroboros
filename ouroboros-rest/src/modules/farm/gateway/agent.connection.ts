@@ -197,6 +197,7 @@ export class AgentConnection {
       return;
     }
     if (reading.kind === "refuse") {
+      await this.recordRefusal(reading.refusal, reading.agentVersion);
       await this.refuse(reading.refusal, "version");
       return;
     }
@@ -471,6 +472,29 @@ export class AgentConnection {
         detail: REDRAIN_DETAIL,
       }),
     );
+  }
+
+  /**
+   * Remember a version refusal on the runner row so the fleet shows it (#1845).
+   *
+   * Best effort: the agent must still be told, so a failed write is logged and not thrown.
+   *
+   * @param refusal - What the agent is about to be told.
+   * @param agentVersion - The build refused, if its hello said.
+   */
+  private async recordRefusal(refusal: RefusePayload, agentVersion?: string): Promise<void> {
+    try {
+      await this.context.repository.recordRefusal(
+        this.runner.organization_id,
+        this.runner.id,
+        { code: refusal.code, detail: refusal.detail, agentVersion },
+        this.context.now(),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not record the refusal of runner ${this.runner.id}: ${String(error)}`,
+      );
+    }
   }
 
   /**
