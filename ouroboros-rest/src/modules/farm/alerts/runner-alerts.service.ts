@@ -68,7 +68,7 @@ export async function queuedPools(
   const scope =
     organizationIds === undefined
       ? sql``
-      : sql`and j.organization_id = any(${[...organizationIds]}::uuid[])`;
+      : sql`and j.organization_id = any(${[...organizationIds]}::text[])`;
   const { rows } = await sql<{
     organization_id: string;
     pool_id: string;
@@ -76,6 +76,7 @@ export async function queuedPools(
     queued: number;
     oldest: Date;
     online: number;
+    last_offline: Date | null;
     overdue: number;
   }>`
     select j.organization_id, j.pool_id, p.name as pool, count(*)::integer as queued,
@@ -86,6 +87,12 @@ export async function queuedPools(
                and r.pool_id = j.pool_id
                and r.desired_state = 'active'
                and r.status in ('online', 'building')) as online,
+           (select max(r.last_seen_at)
+              from ouroboros.runners r
+             where r.organization_id = j.organization_id
+               and r.pool_id = j.pool_id
+               and r.desired_state = 'active'
+               and r.status = 'offline') as last_offline,
            (count(*) filter (where j.queued_at <= ${cutoff}))::integer as overdue
       from ouroboros.build_jobs j
       join ouroboros.runner_pools p
@@ -100,6 +107,7 @@ export async function queuedPools(
     queued: row.queued,
     oldestQueuedAt: new Date(row.oldest),
     onlineRunners: row.online,
+    lastOfflineSeenAt: row.last_offline === null ? null : new Date(row.last_offline),
     overdue: row.overdue,
   }));
 }

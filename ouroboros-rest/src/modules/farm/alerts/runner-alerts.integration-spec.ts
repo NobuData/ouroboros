@@ -4,6 +4,8 @@
  *   - a pool whose last runner went offline, with a job queued, files **one** `runner_pool_offline`
  *     item however often the farm is swept;
  *   - the item resolves itself (`source_resolved`) when a runner returns;
+ *   - a runner that returns and goes offline again, with the same job still queued, files a new
+ *     item;
  *   - a job queued past the window files **one** `job_waiting_no_runner` item and resolves itself
  *     when the job starts.
  *
@@ -108,6 +110,29 @@ describe("runner alerts", () => {
     await api.nest.get(DecisionSourceWatcher).sweep(workspace.id);
 
     expect(await items(workspace, POOL_OFFLINE_KIND)).toEqual(["resolved"]);
+  });
+
+  it("files a new pool-offline item when a returned runner goes offline again", async () => {
+    const workspace = await farm("offline");
+    await queueJob(workspace, 1);
+    const alerts = api.nest.get(RunnerAlertsService);
+    const watcher = api.nest.get(DecisionSourceWatcher);
+    const setRunner = (status: "online" | "offline", secondsAhead: number) =>
+      api.sql.query(
+        `update ouroboros.runners
+            set status = $2, last_seen_at = now() + make_interval(secs => $3::integer)
+          where organization_id = $1`,
+        [workspace.id, status, secondsAhead],
+      );
+
+    await alerts.sweep();
+    await setRunner("online", 30);
+    await watcher.sweep(workspace.id);
+    await setRunner("offline", 60);
+    await alerts.sweep();
+    await alerts.sweep();
+
+    expect(await items(workspace, POOL_OFFLINE_KIND)).toEqual(["resolved", "open"]);
   });
 
   it("files a job-waiting item for a job queued past the window, and closes it when the job starts", async () => {
