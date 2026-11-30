@@ -216,7 +216,8 @@ and busybox, against a fixture release, a staged root and stubbed service manage
 `ouroboros-runner-v<version>` release into the directory ouroboros-rest serves releases from
 (`OURO_FARM_RELEASES_DIR`), verifies it against its `SHA256SUMS`, and renames it into place — or
 does nothing when it is already there, so it can run from cron. `--keep N` prunes older versions.
-It needs `gh`, signed in or with `GH_TOKEN`. Its suite is `tests/refresh-releases.test.sh`.
+It uses `gh` when that is signed in (or `GH_TOKEN` is set) and otherwise fetches anonymously with
+`curl`, which is enough for a public repository. Its suite is `tests/refresh-releases.test.sh`.
 
 ### Enrol, then run
 

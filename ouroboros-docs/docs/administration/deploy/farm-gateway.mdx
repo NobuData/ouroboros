@@ -133,12 +133,19 @@ refresh-releases.sh --dir /srv/ouroboros/runner-releases
 | `--keep N` | Afterwards, removes all but the newest `N` versions. Without it every version is kept. |
 | `--repo OWNER/NAME` | The GitHub repository the releases are in. |
 
-It needs the GitHub CLI, `gh`, signed in to an account that can read the repository: run
-`gh auth login` once, or set `GH_TOKEN`. It does nothing when the directory already holds the
-newest release, so it is safe to run on a schedule — for example every hour from cron:
+It needs only `curl`: the Ouroboros repository and its releases are public, so no GitHub account
+or token is required. When the GitHub CLI, `gh`, is installed and signed in (`gh auth login`, or
+`GH_TOKEN` set), the script uses it instead. A `--repo` that is private needs that signed-in `gh`.
+
+GitHub allows 60 anonymous API requests an hour from one address, shared with everything else
+there that asks anonymously. A run makes one to three. If your address is often at the limit,
+sign `gh` in or set `GH_TOKEN`.
+
+The script does nothing when the directory already holds the newest release, so it is safe to run
+on a schedule — for example every hour from cron:
 
 ```bash
-0 * * * * GH_TOKEN=<token> /usr/local/bin/refresh-releases.sh --dir /srv/ouroboros/runner-releases --keep 3
+0 * * * * /usr/local/bin/refresh-releases.sh --dir /srv/ouroboros/runner-releases --keep 3
 ```
 
 ## Checking it
