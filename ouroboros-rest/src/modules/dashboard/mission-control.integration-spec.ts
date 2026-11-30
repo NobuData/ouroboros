@@ -745,7 +745,8 @@ describe("mission control, end to end", () => {
 
       const dashboard = await dashboardOf(owner, workspace);
 
-      expect(dashboard.stats.merged7d).toEqual({ count: 1, deltaVsPrior: 1 });
+      // No prior week holds a row, so there is no delta — null (DJ.2, #1316), not a rise from zero.
+      expect(dashboard.stats.merged7d).toEqual({ count: 1, deltaVsPrior: null });
       expect(dashboard.pulse.mergeRate).toBe(1);
       expect(dashboard.pulse.avgCycleSeconds).toBeCloseTo(600, 0);
       expect(dashboard.activity.mergedSinceMorning).toBe(1);
@@ -778,7 +779,7 @@ describe("mission control, end to end", () => {
       const dashboard = await dashboardOf(owner, workspace);
 
       expect(dashboard.pulse.mergeRate).toBeCloseTo(11 / 41, 10);
-      expect(dashboard.stats.merged7d).toEqual({ count: 11, deltaVsPrior: 11 });
+      expect(dashboard.stats.merged7d).toEqual({ count: 11, deltaVsPrior: null });
     });
 
     it("splits this window from the prior one at whole UTC days", async () => {
@@ -815,8 +816,8 @@ describe("mission control, end to end", () => {
       const dashboard = await dashboardOf(owner, workspace);
 
       expect(dashboard.pulse.interventions7d).toBe(1);
-      // No pull request closed, so there is no rate — drawn as the documented zero.
-      expect(dashboard.pulse.mergeRate).toBe(0);
+      // No pull request closed, so there is no rate — null, no data (DJ.2, #1316).
+      expect(dashboard.pulse.mergeRate).toBeNull();
     });
 
     it("measures 'since this morning' from midnight UTC, as today's point of the window", async () => {

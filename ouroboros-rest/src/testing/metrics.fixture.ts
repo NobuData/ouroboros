@@ -12,13 +12,18 @@ import { ROLLUP_EXTRACTORS } from "../modules/insights/rollup/rollup.extractors"
 import { RollupService } from "../modules/insights/rollup/rollup.service";
 import type { ApiHarness } from "./harness.fixture";
 
-/** The dashboard's shared figures, as `MetricsService` answers them over seven days. */
+/**
+ * The dashboard's shared figures, as `MetricsService` answers them over seven days. A figure
+ * with nothing of the asked origin to compute it from is null — no data, never a zero floor
+ * (DJ.2, [#1316](https://github.com/NobuData/ouroboros/issues/1316)) — exactly as the dashboard
+ * reports it.
+ */
 export interface SharedFigures {
-  readonly merged7d: { readonly count: number; readonly deltaVsPrior: number };
-  readonly mergeRate: number;
-  readonly avgCycleSeconds: number;
-  readonly interventions7d: number;
-  readonly mergedSinceMorning: number;
+  readonly merged7d: { readonly count: number | null; readonly deltaVsPrior: number | null };
+  readonly mergeRate: number | null;
+  readonly avgCycleSeconds: number | null;
+  readonly interventions7d: number | null;
+  readonly mergedSinceMorning: number | null;
 }
 
 /**
@@ -45,11 +50,11 @@ export async function sharedFigures(
   ]);
 
   return {
-    merged7d: { count: merged.value ?? 0, deltaVsPrior: merged.delta ?? 0 },
-    mergeRate: (rate.value ?? 0) / 100,
-    avgCycleSeconds: (cycle.value ?? 0) / 1000,
-    interventions7d: interventions.value ?? 0,
-    mergedSinceMorning: merged.series.at(-1)?.value ?? 0,
+    merged7d: { count: merged.value, deltaVsPrior: merged.delta },
+    mergeRate: rate.value === null ? null : rate.value / 100,
+    avgCycleSeconds: cycle.value === null ? null : cycle.value / 1000,
+    interventions7d: interventions.value,
+    mergedSinceMorning: merged.value === null ? null : (merged.series.at(-1)?.value ?? 0),
   };
 }
 

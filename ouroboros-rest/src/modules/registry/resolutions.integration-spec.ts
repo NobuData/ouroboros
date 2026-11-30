@@ -230,7 +230,7 @@ describe("the latest resolution snapshot read", () => {
         await run(workspace, 102),
         snapshotOf(resolve(withHealth({ anthropic: "error" })), {
           durationMs: 61,
-          hops: new Map([[2, { durationMs: 61 }]]),
+          hops: new Map([[3, { durationMs: 61 }]]),
         }),
         "2026-09-13T10:00:00.000Z",
       );
@@ -239,9 +239,10 @@ describe("the latest resolution snapshot read", () => {
         await latest(owner, workspace.slug, "coder-max").expect(200),
       );
 
-      // The later run, whose primary was dropped — so the hop that resolved is Copilot's.
+      // The later run, whose primary was dropped — and Copilot's hop with it, for its provider's
+      // terms (#1304) — so the hop that resolved is the third.
       expect(snapshot?.run.issueNumber).toBe(102);
-      expect(snapshot?.resolvedHopIndex).toBe(2);
+      expect(snapshot?.resolvedHopIndex).toBe(3);
       expect(snapshot?.chain[0]).toMatchObject({
         alias: "coder-max",
         decision: "dropped",

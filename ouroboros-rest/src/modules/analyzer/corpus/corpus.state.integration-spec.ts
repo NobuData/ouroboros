@@ -165,6 +165,8 @@ describe("the corpus-state read", () => {
       sufficient: false,
       minimumDaysWithBuilds: MINIMUM_DAYS_WITH_BUILDS,
       analyzed: null,
+      // The origin the corpus was counted for — live unless another is asked (DJ.2, #2022).
+      origin: "live",
     });
   });
 

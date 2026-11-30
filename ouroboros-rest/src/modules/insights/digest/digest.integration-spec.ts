@@ -37,7 +37,7 @@ import { METRICS_CLOCK } from "../metrics/metrics.service";
 import { formatCompact, formatDelta, formatFigure, formatMoney } from "../page/page.format";
 import type { InsightsResource } from "../page/page.resources";
 import { addDays, utcDay } from "../rollup/rollup.days";
-import { DIGEST_CONTENT_VERSION } from "./digest.assembly";
+import { DIGEST_CONTENT_VERSION, NO_LIVE_RUNS } from "./digest.assembly";
 import { DIGEST_ERRORS } from "./digest.errors";
 import type { InsightsDigestPreviewResource, InsightsDigestResource } from "./digest.resources";
 import { DigestRunner } from "./digest.runner";
@@ -410,7 +410,8 @@ describe("the weekly digest, against a migrated database and mailpit", () => {
       const [mail] = await mailpit.messages();
 
       for (const part of [mail.text, mail.html]) {
-        expect(part).toContain("Nothing to report this week.");
+        // A week with no history at all is a week no live loop ran in (DJ.2): that sentence.
+        expect(part).toContain(NO_LIVE_RUNS);
         expect(part).not.toContain("Autonomous merge rate");
       }
       expect(mail.text).not.toMatch(/: (0|0%|—)\b/);

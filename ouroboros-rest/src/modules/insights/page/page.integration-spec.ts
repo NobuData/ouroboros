@@ -468,8 +468,9 @@ describe("the Insights page, against a migrated database", () => {
 
       expect(payload.range).toBe("30d");
       expect(payload.usage).toEqual({ pricing: "none", tokens: 0, unpricedTokens: 0 });
-      expect(payload.head).toEqual({ range: "7d", mergedPrs: 0, interventions: 0 });
-      expect(payload.kpis.map((card) => card.value)).toEqual([null, null, null, null, 0]);
+      // No data is null, never a zero floor (DJ.2, #1316) — the head says so as the cards do.
+      expect(payload.head).toEqual({ range: "7d", mergedPrs: null, interventions: null });
+      expect(payload.kpis.map((card) => card.value)).toEqual([null, null, null, null, null]);
       expect(barCards(payload.hbars).map((card) => [card.bars.length, card.line])).toEqual([
         [0, null],
         [0, null],

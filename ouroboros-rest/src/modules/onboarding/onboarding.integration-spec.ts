@@ -212,6 +212,8 @@ describe("the onboarding wizard API", () => {
         "id",
         "organization_id",
         "picked_ticket_id",
+        // A stamp, not a status (V105).
+        "protected_paths_edited_at",
         "repo_ref",
         "selected_template",
         "updated_at",

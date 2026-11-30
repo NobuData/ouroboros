@@ -108,12 +108,13 @@ describe("classification & routing", () => {
        values ($1, 'rig-pool', 'shell') returning id`,
       [org],
     );
+    // `git: true`: dispatch offers a build only to a runner that can check source out (#991).
     const runner = await one<{ id: string }>(
       `insert into ${SCHEMA_NAME}.runners
          (organization_id, pool_id, name, arch, status, desired_state, security_mode,
           cert_serial, capabilities)
        values ($1, $2, 'helios-rig-02', 'linux/arm64', 'offline', 'active', 'mtls', '4a730001',
-               '{"executors": ["shell"]}'::jsonb)
+               '{"executors": ["shell"], "git": true}'::jsonb)
        returning id`,
       [org, pool.id],
     );

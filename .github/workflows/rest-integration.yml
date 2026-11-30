@@ -1,17 +1,46 @@
 name: ouroboros-rest · integration
 
-# The integration suite `ci/rest` used to end with, as a workflow of its own that runs only
-# when somebody dispatches it:
+# The integration suite `ci/rest` used to end with, as a workflow of its own (#2084):
 #
-#     gh workflow run rest-integration.yml              # main
+#   * on every push to `main` that touches what the suite reads — the same path filters as
+#     rest.yml, which names them all: this module's source, `ouroboros-db`'s migrations, the
+#     engine's OpenAPI document, the published contracts;
+#   * nightly, so drift from a change outside those paths (a base image, a dependency the
+#     lockfile resolves differently) still surfaces within a day;
+#   * and by hand, for a branch, before it merges:
+#
 #     gh workflow run rest-integration.yml --ref <branch>
 #
-# It has no `push` or `pull_request` trigger, deliberately, so it is no status check and
-# gates nothing — neither a merge nor `publish/rest`. Dispatch it for a change that touches
-# what the suite reads: this module's source, `ouroboros-db`'s migrations, or the engine's
-# OpenAPI document (the path filters in rest.yml name them all).
+# It has no `pull_request` trigger, deliberately, so it is no status check and gates nothing —
+# neither a merge nor `publish/rest`. The suite takes about half an hour, which would sit on
+# every pull request that touches this module; a red run on `main` is a ticket, not a block.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "ouroboros-rest/**"
+      - "ouroboros-db/migrations/**"
+      - "ouroboros-db/flyway.toml"
+      - "ouroboros-db/run.sh"
+      - "schemas/workflow-dsl/**"
+      - "schemas/plan/**"
+      - "schemas/runner-protocol/**"
+      - "schemas/hil-results/**"
+      - "schemas/triage/**"
+      - "schemas/synthesize-findings/**"
+      - "ouroboros-engine/openapi.yaml"
+      - "ouroboros-engine/src/ouroboros_engine/analysis/changepoint.py"
+      - "docs/mockups/05-workflow-code.html"
+      - "docs/mockups/10-run-detail.html"
+      - "docker-compose.yml"
+      - ".github/workflows/rest-integration.yml"
+      - "package.json"
+      - "yarn.lock"
+      - "turbo.json"
+      - ".yarnrc.yml"
+  schedule:
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +54,8 @@ jobs:
   integration:
     name: integration/rest
     runs-on: ubuntu-latest
+    # The suite takes about half an hour; twice that is a hang, not a slow run.
+    timeout-minutes: 60
 
     # No service container and no migration step (#37). The harness starts
     # `postgres:17-alpine` through Testcontainers and migrates it with the pinned

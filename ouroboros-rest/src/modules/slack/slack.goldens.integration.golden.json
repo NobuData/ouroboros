@@ -251,18 +251,18 @@
       ]
     },
     "digest": {
-      "text": "✦ Weekly insights — Nothing to report this week.",
+      "text": "✦ Weekly insights — No live loop ran in this workspace this week.",
       "blocks": [],
       "attachments": [
         {
           "color": "#8a94a3",
-          "fallback": "✦ Weekly insights — Nothing to report this week.",
+          "fallback": "✦ Weekly insights — No live loop ran in this workspace this week.",
           "blocks": [
             {
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*✦ Weekly insights — Nothing to report this week.*"
+                "text": "*✦ Weekly insights — No live loop ran in this workspace this week.*"
               }
             },
             {

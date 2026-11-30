@@ -10,6 +10,7 @@ import type { RunControlResource } from "../controls/controls.resources";
 import { INGEST_ERRORS } from "../ingest/ingest.errors";
 import { seedIngestBench, seedReservableJob, type IngestBench } from "../ingest/ingest.fixture";
 import type { RunOpenedResource } from "../ingest/ingest.resources";
+import { RUN_BUILD_ERRORS } from "../run-builds/run-builds.errors";
 import { TENANT_HEADER } from "../tenancy/tenant.resolver";
 
 /**
@@ -59,9 +60,13 @@ const ROUTES: Readonly<Record<string, Isolation>> = {
   "GET /api/v1/runs/:id/transcript.jsonl": "public",
   "GET /api/v1/runs/:id/controls": "public",
   "POST /api/v1/runs/:id/controls": "public",
+  "GET /api/v1/runs/:id/test-runs": "public",
+  "PUT /api/v1/runs/:id/pr-intents": "public",
   "POST /internal/runs": "reference",
   "POST /internal/runs/:id/resources": "reference",
   "POST /internal/runs/:id/controls/:controlId/ack": "reference",
+  "GET /internal/runs/:id/builds/:jobId": "reference",
+  "POST /internal/runs/:id/builds/:jobId/cancel": "reference",
   "POST /internal/runs/:id/stage-transitions": "fleet",
   "POST /internal/runs/:id/events": "fleet",
   "PUT /internal/runs/:id/files": "fleet",
@@ -71,6 +76,10 @@ const ROUTES: Readonly<Record<string, Isolation>> = {
   "POST /internal/runs/:id/heartbeat": "fleet",
   "PUT /internal/runs/:id/checkpoint": "fleet",
   "POST /internal/runs/:id/finish": "fleet",
+  "POST /internal/runs/:id/builds": "fleet",
+  "POST /internal/runs/:id/push": "fleet",
+  "POST /internal/runs/:id/push/result": "fleet",
+  "POST /internal/runs/:id/pull-request": "fleet",
 };
 
 describe("org isolation across every run route", () => {
@@ -111,12 +120,14 @@ describe("org isolation across every run route", () => {
   }
 
   /** Call the internal channel as the simulator. */
-  function internal(method: "post" | "put", path: string, body: object = {}): request.Test {
-    return api.anonymous(method, path).set(INTERNAL_KEY_HEADER, SIMULATOR_SECRET).send(body);
+  function internal(method: "get" | "post" | "put", path: string, body: object = {}): request.Test {
+    const call = api.anonymous(method, path).set(INTERNAL_KEY_HEADER, SIMULATOR_SECRET);
+
+    return method === "get" ? call : call.send(body);
   }
 
   /** Call the public API as a tenant's owner, in the tenant's own workspace. */
-  function asOwner(at: Tenant, method: "get" | "post", path: string): request.Test {
+  function asOwner(at: Tenant, method: "get" | "post" | "put", path: string): request.Test {
     return api.as(at.owner)(method, path).set(TENANT_HEADER, at.bench.workspace.slug);
   }
 
@@ -141,15 +152,18 @@ describe("org isolation across every run route", () => {
   describe("public routes — another workspace's run is one that never existed", () => {
     const perRun = Object.entries(ROUTES)
       .filter(([signature, isolation]) => isolation === "public" && signature.includes(":id"))
-      .map(([signature]) => signature.split(" ") as ["GET" | "POST", string]);
+      .map(([signature]) => signature.split(" ") as ["GET" | "POST" | "PUT", string]);
 
     it.each(perRun)("%s %s answers 404 run_not_found", async (method, path) => {
       const home = await tenant();
       const foreign = await tenant();
-      const verb = method.toLowerCase() as "get" | "post";
+      const verb = method.toLowerCase() as "get" | "post" | "put";
       const send = (id: string) => {
         const call = asOwner(home, verb, path.replace(":id", id));
-        return verb === "post" ? call.send({ kind: "pause" }) : call;
+        // A body each write accepts — a control, and an intent toggle — so a 404 is the run's.
+        if (verb === "post") return call.send({ kind: "pause" });
+        if (verb === "put") return call.send({ blockUntilGreen: true });
+        return call;
       };
 
       const refused = await send(foreign.run.id).expect(404);
@@ -253,6 +267,35 @@ describe("org isolation across every run route", () => {
       );
       expect(rows[0].state).toBe("delivered");
     });
+
+    it.each([
+      ["GET", "/internal/runs/:id/builds/:jobId"],
+      ["POST", "/internal/runs/:id/builds/:jobId/cancel"],
+    ] as const)("%s %s refuses another workspace's build job", async (method, path) => {
+      const home = await tenant();
+      const foreign = await tenant();
+      const job = await seedReservableJob(api, foreign.bench, 901);
+      const status = async (): Promise<string> => {
+        const { rows } = await api.sql.query<{ status: string }>(
+          `select status from ${SCHEMA_NAME}.build_jobs where id = $1`,
+          [job],
+        );
+        return rows[0].status;
+      };
+      const before = await status();
+
+      const refused = bodyOf<ErrorEnvelope>(
+        await internal(
+          method === "GET" ? "get" : "post",
+          path.replace(":id", home.run.id).replace(":jobId", job),
+          { idempotencyKey: "cancel-cross" },
+        ).expect(404),
+      );
+
+      expect(refused.code).toBe(RUN_BUILD_ERRORS.buildNotFound);
+      // A run reads and cancels only builds its own stages submitted: theirs is untouched.
+      expect(await status()).toBe(before);
+    });
   });
 
   describe("fleet routes — the run id is the only scope, and an unknown one writes nothing", () => {
@@ -285,6 +328,26 @@ describe("org isolation across every run route", () => {
         outcome: "failed",
         reason: "x",
       },
+      "POST /internal/runs/:id/builds": {
+        idempotencyKey: "k",
+        stageKey: "build",
+        attempt: 1,
+        pool: "$default",
+        commit: "a".repeat(40),
+      },
+      "POST /internal/runs/:id/push": {
+        idempotency_key: "k",
+        branch: "loop/1-x",
+        head_sha: "a".repeat(40),
+        change_set_seq: 1,
+      },
+      "POST /internal/runs/:id/push/result": {
+        idempotency_key: "k",
+        branch: "loop/1-x",
+        outcome: "pushed",
+        pushed_sha: "a".repeat(40),
+      },
+      "POST /internal/runs/:id/pull-request": { idempotency_key: "k" },
     };
 
     const fleet = Object.entries(ROUTES)

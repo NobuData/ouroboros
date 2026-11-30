@@ -136,6 +136,15 @@ export default {
   // interleaving would have each one truncating the other's rows mid-test.
   maxWorkers: 1,
 
+  // …and that one worker is recycled once it holds more than this after a suite
+  // ([#2084](https://github.com/NobuData/ouroboros/issues/2084)). Each suite builds a whole
+  // Nest application and a module graph Jest never frees, so one process running every suite
+  // in a row outgrew a 4 GB heap after about 26 of them. Setting a limit is also what makes
+  // Jest use a worker at all rather than running in band (`shouldRunInBand` in
+  // `@jest/core`), so `--runInBand` on the command line turns this off again. The worker
+  // inherits `OURO_DATABASE_URL` from `globalSetup`, which runs in the parent first.
+  workerIdleMemoryLimit: "1536MB",
+
   // A connection, a migration check and a drain that waits on the server are all slower
   // than a unit test's five seconds — and a suite that times out on a cold container
   // reports a failure that is not one. Starting the container is *not* covered by this:

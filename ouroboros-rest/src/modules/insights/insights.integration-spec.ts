@@ -457,7 +457,8 @@ describe("the Insights harness, against a migrated database", () => {
           ),
         );
 
-      expect(await byCause()).toEqual({ infra_rig: 0, other: 3 });
+      // No infra_rig intervention yet: null, no data (DJ.2, #1316).
+      expect(await byCause()).toEqual({ infra_rig: null, other: 3 });
 
       await api
         .as(owner)("post", `/api/v1/insights/interventions/${events[1]}/recategorize`)

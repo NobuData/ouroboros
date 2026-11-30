@@ -701,9 +701,10 @@ describe("the routing resolution matrix, against a migrated database", () => {
       expect(resolved.outcome).toBe("fail_run");
       expect(resolved.failure?.code).toBe(RESOLUTION_FAILURE_CODES.noEligibleHop);
       expect(resolved.floor.code).toBe(FLOOR_CODES.none);
+      // The Copilot hop is dropped for its provider's terms before its health is read (#1304).
       expect(resolved.chain.map((hop) => hop.code)).toEqual([
         HOP_CODES.unreachable,
-        HOP_CODES.unreachable,
+        HOP_CODES.notInvocable,
         HOP_CODES.unreachable,
       ]);
     });
@@ -721,7 +722,7 @@ describe("the routing resolution matrix, against a migrated database", () => {
       expect(resolved.failure?.code).toBe(RESOLUTION_FAILURE_CODES.floorBreached);
       expect(resolved.chain.map((hop) => hop.code)).toEqual([
         HOP_CODES.unreachable,
-        HOP_CODES.unreachable,
+        HOP_CODES.notInvocable,
         HOP_CODES.belowFloor,
       ]);
     });
@@ -817,9 +818,10 @@ describe("the routing resolution matrix, against a migrated database", () => {
       });
 
       expect(kept(resolved).map((hop) => hop.alias)).toEqual(["local-docs"]);
+      // Copilot's terms are checked before the rule, so that is the reason it is dropped (#1304).
       expect(resolved.chain.slice(0, 2).map((hop) => hop.code)).toEqual([
         HOP_CODES.notLocal,
-        HOP_CODES.notLocal,
+        HOP_CODES.notInvocable,
       ]);
     });
   });

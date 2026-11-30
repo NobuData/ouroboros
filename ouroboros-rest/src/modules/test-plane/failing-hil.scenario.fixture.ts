@@ -37,7 +37,7 @@ import { FarmJobsService } from "../farm/dispatch/jobs.service";
 import { certificationRequest } from "../farm/farm.fixture";
 import type { EnrollmentResource, MintedTokenResource } from "../farm/farm.resources";
 import { FakeAgent, isRefused } from "../farm/gateway/fake.agent.fixture";
-import { fixtureFrame } from "../farm/gateway/gateway.fixture";
+import { currentHelloFrame } from "../farm/gateway/gateway.fixture";
 import { seedIngestBench, type IngestBench } from "../ingest/ingest.fixture";
 import type { RunOpenedResource } from "../ingest/ingest.resources";
 import { TENANT_HEADER } from "../tenancy/tenant.resolver";
@@ -281,9 +281,7 @@ export class FailingHilScenario {
     if (isRefused(agent)) throw new Error(`refused: ${String(agent.status)} ${agent.code}`);
     this.agents.push(agent);
 
-    const hello = fixtureFrame("valid/hello.json");
-    Object.assign(hello.payload.capabilities as object, { docker: false, shell: true });
-    agent.send(hello);
+    agent.send(currentHelloFrame({ docker: false, shell: true }));
     await agent.next("ack");
 
     return { agent, runnerId: enrollment.runnerId };

@@ -140,6 +140,8 @@ describe("the backlog listing, against a migrated database", () => {
         // M.3 (#112) added the pill, and it is `false` here because nothing has queued this
         // issue — a presentation over `queue_items`, not a fifth sizing status.
         queued: false,
+        // Not in the queue, so no reason it is waiting there (#1312).
+        queueWaiting: null,
         githubRepoId: workspace.repoId,
         repository: `${workspace.slug}/helios-firmware`,
         estimate: {

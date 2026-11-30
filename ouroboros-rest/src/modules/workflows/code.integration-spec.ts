@@ -755,6 +755,11 @@ describe("the code view, against a migrated database", () => {
 
     it("leaves out the references row for a workspace with no routing matrix", async () => {
       const place = await bench();
+      // V144 gives every new workspace an `estimate` kind; a workspace that removed it has no
+      // matrix at all, which is the state this case is about.
+      await api.sql.query(`delete from ${SCHEMA_NAME}.task_kinds where organization_id = $1`, [
+        place.id,
+      ]);
       await workflow(place);
 
       expect((await readChecks(place)).rows).toEqual([
@@ -805,11 +810,9 @@ describe("the code view, against a migrated database", () => {
       const version = await readFile(place, "?version=1");
 
       expect(version.checksRef).toBe(`${CODE}/checks?version=1`);
-      expect(await readChecks(place, version.checksRef)).toMatchObject({
-        readOnly: true,
-        version: 1,
-        rows: [{ id: "graph", status: "ok" }],
-      });
+      const checks = await readChecks(place, version.checksRef);
+      expect(checks).toMatchObject({ readOnly: true, version: 1 });
+      expect(checks.rows[0]).toMatchObject({ id: "graph", status: "ok" });
 
       const missing = bodyOf<ErrorEnvelope>(
         await as(place.owner, place)("get", `${CODE}/checks?version=9`).expect(404),

@@ -442,7 +442,8 @@ describe("the decision channels, against a migrated database and a sandbox host"
       );
 
       expect(truth.channels.map(({ id, state, until }) => [id, state, until])).toEqual([
-        ["slack", "unavailable-until", "Chat Ops"],
+        // Chat Ops has shipped: Slack is offered, and connected once a workspace links it.
+        ["slack", "available", null],
         ["email", "connected", null],
         ["push", "unavailable-until", "BP.2"],
         ["github", "connected", null],

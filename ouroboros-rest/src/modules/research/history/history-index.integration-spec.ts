@@ -356,7 +356,13 @@ describe("the issue & PR history index, against a migrated database", () => {
       expect(JSON.stringify(result)).not.toMatch(/"(kind|tracker|provider)":"(github|custom)"/);
 
       // And each is one bucket of the same aggregate, and one issue of the same sub-line.
-      const byLabel = await tool().query(id, { op: "aggregate", groupBy: "label" });
+      // The in-memory tracker stamps its tickets with a fixed date, which ages out of the default
+      // 90-day window as the calendar moves; a wide window keeps both tickets in the count.
+      const byLabel = await tool().query(id, {
+        op: "aggregate",
+        groupBy: "label",
+        windowDays: 3650,
+      });
       expect((byLabel.payload as { buckets: unknown }).buckets).toEqual([
         { key: "bug", count: 2 },
         { key: "watchdog", count: 2 },

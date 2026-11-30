@@ -98,6 +98,9 @@ const MINIMAL = fixture("valid/minimal.json");
 const NO_TRIGGER = fixture("invalid/no-trigger.json");
 
 const WORKFLOWS = "/api/v1/workflows";
+
+/** The Copilot and dry-run planes' routes under a workflow, whose isolation another suite claims. */
+const OTHER_PLANES = [`${WORKFLOWS}/:id/copilot/`, `${WORKFLOWS}/:id/dry-runs`];
 const QUEUE = "/api/v1/backlog/queue";
 
 describe("the studio across services, against a migrated database", () => {
@@ -959,7 +962,8 @@ describe("the studio across services, against a migrated database", () => {
           await as(ours)("get", `${WORKFLOWS}/catalog`).expect(200),
         );
 
-        expect(catalog.suggestions.taskRoutes).toEqual(["ours-only"]);
+        // Ours, then the `estimate` kind V144 gives every workspace — never theirs.
+        expect(catalog.suggestions.taskRoutes).toEqual(["ours-only", "estimate"]);
       },
       [`GET ${WORKFLOWS}/code-symbols`]: async ({ ours }) => {
         const table = bodyOf<CodeSymbolTable>(
@@ -970,7 +974,7 @@ describe("the studio across services, against a migrated database", () => {
           table.scopes
             .find((entry) => entry.scope === "route.task")
             ?.completions.map((completion) => completion.label),
-        ).toEqual(["ours-only"]);
+        ).toEqual(["ours-only", "estimate"]);
       },
       [`GET ${WORKFLOWS}/:id`]: async ({ ours, theirId }) => {
         await notFound(as(ours)("get", `${WORKFLOWS}/${theirId}`));
@@ -1057,6 +1061,11 @@ describe("the studio across services, against a migrated database", () => {
         await notFound(as(ours)("get", `${WORKFLOWS}/standard-fix/code/checks`));
         await notFound(as(ours)("get", `${WORKFLOWS}/standard-fix/code/checks?version=1`));
       },
+      [`POST ${WORKFLOWS}/:slug/code/validate`]: async ({ ours }) => {
+        // Validating their draft is reading it: a slug this workspace has not got is absent, and
+        // nothing of theirs reaches the engine's gate.
+        await notFound(as(ours)("post", `${WORKFLOWS}/standard-fix/code/validate`));
+      },
       [`PUT ${WORKFLOWS}/:slug/code`]: async ({ ours, theirEtag }) => {
         const theirFile = readFileSync(join(FIXTURES, "code", "standard-fix.loop.ts"), "utf8");
 
@@ -1071,8 +1080,13 @@ describe("the studio across services, against a migrated database", () => {
     it("has a case for every workflow route the application registered", () => {
       // Enumerated rather than listed: a route added to the controller without a case below is
       // a route whose isolation nothing asserts, and this is where that becomes a failure.
+      //
+      // The Copilot and dry-run routes nested under a workflow are another plane's, and
+      // `copilot/certification/isolation.certification.integration-spec.ts` holds a claim for
+      // each of them — enumerated the same way — so they are left to it rather than claimed twice.
       const registered = routeTable(api.nest)
         .filter((route) => route.path === WORKFLOWS || route.path.startsWith(`${WORKFLOWS}/`))
+        .filter((route) => !OTHER_PLANES.some((prefix) => route.path.startsWith(prefix)))
         .map((route) => route.signature);
 
       expect([...registered].sort()).toEqual(Object.keys(ISOLATION).sort());

@@ -11,6 +11,8 @@ import { SCHEMA_NAME } from "../db/schema";
 import { sourceMissing, DETECTION_ERRORS } from "../detection/detection.errors";
 import type { DetectionResource } from "../detection/detection.resources";
 import { DetectionService } from "../detection/detection.service";
+import { ENV_RECIPE_ERRORS } from "../env-recipes/env-recipes.errors";
+import type { EnvRecipeResource } from "../env-recipes/env-recipes.resources";
 import type { ErrorEnvelope } from "../errors/error.envelope";
 import type { BackfillResource, SuppressionList } from "../fact-proposers/proposers.resources";
 import type { FactDetail, FactList, FactNeedsYou } from "../facts/facts.resources";
@@ -118,6 +120,8 @@ interface Tenant {
   /** The preview's manifest, assembled for the repository. */
   readonly manifest: ContextManifest;
   readonly previewFingerprint: string;
+  /** The one command of the repository's environment recipe, version 1 (BG.4). */
+  readonly envRecipeCommand: string;
 }
 
 /**
@@ -423,6 +427,12 @@ describe("organization isolation, on every knowledge route", () => {
       await call("get", `${SKILLS}/${repoMap.skill ?? ""}`).expect(200),
     );
 
+    // The repository's environment recipe, at version 1.
+    const envRecipeCommand = `make bootstrap-${tag}`;
+    await call("put", `${KNOWLEDGE}/env-recipe`)
+      .send({ repo, commands: [{ command: envRecipeCommand }] })
+      .expect(201);
+
     // The manifest, as the preview assembles it for the repository.
     const manifest = bodyOf<ContextManifest>(
       await call("post", `${CONTEXT}/preview`).send({ consumer: "run_stage", repo }).expect(200),
@@ -454,6 +464,7 @@ describe("organization isolation, on every knowledge route", () => {
       repoMapSkillId: repoMapSkill.skill.id,
       manifest,
       previewFingerprint: preview.fingerprint,
+      envRecipeCommand,
     };
   }
 
@@ -970,6 +981,47 @@ describe("organization isolation, on every knowledge route", () => {
         );
 
         expect(report).toMatchObject({ outcome: "skipped", reason: "no_source", skill: null });
+      },
+    },
+
+    // ── environment recipe (BG.4) ───────────────────────────────────────────────────────────
+    // A recipe is keyed by workspace and `owner/name`, so naming their repository reaches only a
+    // history of this workspace's own under that key — never theirs.
+    [`GET ${KNOWLEDGE}/env-recipe`]: {
+      about: "cannot read their recipe by naming their repository",
+      check: async (self, other) => {
+        const response = await as(self)("get", `${KNOWLEDGE}/env-recipe`).query({
+          repo: other.repo,
+        });
+
+        // A 404 until the PUT claim below writes this workspace a history under their key;
+        // either way, nothing of theirs comes back.
+        if (response.status === 404) {
+          expect(bodyOf<ErrorEnvelope>(response).code).toBe(ENV_RECIPE_ERRORS.notFound);
+        } else {
+          expect(response.status).toBe(200);
+          expect(textOf(response.body)).not.toContain(other.envRecipeCommand);
+        }
+      },
+    },
+    [`PUT ${KNOWLEDGE}/env-recipe`]: {
+      about: "cannot extend their recipe's history, nor change what they read",
+      check: async (self, other) => {
+        const saved = bodyOf<EnvRecipeResource>(
+          await as(self)("put", `${KNOWLEDGE}/env-recipe`)
+            .send({ repo: other.repo, commands: [{ command: "make clobber" }] })
+            .expect(201),
+        );
+        // Their key holds a version 1 already; a save that reached it would have been 2.
+        expect(saved.version).toBe(1);
+
+        const theirs = bodyOf<EnvRecipeResource>(
+          await as(other)("get", `${KNOWLEDGE}/env-recipe`).query({ repo: other.repo }).expect(200),
+        );
+        expect(theirs).toMatchObject({
+          version: 1,
+          commands: [{ command: other.envRecipeCommand }],
+        });
       },
     },
   };

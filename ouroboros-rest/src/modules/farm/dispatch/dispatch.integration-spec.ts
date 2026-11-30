@@ -5,7 +5,7 @@ import { certificationRequest } from "../farm.fixture";
 import type { EnrollmentResource, MintedTokenResource } from "../farm.resources";
 import { FakeAgent, isRefused } from "../gateway/fake.agent.fixture";
 import { GATEWAY_CLOCK } from "../gateway/gateway.clock";
-import { fixtureFrame } from "../gateway/gateway.fixture";
+import { currentHelloFrame, fixtureFrame } from "../gateway/gateway.fixture";
 import { PRESENCE_THRESHOLD_MS } from "../gateway/gateway.policy";
 import { PresenceSweeper } from "../gateway/presence.sweeper";
 import { RunnerControl } from "../gateway/runner.control";
@@ -184,10 +184,8 @@ describe("build dispatch", () => {
     if (isRefused(agent)) throw new Error(`refused: ${String(agent.status)} ${agent.code}`);
     agents.push(agent);
 
-    const hello = fixtureFrame("valid/hello.json");
     // A current agent reports `git` (#991); a case that wants an older one says `git: false`.
-    Object.assign(hello.payload.capabilities as object, { git: true }, capabilities);
-    agent.send(hello);
+    agent.send(currentHelloFrame(capabilities));
     await agent.next("ack");
 
     return agent;

@@ -82,6 +82,9 @@ const SIMULATE = "/api/v1/routing/simulate";
 /** The name of the unreferenced alias a test creates when it needs the unguarded target. */
 const UNGUARDED_ALIAS = "unguarded-target";
 
+/** The alias the research seed adds to the registry (V106) — the ninth row, after the mockup's eight. */
+const RESEARCH_ALIAS = "researcher-long-ctx";
+
 /** Whether a scenario's target has something referencing it. */
 type Guard = "guarded" | "unguarded";
 
@@ -632,11 +635,15 @@ describe("the model registry, certified over the #582 seeds", () => {
   });
 
   describe("chip derivation", () => {
-    it("matches all eight seeded rows, and regenerates identically", async () => {
+    it("matches the mockup's eight seeded rows, and regenerates identically", async () => {
       const first = await registry();
       const second = await registry();
 
-      expect(first.aliases).toHaveLength(REGISTRY_ROWS.length);
+      // The mockup's eight, and the research seed's `researcher-long-ctx` beside them (V106) —
+      // which the mockup predates, so it has no chips to be held to here.
+      expect(first.aliases.map((row) => row.alias).sort()).toEqual(
+        [...REGISTRY_ROWS.map((row) => row.alias), RESEARCH_ALIAS].sort(),
+      );
 
       for (const row of REGISTRY_ROWS) {
         expect([row.alias, rowOf(first, row.alias).chips]).toEqual([row.alias, row.chips]);

@@ -256,6 +256,8 @@ describe("dry-run, from the wizard's launch to the PR plane and back", () => {
       active: false,
       reason: null,
       autoMerge: { requested: true, effective: true, overridden: false },
+      source: null,
+      policyVersion: null,
     });
     expect(await openReady(at, "loop/before-launch")).toEqual({ answered: false, held: false });
 
@@ -299,6 +301,9 @@ describe("dry-run, from the wizard's launch to the PR plane and back", () => {
       active: true,
       reason: "dry-run policy active",
       autoMerge: { requested: true, effective: false, overridden: true },
+      // The workspace-wide switch the wizard set, not a policy document's rule (#481).
+      source: "org_override",
+      policyVersion: null,
     });
     expect(await workflowDocuments(at)).toEqual(documents);
 
@@ -312,6 +317,8 @@ describe("dry-run, from the wizard's launch to the PR plane and back", () => {
       active: false,
       reason: null,
       autoMerge: { requested: true, effective: true, overridden: false },
+      source: null,
+      policyVersion: null,
     });
     expect(await openReady(at, "loop/after-flip")).toEqual({ answered: false, held: false });
 

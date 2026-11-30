@@ -8767,6 +8767,7 @@ export const TABLE_COLUMNS = {
     "updated_at",
     "synced_at",
     "origin",
+    "draft",
   ],
   pr_revisions: [
     "id",
@@ -10342,6 +10343,7 @@ export const TABLE_COLUMNS = {
     "updated_at",
     "aggregation",
     "dimension_kind",
+    "origin_rule",
   ],
   metric_daily: [
     "id",
@@ -10356,6 +10358,8 @@ export const TABLE_COLUMNS = {
     "meta",
     "computed_at",
     "dimension",
+    "origin",
+    "population",
   ],
   metric_rollup_state: [
     "organization_id",
@@ -10473,6 +10477,7 @@ export const TABLE_COLUMNS = {
     "created_at",
     "phase",
     "progress",
+    "origin",
   ],
   analysis_findings: [
     "id",

@@ -30,7 +30,11 @@ import { join } from "node:path";
 
 import { parse } from "yaml";
 
-import { ENGINE_WORKFLOW_VALIDATE_ROUTE, INTERNAL_KEY_HEADER } from "../../engine/engine.contract";
+import {
+  ENGINE_STATUS_ROUTE,
+  ENGINE_WORKFLOW_VALIDATE_ROUTE,
+  INTERNAL_KEY_HEADER,
+} from "../../engine/engine.contract";
 import { ENGINE_COPILOT_ROUTE } from "../../engine/engine.copilot";
 import { ENGINE_DRY_RUN_HARNESS_ROUTE, ENGINE_DRY_RUNS_ROUTE } from "../../engine/engine.dryruns";
 
@@ -320,6 +324,11 @@ export async function startScriptedEngine(sharedSecret: string): Promise<Scripte
           return json(200, harness);
         case `POST /${ENGINE_WORKFLOW_VALIDATE_ROUTE}`:
           return json(200, { findings: [] });
+        // A read, never a write: admission's queue read models ask how many stage executors the
+        // engine has (#1312) whenever a queue item is drawn. An engine reporting none is the
+        // honest answer for one that runs no stage but the dry run's.
+        case `GET /${ENGINE_STATUS_ROUTE}`:
+          return json(200, { service: "ouroboros-engine", version: "0.0.0", uptime_seconds: 1 });
         default:
           strays.push(route);
           return json(404, { code: "not_found", message: "No such route.", details: {} });

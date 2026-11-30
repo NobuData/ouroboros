@@ -20,6 +20,7 @@ import type {
 } from "./farm.resources";
 import type { FarmResource, PoolResource } from "./fleet/fleet.resources";
 import type { BuildJobResource } from "./dispatch/jobs.resources";
+import { SOURCE_CREDENTIAL_ERRORS } from "./source/source-credential.errors";
 
 /**
  * **Organization isolation, on every farm route — enumerated, not sampled.**
@@ -619,6 +620,31 @@ describe("organization isolation, on every farm route", () => {
       },
     },
 
+    [`POST ${FARM}/jobs/:id/source-credential`]: {
+      about: "admits only the job's own single-use ticket, whatever workspace the header names",
+      check: async (self, other) => {
+        // Like the artifact upload: the job in the path and the ticket its offer carried decide
+        // everything (#991); a tenant header is not read, and a ticket no offer minted opens
+        // neither workspace's job — nor marks either one's ledger row redeemed.
+        for (const jobId of [self.jobId, other.jobId]) {
+          const response = await api
+            .anonymous("post", `${FARM}/jobs/${jobId}/source-credential`)
+            .set(TENANT_HEADER, self.workspace.id)
+            .set("authorization", "Bearer not-a-ticket-any-offer-carried")
+            .expect(401);
+
+          expect(bodyOf<Refusal>(response).code).toBe(SOURCE_CREDENTIAL_ERRORS.refused);
+        }
+
+        const { rows } = await api.sql.query(
+          `select 1 from ouroboros.build_job_source_credentials
+            where build_job_id in ($1, $2) and redeemed_at is not null`,
+          [self.jobId, other.jobId],
+        );
+        expect(rows).toEqual([]);
+      },
+    },
+
     [`GET ${INSTALL_SCRIPT_PATH}`]: {
       about: "is the same public script whoever asks, because it reads no workspace",
       check: async (self, other) => {
@@ -797,7 +823,7 @@ describe("organization isolation, on every farm route", () => {
 
   it("agrees with the guard surface about which farm routes are unsessioned", () => {
     // The three kinds above are only meaningful if "unsessioned" means what the guard means by
-    // it. This holds the five routes whose claim is the credential's, not the header's, to the
+    // it. This holds the six routes whose claim is the credential's, not the header's, to the
     // list the session guard actually exempts — so a route that quietly became public would not
     // keep its neighbour-is-refused claim.
     const unsessioned = farmRoutes().filter((signature) =>
@@ -809,6 +835,7 @@ describe("organization isolation, on every farm route", () => {
         `POST ${FARM}/registrations`,
         `POST ${FARM}/registrations/renewal`,
         `POST ${FARM}/jobs/:id/artifacts`,
+        `POST ${FARM}/jobs/:id/source-credential`,
         `GET ${INSTALL_SCRIPT_PATH}`,
         `GET ${RELEASE_FILE_PATH}`,
       ].sort(),

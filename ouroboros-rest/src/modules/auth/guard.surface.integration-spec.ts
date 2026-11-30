@@ -158,6 +158,22 @@ const PARAMETERS: Readonly<Record<string, string>> = {
   userId: "5eed009d-0000-4000-8000-0000000000ff",
   // `DELETE /api/v1/admin/preapproved-emails/:email` (account approval). A well-formed address.
   email: "nobody@example.test",
+  // `GET`/`PATCH /api/v1/settings/notifications/:kind`. A core route kind, so what this
+  // suite sees is the guard's answer rather than the service's unknown-kind refusal. Missing
+  // until #2084, so every walk of the table threw here.
+  kind: "daily_digest",
+  // `/internal/runs/:id/builds/:jobId{,/cancel}` (#265). A well-formed uuid no build holds.
+  // Missing until #2084, for the same reason.
+  jobId: "5eed00a0-0000-4000-8000-0000000000ff",
+  // `/api/v1/workflows/:id/dry-runs/:dryRunId…` and the Copilot's
+  // `…/sessions/:sessionId/messages/:messageId/answers`. Well-formed uuids no workspace holds, as
+  // `ParseUUIDPipe` requires. Missing until #2084.
+  dryRunId: "5eed00a1-0000-4000-8000-0000000000ff",
+  sessionId: "5eed00a2-0000-4000-8000-0000000000ff",
+  messageId: "5eed00a3-0000-4000-8000-0000000000ff",
+  // `POST /internal/research/tools/:slug/:op`. An operation the web tool has, so the key — not
+  // the router — is what this suite sees answer. Missing until #2084.
+  op: "search",
 };
 
 /**
