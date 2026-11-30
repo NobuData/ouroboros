@@ -14,6 +14,7 @@ const row = (over: Partial<QueuedPoolRow> = {}): QueuedPoolRow => ({
   queued: 2,
   oldestQueuedAt: new Date("2026-01-01T00:00:00Z"),
   onlineRunners: 0,
+  lastOfflineSeenAt: new Date("2025-12-31T23:59:00Z"),
   overdue: 0,
   ...over,
 });
@@ -57,5 +58,22 @@ describe("planAlerts", () => {
 
     expect(a).toEqual(b);
     expect(a).not.toEqual(c);
+  });
+
+  it("keys a second outage anew while the same job is still queued", () => {
+    const later = row({ lastOfflineSeenAt: new Date("2026-01-01T00:05:00Z") });
+
+    expect(alertSourceRef(later, POOL_OFFLINE_KIND)).not.toBe(
+      alertSourceRef(row(), POOL_OFFLINE_KIND),
+    );
+    expect(alertSourceRef(later, JOB_WAITING_KIND)).toBe(alertSourceRef(row(), JOB_WAITING_KIND));
+  });
+
+  it("keys a pool with no offline runner on the queue alone", () => {
+    const empty = row({ lastOfflineSeenAt: null });
+
+    expect(alertSourceRef(empty, POOL_OFFLINE_KIND)).toBe(
+      `pool:pool-1:${POOL_OFFLINE_KIND}:1767225600`,
+    );
   });
 });
