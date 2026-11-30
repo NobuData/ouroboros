@@ -53,7 +53,7 @@ import { SENT_BY, decode, type Envelope, type MessageType } from "../protocol/pr
 import type { AgentState, ByeReason, DeclineReason, Outcome } from "../protocol/protocol.messages";
 import { newUlid, wireId } from "../protocol/ulid";
 import { GATEWAY_PATH } from "./gateway.policy";
-import { fixtureBytes, fixtureFrame } from "./gateway.fixture";
+import { currentHelloFrame, fixtureBytes, fixtureFrame } from "./gateway.fixture";
 
 /** How a fake agent authenticates its upgrade. */
 export interface Credentials {
@@ -219,15 +219,20 @@ export class FakeAgent {
   // -------------------------------------------------------------------------
 
   /**
-   * Say hello and wait to be let in.
+   * Say hello and wait to be let in, as a current agent — one that reports `git`, without which
+   * dispatch offers it nothing (see {@link currentHelloFrame}).
    *
-   * @param overrides - Payload fields to change — `capabilities`, `pool`, `resume` and the rest.
+   * @param overrides - Payload fields to change — `capabilities` (which replaces the whole
+   *   document), `pool`, `resume` and the rest.
    * @returns The `ack`, which carries the session id and the limits this session runs under.
    * @throws {Error} If the gateway refuses, so a suite that expected admission fails on the
    *   refusal rather than on the timeout that follows it.
    */
   async hello(overrides: Record<string, unknown> = {}): Promise<Envelope<"ack">> {
-    this.send(this.scripted("valid/hello.json", overrides));
+    const frame = currentHelloFrame();
+    frame.id = newUlid();
+    Object.assign(frame.payload, overrides);
+    this.send(frame);
 
     const answer = await this.next();
     if (answer.type !== "ack") {

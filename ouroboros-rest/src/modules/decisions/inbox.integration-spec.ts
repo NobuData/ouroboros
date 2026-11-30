@@ -17,6 +17,7 @@ import { INTERNAL_KEY_HEADER } from "../engine/engine.contract";
 import type { PolicyCardResource } from "../inbox-policies/inbox-policies.compose";
 import { seedIngestBench, type IngestBench } from "../ingest/ingest.fixture";
 import type { RunOpenedResource } from "../ingest/ingest.resources";
+import { PolicyResolutionService } from "../policies/policy-resolution.service";
 import { TENANT_HEADER } from "../tenancy/tenant.resolver";
 import { DecisionKindRegistry } from "./decision-kind.registry";
 import { SEEDED_PAYLOADS } from "./decision.kinds.fixture";
@@ -433,6 +434,9 @@ describe("the Needs-You reads, snooze and policy card, against a migrated databa
         owner.id,
       ],
     );
+    // Published behind the API's back, so the shared reader's cache is dropped here as the
+    // publish flow drops it after it commits (#481) — or the card would read the version before.
+    api.nest.get(PolicyResolutionService).invalidate(org);
     await api.sql.query(
       `update ${SCHEMA_NAME}.protected_path_policies set path_glob = 'keys/**' where organization_id = $1`,
       [org],
@@ -446,7 +450,8 @@ describe("the Needs-You reads, snooze and policy card, against a migrated databa
     const off = await card();
 
     expect(off.rows.map((row) => row.id)).toEqual(["protected_paths", "claim_waiver"]);
-    expect(off.rows[0].detail).toBe("keys/**");
+    // The published document's own rule still names `boot/**`, beside the table's `keys/**`.
+    expect(off.rows[0].detail).toBe("boot/** · keys/**");
     expect(off.caption).toMatch(/^Dry-run is on/);
     expect(off.rows.map((row) => row.id)).not.toContain("spend_guard");
   });

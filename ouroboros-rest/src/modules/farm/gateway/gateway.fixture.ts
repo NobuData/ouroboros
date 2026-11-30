@@ -58,6 +58,29 @@ export function fixtureFrame(name: string): {
 }
 
 /**
+ * The `hello` a current agent sends: the golden fixture, with `git: true` among its
+ * capabilities.
+ *
+ * Dispatch offers a build only to a runner that reports `git` (AG.7,
+ * [#991](https://github.com/NobuData/ouroboros/issues/991)), and the golden `hello` predates
+ * that capability. A suite whose runner must be offered work starts from this frame; a case
+ * that wants an older agent passes `{ git: false }`. Fixed in one place by
+ * [#2084](https://github.com/NobuData/ouroboros/issues/2084), after a dozen suites waited for an
+ * offer that could never come.
+ *
+ * @param capabilities - Capabilities to set on top of the fixture's and `git: true`.
+ * @returns A fresh, mutable copy.
+ */
+export function currentHelloFrame(
+  capabilities: Record<string, unknown> = {},
+): ReturnType<typeof fixtureFrame> {
+  const hello = fixtureFrame("valid/hello.json");
+  Object.assign(hello.payload.capabilities as object, { git: true }, capabilities);
+
+  return hello;
+}
+
+/**
  * Encode an object as a frame's bytes.
  *
  * @param value - The frame.

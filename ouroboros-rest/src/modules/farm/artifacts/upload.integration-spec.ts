@@ -9,7 +9,7 @@ import { FarmJobsService } from "../dispatch/jobs.service";
 import { certificationRequest } from "../farm.fixture";
 import type { EnrollmentResource, MintedTokenResource } from "../farm.resources";
 import { FakeAgent, isRefused } from "../gateway/fake.agent.fixture";
-import { fixtureFrame } from "../gateway/gateway.fixture";
+import { currentHelloFrame } from "../gateway/gateway.fixture";
 import type { Envelope } from "../protocol/protocol";
 import type { ArtifactStore } from "./artifact.store";
 import { ARTIFACT_STORE } from "./artifact.store.factory";
@@ -178,9 +178,7 @@ describe.each([
     });
     if (isRefused(agent)) throw new Error(`refused: ${String(agent.status)} ${agent.code}`);
     agents.push(agent);
-    const hello = fixtureFrame("valid/hello.json");
-    Object.assign(hello.payload.capabilities as object, { docker: false, shell: true });
-    agent.send(hello);
+    agent.send(currentHelloFrame({ docker: false, shell: true }));
     await agent.next("ack");
 
     return agent;

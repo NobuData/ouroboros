@@ -392,6 +392,8 @@ describe("the agent gateway", () => {
         cpu_count: 8,
         memory_mb: 16384,
         executors: ["shell"],
+        // The golden hello predates source checkout, so it says nothing — stored as `false` (#991).
+        git: false,
       });
       expect(supportsExecutor(row.capabilities, "container")).toBe(false);
       expect(supportsExecutor(row.capabilities, "shell")).toBe(true);

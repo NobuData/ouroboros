@@ -247,6 +247,9 @@ const EXPECTED: readonly {
   },
 ];
 
+/** How many times a statement count is measured; the fewest is the figure (see `statementsIssuedBy`). */
+const MEASUREMENTS = 3;
+
 describe("the registry's composed read, against a migrated database", () => {
   let api: ApiHarness;
   let pricing: PricingService;
@@ -525,17 +528,33 @@ describe("the registry's composed read, against a migrated database", () => {
    * once per statement, so counting there counts round trips rather than method calls in this
    * service. The suite's own pool must be idle inside `work` for the number to be attributable.
    *
+   * The application's own background sweeps share that prototype, and one landing inside the
+   * window adds a statement `work` never sent (#2084). Noise only ever adds, so the work is
+   * measured {@link MEASUREMENTS} times — `prepare` restoring the same cold start before each —
+   * and the fewest is the figure.
+   *
    * @param work - What to measure.
+   * @param prepare - Run before each measurement, outside it.
    * @returns How many statements it sent.
    */
-  async function statementsIssuedBy(work: () => Promise<unknown>): Promise<number> {
-    const query = jest.spyOn(Client.prototype, "query");
-    try {
-      await work();
-      return query.mock.calls.length;
-    } finally {
-      query.mockRestore();
+  async function statementsIssuedBy(
+    work: () => Promise<unknown>,
+    prepare: () => void = () => undefined,
+  ): Promise<number> {
+    const counts: number[] = [];
+
+    for (let attempt = 0; attempt < MEASUREMENTS; attempt += 1) {
+      prepare();
+      const query = jest.spyOn(Client.prototype, "query");
+      try {
+        await work();
+        counts.push(query.mock.calls.length);
+      } finally {
+        query.mockRestore();
+      }
     }
+
+    return Math.min(...counts);
   }
 
   describe("who may", () => {
@@ -567,7 +586,10 @@ describe("the registry's composed read, against a migrated database", () => {
       const outsider = await api.signIn();
       const elsewhere = await api.workspace(outsider);
 
-      await expect(registryOf(outsider, elsewhere)).resolves.toEqual({ aliases: [] });
+      await expect(registryOf(outsider, elsewhere)).resolves.toEqual({
+        aliases: [],
+        degraded: { pricing: null },
+      });
       await api.as(outsider)("get", REGISTRY).set(TENANT_HEADER, workspace.slug).expect(404);
     });
   });
@@ -910,8 +932,10 @@ describe("the registry's composed read, against a migrated database", () => {
       // other does not.
       await registryOf(owner, workspace);
 
-      pricing.invalidateCatalog();
-      const eight = await statementsIssuedBy(() => registryOf(owner, workspace));
+      const eight = await statementsIssuedBy(
+        () => registryOf(owner, workspace),
+        () => pricing.invalidateCatalog(),
+      );
 
       // The routes go rather than their hops: V016's deferred trigger refuses a route with an
       // empty chain, and `route_hops` cascades from the route it belongs to.
@@ -928,8 +952,10 @@ describe("the registry's composed read, against a migrated database", () => {
         [workspace.id],
       );
 
-      pricing.invalidateCatalog();
-      const two = await statementsIssuedBy(() => registryOf(owner, workspace));
+      const two = await statementsIssuedBy(
+        () => registryOf(owner, workspace),
+        () => pricing.invalidateCatalog(),
+      );
 
       expect(two).toBe(eight);
     });
@@ -938,7 +964,10 @@ describe("the registry's composed read, against a migrated database", () => {
       const owner = await api.signIn();
       const workspace = await api.workspace(owner);
 
-      await expect(registryOf(owner, workspace)).resolves.toEqual({ aliases: [] });
+      await expect(registryOf(owner, workspace)).resolves.toEqual({
+        aliases: [],
+        degraded: { pricing: null },
+      });
     });
   });
 });

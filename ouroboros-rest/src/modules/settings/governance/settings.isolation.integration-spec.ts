@@ -32,10 +32,12 @@ import {
   type Workspace,
 } from "../../../testing/harness.fixture";
 import { bodyOf } from "../../../testing/integration.fixture";
+import type { LiveExecutionSettingsResource } from "../../admission/confirm.service";
 import type { AuditPlanePage } from "../../audit-plane/audit-plane.resources";
 import { routeTable } from "../../auth/route.table.fixture";
 import { SCHEMA_NAME } from "../../db/schema";
 import { FIXTURE_ROTATED_TOKEN, FIXTURE_TOKEN, FIXTURE_MASK } from "../../github/github.fixture";
+import type { GuardrailModesResource } from "../../guardrails/guardrail-modes.service";
 import type { LifecycleResource } from "../../lifecycle/lifecycle.resources";
 import type { MembersPageResource } from "../../members/members.resources";
 import type { PathPreviewResource } from "../../policies/path-preview.service";
@@ -251,6 +253,9 @@ describe("tenant isolation, on every settings route", () => {
       .send({ classes: { audit: 120 } })
       .expect(200);
     await asThem("patch", `${SETTINGS}/auto-merge`).send({ enabled: true }).expect(200);
+    await asThem("patch", `${SETTINGS}/guardrails`)
+      .send({ modes: { secrets: "warn" } })
+      .expect(200);
     await asThem("patch", `${SETTINGS}/workspace`).send({ domain: THEIR_DOMAIN }).expect(200);
     await asThem("put", `${SETTINGS}/github-token`).send({ token: FIXTURE_TOKEN }).expect(200);
     await asThem("patch", `${POLICIES}/dry-run`).send({ dryRun: true }).expect(200);
@@ -416,6 +421,48 @@ describe("tenant isolation, on every settings route", () => {
       body: () => ({ enabled: false }),
       check: async () => {
         await asMe("patch", `${SETTINGS}/auto-merge`).send({ enabled: false }).expect(200);
+      },
+    },
+
+    // ── guardrail modes and live execution ─────────────────────────────────────────────────
+    [`GET ${SETTINGS}/guardrails`]: {
+      about: "reads my modes, all block, not theirs with secrets on warn",
+      path: () => `${SETTINGS}/guardrails`,
+      check: async () => {
+        const read = (await readsNothingOfTheirs(
+          `${SETTINGS}/guardrails`,
+        )) as GuardrailModesResource;
+
+        expect(read.modes.secrets).toBe("block");
+      },
+    },
+    [`PATCH ${SETTINGS}/guardrails`]: {
+      about: "sets my modes only",
+      path: () => `${SETTINGS}/guardrails`,
+      body: () => ({ modes: { ci_config: "warn" } }),
+      check: async () => {
+        await asMe("patch", `${SETTINGS}/guardrails`)
+          .send({ modes: { ci_config: "block" } })
+          .expect(200);
+      },
+    },
+    [`GET ${SETTINGS}/live-execution`]: {
+      about: "reads my ceiling, never set, not theirs",
+      path: () => `${SETTINGS}/live-execution`,
+      check: async () => {
+        const read = (await readsNothingOfTheirs(
+          `${SETTINGS}/live-execution`,
+        )) as LiveExecutionSettingsResource;
+
+        expect(read.ceiling).toBe(1);
+      },
+    },
+    [`PATCH ${SETTINGS}/live-execution`]: {
+      about: "sets my ceiling only",
+      path: () => `${SETTINGS}/live-execution`,
+      body: () => ({ ceiling: 1 }),
+      check: async () => {
+        await asMe("patch", `${SETTINGS}/live-execution`).send({ ceiling: 1 }).expect(200);
       },
     },
 

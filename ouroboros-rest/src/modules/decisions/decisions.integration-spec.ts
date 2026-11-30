@@ -21,6 +21,7 @@ import { INTERNAL_KEY_HEADER } from "../engine/engine.contract";
 import { SpendApprovalEmitter } from "../ingest/spend-approval.emitter";
 import { seedIngestBench, type IngestBench } from "../ingest/ingest.fixture";
 import type { RunOpenedResource } from "../ingest/ingest.resources";
+import { PolicyResolutionService } from "../policies/policy-resolution.service";
 import { PrPlaneHosts, prPlaneScene } from "../pull-requests/pr-plane.integration.fixture";
 import { PrSyncService } from "../pull-requests/pr-sync.service";
 import { TENANT_HEADER } from "../tenancy/tenant.resolver";
@@ -258,6 +259,9 @@ describe("the decision registry and its emitters, against a migrated database", 
       JSON.stringify(POLICY_V7),
       at.owner.id,
     ]);
+    // Published behind the API's back, so the shared reader's cache — warmed by the scene — is
+    // dropped as the publish flow drops it after it commits (#481).
+    api.nest.get(PolicyResolutionService).invalidate(at.org);
 
     await api.nest.get(PrSyncService).sync(at.org, at.sourceId, at.prNumber);
 

@@ -231,7 +231,7 @@ describe("the dashboard endpoint", () => {
       const shared = await sharedFigures(api, workspace.id);
 
       expect(dashboard.activity.mergedSinceMorning).toBe(shared.mergedSinceMorning);
-      expect(dashboard.activity.mergedSinceMorning).toBeLessThanOrEqual(
+      expect(dashboard.activity.mergedSinceMorning ?? 0).toBeLessThanOrEqual(
         dashboard.stats.merged7d.count ?? 0,
       );
     });
@@ -251,9 +251,11 @@ describe("the dashboard endpoint", () => {
   });
 
   describe("an organization with nothing in it", () => {
-    it("answers zeros and empty arrays, and no nulls a card could divide by", async () => {
-      // The zero-state fixture #86 renders against, and the acceptance criterion in full: a
-      // fresh workspace has no runs, no queue, no spend and no settings row.
+    it("answers zeros for counts, nulls for figures it has no data for, and empty arrays", async () => {
+      // The zero-state fixture #86 renders against: a fresh workspace has no runs, no queue,
+      // no spend and no settings row. A count of nothing is 0; a windowed figure or a spend
+      // with no row of the asked origin is null — no data, never a zero floor (DJ.2, #1316) —
+      // which the UI draws as an honest empty state rather than dividing by.
       const founder = await api.signIn();
       const workspace = await workspaceWithRepo(api, founder);
 
@@ -263,14 +265,17 @@ describe("the dashboard endpoint", () => {
         stats: {
           loopsLive: { total: 0, byStatus: { coding: 0, building: 0, review: 0 } },
           queued: { count: 0, estMinutes: 0 },
-          merged7d: { count: 0, deltaVsPrior: 0 },
-          tokensToday: { tokens: 0, costCents: 0, providers: 0, unpricedEvents: 0 },
+          merged7d: { count: null, deltaVsPrior: null },
+          tokensToday: { tokens: null, costCents: null, providers: 0, unpricedEvents: 0 },
         },
-        pulse: { mergeRate: 0, avgCycleSeconds: 0, interventions7d: 0, autoMerge: false },
+        pulse: { mergeRate: null, avgCycleSeconds: null, interventions7d: null, autoMerge: false },
         activeRuns: [],
         recentRuns: [],
         queueHead: [],
-        activity: { inFlight: 0, queued: 0, mergedSinceMorning: 0 },
+        activity: { inFlight: 0, queued: 0, mergedSinceMorning: null },
+        origin: "live",
+        originsPresent: [],
+        mixed: false,
       });
     });
 
@@ -320,7 +325,8 @@ describe("the dashboard endpoint", () => {
 
       expect(only.pulse.mergeRate).toBe(1);
       expect(only.pulse.avgCycleSeconds).toBeCloseTo(620, 0);
-      expect(only.stats.merged7d).toEqual({ count: 1, deltaVsPrior: 1 });
+      // No prior week to compare with, so no delta — null, not a rise from a zero nobody measured.
+      expect(only.stats.merged7d).toEqual({ count: 1, deltaVsPrior: null });
     });
 
     it("counts a run that closed just outside the window in neither week's total", async () => {
@@ -343,9 +349,10 @@ describe("the dashboard endpoint", () => {
 
       const dashboard = bodyOf<DashboardResource>(await read(founder, workspace).expect(200));
 
-      expect(dashboard.stats.merged7d).toEqual({ count: 0, deltaVsPrior: 0 });
-      expect(dashboard.pulse.mergeRate).toBe(0);
-      expect(dashboard.pulse.avgCycleSeconds).toBe(0);
+      // Neither window holds a row, so each figure is null — no data (DJ.2, #1316).
+      expect(dashboard.stats.merged7d).toEqual({ count: null, deltaVsPrior: null });
+      expect(dashboard.pulse.mergeRate).toBeNull();
+      expect(dashboard.pulse.avgCycleSeconds).toBeNull();
       // It is still a run, and the completions card still draws it.
       expect(dashboard.recentRuns).toHaveLength(1);
     });

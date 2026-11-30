@@ -314,6 +314,8 @@ describe("the ingestion contract", () => {
         // hunks were reported: two `not_applicable`s, `ci_config` passes, and `standard-fix`
         // auto-merges — nothing fails.
         guardrailFailures: [],
+        guardrailWarnings: [],
+        guardrailVerdicts: [],
         needsHuman: false,
       });
 
@@ -861,6 +863,8 @@ describe("the ingestion contract", () => {
         deletions: 0,
         guardrailChecks: 0,
         guardrailFailures: [],
+        guardrailWarnings: [],
+        guardrailVerdicts: [],
         needsHuman: false,
       });
 

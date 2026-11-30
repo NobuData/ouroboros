@@ -64,6 +64,28 @@ function standardFix(): { nodes: { id: string; type: string; config: Record<stri
   };
 }
 
+/**
+ * The task kind every workspace is created with: V144's trigger seeds `estimate`, the kind the
+ * issue estimator routes through (O.2, #123), after every other kind (`sort_order` 1001 or
+ * later). So the matrix of a workspace this suite has seeded nothing into is not empty, and a
+ * kind a case seeds is drawn before it.
+ */
+const SEEDED_KIND = "estimate";
+
+/**
+ * The task kinds a definition's stages inherit their routing from, each once, in order.
+ *
+ * @param definition - The document.
+ * @returns The `routing.inherit_task` names.
+ */
+function inheritedTasks(definition: ReturnType<typeof standardFix>): string[] {
+  const names = definition.nodes.map(
+    (node) => (node.config.routing as { inherit_task?: string } | undefined)?.inherit_task,
+  );
+
+  return [...new Set(names.filter((name): name is string => name !== undefined))];
+}
+
 /** The skills this suite's workspaces publish — the registry the catalog reads (#410). */
 const SKILLS = ["repo-map", "zephyr-conventions"];
 
@@ -264,14 +286,14 @@ describe("the stage catalog, against a migrated database", () => {
 
       expect((await catalog(place.owner, place)).suggestions).toEqual({
         skills: SKILLS,
-        taskRoutes: ["implement", "analyze", "review"],
+        taskRoutes: ["implement", "analyze", "review", SEEDED_KIND],
       });
     });
 
-    it("suggest no task routes for a workspace whose routing has not been seeded", async () => {
+    it("suggest only the kind every workspace is created with, before routing is seeded", async () => {
       const place = await bench();
 
-      expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual([]);
+      expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual([SEEDED_KIND]);
     });
 
     it("never carry another workspace's task kinds", async () => {
@@ -280,10 +302,14 @@ describe("the stage catalog, against a migrated database", () => {
       await seedTaskKinds(first.id, ["analyze"]);
       await seedTaskKinds(second.id, ["docs", "commit-msg"]);
 
-      expect((await catalog(first.owner, first)).suggestions.taskRoutes).toEqual(["analyze"]);
+      expect((await catalog(first.owner, first)).suggestions.taskRoutes).toEqual([
+        "analyze",
+        SEEDED_KIND,
+      ]);
       expect((await catalog(second.owner, second)).suggestions.taskRoutes).toEqual([
         "docs",
         "commit-msg",
+        SEEDED_KIND,
       ]);
     });
 
@@ -309,6 +335,7 @@ describe("the stage catalog, against a migrated database", () => {
       expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual([
         "analyze",
         "docs",
+        SEEDED_KIND,
       ]);
     });
   });
@@ -337,6 +364,9 @@ describe("the stage catalog, against a migrated database", () => {
       const place = await bench();
       const definition = standardFix();
       definition.nodes.find((node) => node.id === "implement")!.config.skill = "no-such-skill";
+      // The kinds the fixture's stages inherit their routing from, so the skill is the one
+      // reference the matrix cannot answer — V144's seeded kind makes the task check live.
+      await seedTaskKinds(place.id, inheritedTasks(definition));
 
       const id = await drafted(place, definition);
       await as(place.owner, place)("post", `${WORKFLOWS}/${id}/publish`).send({}).expect(200);
@@ -496,9 +526,12 @@ describe("the stage catalog, against a migrated database", () => {
 
       const table = await codeSymbols(first.owner, first);
 
-      expect(offered(table, "route.task")).toEqual(["implement", "analyze"]);
+      expect(offered(table, "route.task")).toEqual(["implement", "analyze", SEEDED_KIND]);
       expect(offered(table, "stage.llm.skill")).toEqual(SKILLS);
-      expect(offered(await codeSymbols(second.owner, second), "route.task")).toEqual(["docs"]);
+      expect(offered(await codeSymbols(second.owner, second), "route.task")).toEqual([
+        "docs",
+        SEEDED_KIND,
+      ]);
       // By slug, as the registry lists them.
       expect(offered(await codeSymbols(second.owner, second), "stage.llm.skill")).toEqual([
         "repo-map",

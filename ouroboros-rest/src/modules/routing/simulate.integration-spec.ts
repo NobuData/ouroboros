@@ -42,6 +42,12 @@ import { RESOLUTION_VERSION } from "./resolution";
 const SIMULATE = "/api/v1/routing/simulate";
 
 /**
+ * The aliases on a connection whose provider terms do not clear it to be invoked — Copilot's
+ * `coder-fallback` — so resolution always drops them (`provider_not_invocable`, #1304).
+ */
+const NOT_INVOCABLE: ReadonlySet<string> = new Set(["coder-fallback"]);
+
+/**
  * The eight kinds Y.4 seeds, with the chains the dev seed gives them.
  *
  * The seed's own values to the letter — a fixture that invented its own workspace would prove
@@ -197,7 +203,10 @@ describe("the routing simulate endpoint", () => {
   }
 
   /**
-   * Insert one task kind.
+   * Insert one task kind — or take over the one the workspace was created with.
+   *
+   * V144's trigger gives every new workspace an `estimate` kind, which this matrix names too, so
+   * that one is moved to the seed's place rather than inserted a second time.
    *
    * @param organizationId - The workspace.
    * @param name - The kind's name.
@@ -206,7 +215,9 @@ describe("the routing simulate endpoint", () => {
   async function kind(organizationId: string, name: string, sortOrder: number): Promise<void> {
     await api.sql.query(
       `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-       values ($1, $2, $3, $4)`,
+       values ($1, $2, $3, $4)
+       on conflict (organization_id, name)
+       do update set description = excluded.description, sort_order = excluded.sort_order`,
       [organizationId, name, `Everything ${name} needs`, sortOrder],
     );
   }
@@ -370,10 +381,15 @@ describe("the routing simulate endpoint", () => {
         expect(resolution.chain.map((hop) => hop.alias)).toEqual([...chain]);
 
         // The ticket's *chain **with explanations***: a hop with a code and no sentence is a
-        // hop the panel renders as an empty line.
+        // hop the panel renders as an empty line. A Copilot hop is dropped whatever its health,
+        // because the provider's terms do not clear it to be invoked (#1304).
         for (const hop of resolution.chain) {
-          expect(hop.decision).toBe("kept");
-          expect(hop.code).toBe(HOP_CODES.healthy);
+          const invocable = !NOT_INVOCABLE.has(hop.alias);
+          expect([hop.alias, hop.decision, hop.code]).toEqual([
+            hop.alias,
+            invocable ? "kept" : "dropped",
+            invocable ? HOP_CODES.healthy : HOP_CODES.notInvocable,
+          ]);
           expect(hop.explanation).not.toBe("");
         }
 
@@ -473,7 +489,8 @@ describe("the routing simulate endpoint", () => {
       // that quietly omitted them is the silence this roadmap exists to remove.
       expect(resolution.chain.map((hop) => [hop.alias, hop.decision, hop.code])).toEqual([
         ["coder-max", "dropped", HOP_CODES.notLocal],
-        ["coder-fallback", "dropped", HOP_CODES.notLocal],
+        // Copilot's terms are checked before the rule, so that is the reason it is dropped (#1304).
+        ["coder-fallback", "dropped", HOP_CODES.notInvocable],
         ["local-docs", "kept", HOP_CODES.healthy],
       ]);
     });

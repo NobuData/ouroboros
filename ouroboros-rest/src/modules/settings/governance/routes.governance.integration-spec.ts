@@ -242,9 +242,12 @@ describe("org notification routes (#490)", () => {
       const at = await scene();
       const { now, time } = slot();
 
+      // V130 refuses an enabled Slack route with nowhere to post, so this one DMs the on-call —
+      // a target the database accepts, on a workspace that has still connected no Slack.
       await api.sql.query(
-        `insert into ${SCHEMA_NAME}.notification_routes (organization_id, kind, channel, config, enabled)
-         values ($1, 'daily_digest', 'slack', $2, true)`,
+        `insert into ${SCHEMA_NAME}.notification_routes
+                (organization_id, kind, channel, config, enabled, dm_on_call)
+         values ($1, 'daily_digest', 'slack', $2, true, true)`,
         [at.org, JSON.stringify({ time })],
       );
       pin(now);

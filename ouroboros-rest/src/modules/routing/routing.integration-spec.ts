@@ -244,10 +244,12 @@ describe("route resolution, against a migrated database", () => {
     });
     const copilot = await connection(organizationId, "copilot", "GitHub Copilot", {
       status: "active",
-      detail: "elevated latency",
     });
+    // The health note lives on Ollama: Copilot's hop is dropped whatever its health, because
+    // its provider's terms do not clear it to be invoked (#1304).
     const ollama = await connection(organizationId, "ollama", "Ollama · workstation", {
       status: "active",
+      detail: "elevated latency",
     });
 
     await route(
@@ -275,7 +277,7 @@ describe("route resolution, against a migrated database", () => {
     expect(resolved.maxCostCents).toBe(250);
     expect(resolved.chain.map((hop) => [hop.alias, hop.modelId, hop.decision])).toEqual([
       ["coder-max", "claude-fable-5", "kept"],
-      ["coder-fallback", "gpt-5-codex", "kept"],
+      ["coder-fallback", "gpt-5-codex", "dropped"],
       ["local-docs", "qwen3-coder:32b", "kept"],
     ]);
   });
@@ -283,11 +285,11 @@ describe("route resolution, against a migrated database", () => {
   it("reads health out of the column rather than out of a check it performed", async () => {
     const organizationId = await mockupWorkspace();
 
-    const [primary, fallback] = (await resolution.resolve(organizationId, "implement")).chain;
+    const [primary, , local] = (await resolution.resolve(organizationId, "implement")).chain;
 
     expect(primary.provider?.latencyMs).toBe(42);
     expect(primary.explanation).toBe("Primary · healthy · 42ms");
-    expect(fallback.explanation).toBe("Fallback 1 · healthy · elevated latency");
+    expect(local.explanation).toBe("Fallback 2 · healthy · elevated latency");
   });
 
   it("drops a hop whose provider the column says is unusable", async () => {

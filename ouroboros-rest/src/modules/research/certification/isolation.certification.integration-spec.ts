@@ -12,8 +12,8 @@
  * and a document import is an owner's.
  *
  * The table is held against the router's own list: a research route added without a line here
- * fails the first test, naming itself. Tool configuration and price-affecting routes do not
- * exist yet (CN.3, #629); when they do they arrive here as a line each.
+ * fails the first test, naming itself. Tool configuration (`PUT …/tools/:slug`) arrived that
+ * way, with #2084.
  */
 
 import request from "supertest";
@@ -52,6 +52,10 @@ interface RouteCase {
   readonly refusedAs?: OrganizationRole;
   /** A body the route's validation accepts, so a refusal is the guard's and not the pipe's. */
   readonly body?: object;
+  /** For `config`: where the setting is read back, when it is not the route's own path. */
+  readonly readPath?: string;
+  /** For `config`: the part of the read-back that is the setting, when the rest is live. */
+  readonly settingOf?: (body: unknown) => unknown;
 }
 
 describe("every research route, isolated and gated, certified over the seeds", () => {
@@ -169,6 +173,18 @@ describe("every research route, isolated and gated, certified over the seeds", (
       about: "estimates for the caller's own workspace only",
       kind: "stateless",
       body: { kind: "gap_analysis", depth: "quick", tools: ["web"] },
+    },
+    [`PUT ${API}/tools/:slug`]: {
+      about: "is an admin's, and configures the caller's own workspace only",
+      kind: "config",
+      refusedAs: "member",
+      body: { config: { provider: "searxng", safeSearch: "strict" } },
+      readPath: `${API}/tools`,
+      // Each tool's health is measured as it is read — a latency — and is no setting of anyone's.
+      settingOf: (body) =>
+        JSON.parse(
+          JSON.stringify(body, (key, value: unknown) => (key === "health" ? undefined : value)),
+        ) as unknown,
     },
     [`GET ${API}/settings`]: { about: "reads the caller's own settings", kind: "collection" },
     [`PATCH ${API}/settings`]: {
@@ -411,15 +427,15 @@ describe("every research route, isolated and gated, certified over the seeds", (
           break;
         }
         case "config": {
-          const before = await as(holder("viewer"), mine.workspace, "get", filled(path)).expect(
-            200,
-          );
+          const read = filled(route.readPath ?? path);
+          const before = await as(holder("viewer"), mine.workspace, "get", read).expect(200);
 
           await send(as(theirs.owner, theirs.workspace, method, filled(path))).expect(200);
 
-          const after = await as(holder("viewer"), mine.workspace, "get", filled(path)).expect(200);
+          const after = await as(holder("viewer"), mine.workspace, "get", read).expect(200);
 
-          expect(after.body).toEqual(before.body);
+          const setting = route.settingOf ?? ((body: unknown) => body);
+          expect(setting(after.body)).toEqual(setting(before.body));
           break;
         }
         case "internal": {

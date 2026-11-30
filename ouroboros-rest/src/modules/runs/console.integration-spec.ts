@@ -397,10 +397,18 @@ describe("the run console's reads", () => {
     });
 
     it("writes no watermark on a run no simulator opened", async () => {
-      const at = await scene();
-      await api.sql.query(`update ${SCHEMA_NAME}.runs set simulated = false where id = $1`, [
-        at.run.id,
-      ]);
+      // Opened by the executor, so the run is live from its first row — V141 sets a run's origin
+      // once, so a simulated run cannot be turned into one after the fact.
+      const owner = await api.signUp();
+      const bench = await seedIngestBench(api, owner);
+      const run = bodyOf<RunOpenedResource>(
+        await api
+          .anonymous("post", "/internal/runs")
+          .set(INTERNAL_KEY_HEADER, api.configuration.engineSharedSecret)
+          .send({ idempotencyKey: "open-live", ...bench.open })
+          .expect(201),
+      );
+      const at: Scene = { owner, bench, run };
       await api.sql.query(
         `insert into ${SCHEMA_NAME}.run_events (run_id, actor, body) values ($1, 'system', 'hello')`,
         [at.run.id],

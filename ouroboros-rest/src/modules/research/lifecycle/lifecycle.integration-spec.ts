@@ -449,8 +449,11 @@ describe("the investigation lifecycle, on the database", () => {
     ];
     const tryStart = (person: Person) => call(person, space.workspace, "post", BASE).send(COMPOSER);
     const settings = (person: Person) => call(person, space.workspace, "get", SETTINGS);
+    // The settings document beside the start role says whether the research gateway can run
+    // an investigation — available in this harness, whatever the role.
+    const settingsOf = (startRole: string) => ({ startRole, gateway: { available: true } });
 
-    expect((await settings(viewer).expect(200)).body).toEqual({ startRole: "member" });
+    expect((await settings(viewer).expect(200)).body).toEqual(settingsOf("member"));
     await tryStart(member).expect(201);
     const refused = refusal(await tryStart(viewer).expect(403));
     expect(refused).toMatchObject({
@@ -467,8 +470,8 @@ describe("the investigation lifecycle, on the database", () => {
           .send({ startRole: "admin" })
           .expect(200)
       ).body,
-    ).toEqual({ startRole: "admin" });
-    expect((await settings(member).expect(200)).body).toEqual({ startRole: "admin" });
+    ).toEqual(settingsOf("admin"));
+    expect((await settings(member).expect(200)).body).toEqual(settingsOf("admin"));
 
     expect(refusal(await tryStart(member).expect(403)).details).toMatchObject({
       required: ["owner", "admin"],
@@ -479,11 +482,11 @@ describe("the investigation lifecycle, on the database", () => {
     // An empty patch changes nothing; the setting is the workspace's own.
     expect(
       (await call(admin, space.workspace, "patch", SETTINGS).send({}).expect(200)).body,
-    ).toEqual({ startRole: "admin" });
+    ).toEqual(settingsOf("admin"));
     const other = await bench();
-    expect((await call(other.owner, other.workspace, "get", SETTINGS).expect(200)).body).toEqual({
-      startRole: "member",
-    });
+    expect((await call(other.owner, other.workspace, "get", SETTINGS).expect(200)).body).toEqual(
+      settingsOf("member"),
+    );
     expect((await list(space.owner, space.workspace)).total).toBe(3);
   });
 
