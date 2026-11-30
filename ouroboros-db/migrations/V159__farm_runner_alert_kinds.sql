@@ -13,8 +13,26 @@
 -- card itself (`source_resolved`) once a runner returns or the queue drains. A card links to the
 -- fleet page. Neither kind carries a typed ref — a pool is not one of the four ref types.
 --
+-- V093's `decision_kinds_kind_id_known` names the shipped vocabulary, so it is widened to the two
+-- new ids first (same list, same custom:<slug> escape).
+--
 -- To undo (forward only — for a rehearsal against a copy):
 --   delete from ouroboros.decision_kinds where kind_id in ('runner_pool_offline', 'job_waiting_no_runner');
+--   and restore V093's check on decision_kinds_kind_id_known.
+
+alter table ouroboros.decision_kinds
+  drop constraint decision_kinds_kind_id_known,
+  add constraint decision_kinds_kind_id_known
+    check (kind_id in ('merge_approval', 'protected_path_allow_once',
+                       'claim_waiver', 'plan_sign_off', 'fact_review',
+                       'run_needs_human', 'split_approval',
+                       'resize_review', 'spend_approval',
+                       'regression_drift_detected', 'bisect_complete',
+                       'research_brief_ready',
+                       'snippet_install_approval',
+                       'snippet_version_yanked',
+                       'runner_pool_offline', 'job_waiting_no_runner')
+           or kind_id ~ '^custom:[a-z0-9][a-z0-9_-]{0,62}$');
 
 insert into ouroboros.decision_kinds
   (kind_id, version, severity_default, question_template, why_template, payload_schema, actions,

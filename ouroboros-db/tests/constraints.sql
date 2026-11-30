@@ -31387,11 +31387,12 @@ select pg_temp.must_hold(
   (select array_agg(kind_id || ' v' || version || ' ' || severity_default order by kind_id)
           = array['claim_waiver v1 warn', 'merge_approval v1 err', 'protected_path_allow_once v1 warn']
      from ouroboros.decision_kinds
-    -- V097 (#461) declares the other six MVP kinds and V124 (#623) the regression watch's two;
-    -- this section asks V093's own three.
+    -- V097 (#461) declares the other six MVP kinds, V124 (#623) the regression watch's two and
+    -- V159 (#1846) the farm's two runner alerts; this section asks V093's own three.
     where kind_id not in ('plan_sign_off', 'fact_review', 'run_needs_human', 'split_approval',
                           'resize_review', 'spend_approval',
-                          'regression_drift_detected', 'bisect_complete')),
+                          'regression_drift_detected', 'bisect_complete',
+                          'runner_pool_offline', 'job_waiting_no_runner')),
   'the three declarations mockup 16 fixes ship at v1 — merge_approval err, the other two warn — and no others');
 
 select pg_temp.must_hold(
