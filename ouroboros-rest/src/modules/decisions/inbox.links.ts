@@ -52,6 +52,8 @@ export const UI_ROUTES = {
   knowledgeFacts: "/knowledge#facts-awaiting",
   /** Knowledge's repo profile, where protected paths are edited — `KNOWLEDGE_ENV_PATH`. */
   protectedPaths: "/knowledge#repo-profile",
+  /** The Fleet page — `BUILD_FARM_PATH`, where pools and runners are. */
+  fleet: "/build-farm",
   /** Settings' policies section, where the org policy's rules are edited — `POLICIES_PATH`. */
   policies: "/settings#policies",
 } as const;
@@ -162,6 +164,7 @@ const TARGETS: Readonly<Record<string, (context: LinkContext) => string | null>>
   protected_paths_settings: () => UI_ROUTES.protectedPaths,
   knowledge_fact: () => UI_ROUTES.knowledgeFacts,
   research_watch: () => UI_ROUTES.research,
+  fleet: () => UI_ROUTES.fleet,
   planning_batch: ({ sourceRef }) =>
     through(sourceSegment(sourceRef, "batch"), UI_ROUTES.planningBatch),
   ticket: ({ refs }) => {

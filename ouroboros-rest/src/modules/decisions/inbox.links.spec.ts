@@ -94,6 +94,7 @@ describe("link actions", () => {
     ["navigate.knowledge_fact", "/knowledge#facts-awaiting"],
     ["navigate.planning_batch", "/planning?batch=b-490"],
     ["navigate.ticket", "/issues?q=%23479"],
+    ["navigate.fleet", "/build-farm"],
   ])("%s leads to %s", (binding, href) => {
     expect(navigationHref(binding, context)).toBe(href);
   });

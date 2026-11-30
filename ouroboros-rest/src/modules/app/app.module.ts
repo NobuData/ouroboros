@@ -27,6 +27,7 @@ import { FarmDispatchModule } from "../farm/dispatch/dispatch.module";
 import { FarmGatewayModule } from "../farm/gateway/gateway.module";
 import { FarmConfigModule } from "../farm/config/farm-config.module";
 import { FarmFleetModule } from "../farm/fleet/fleet.module";
+import { FarmAlertsModule } from "../farm/alerts/alerts.module";
 import { FarmLogsModule } from "../farm/logs/logs.module";
 import { FarmInstallerModule } from "../farm/installer/installer.module";
 import { IngestModule } from "../ingest/ingest.module";
@@ -670,6 +671,7 @@ export class AppModule {
         // stat row's *2h* is measured against. Reads are every member's and mutations are
         // `admin` and above, on the routes themselves.
         FarmFleetModule,
+        FarmAlertsModule,
         // BV.5 ([#514](https://github.com/NobuData/ouroboros/issues/514)) — the farm configuration
         // the Build Analyzer composes: time-windowed pool assignment and job hooks. After
         // `FarmFleetModule`, beside the POOLS card it configures. Reads are every member's and

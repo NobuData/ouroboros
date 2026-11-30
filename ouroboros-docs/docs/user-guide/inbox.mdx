@@ -112,6 +112,22 @@ ask today:
 | **Take over a loop that needs a human?** | **Retry with note** · **Cancel loop** (both member) | **Open run →** |
 | **Approve a split into 6 tickets?** (the count varies) | **Approve & push** · **Discard** (both admin) | **Open in Planning →** |
 | **Accept a re-size of #486 from L to M?** (the issue and sizes vary) | **Accept new size** · **Keep the old size** (both member) | **Open ticket →** |
+| **Pool pool-a has no online runner — 3 job(s) are waiting** (the pool and count vary) | **Acknowledge** (member) | **Open fleet →** |
+| **A job has waited over 10 minutes in pool pool-a** (the pool varies) | **Acknowledge** (member) | **Open fleet →** |
+
+### Runner alerts
+
+Two cards tell you the farm cannot take work. Both are about a **pool**, appear within about a
+minute of the problem, and are filed once per pool however long it lasts.
+
+- **Pool … has no online runner** — jobs are queued in the pool and none of its runners is
+  online. It closes by itself when a runner comes back.
+- **A job has waited over 10 minutes in pool …** — a queued job has had no runner for ten
+  minutes. It closes by itself when the job starts or is canceled.
+
+**Open fleet →** opens [Build Farm](../administration/build-farm.mdx). **Acknowledge** only marks
+the card as seen; it changes nothing in the pool. Both cards reach you the same ways as any
+other decision, so a Slack route for Needs-you decisions posts them.
 
 What the answers do:
 

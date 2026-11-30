@@ -150,7 +150,9 @@ export type DecisionSourceSettlement =
   | "estimate_superseded"
   | "ticket_closed"
   /** A regression watch item moved past the stage its card announced (#623). */
-  | "watch_moved_on";
+  | "watch_moved_on"
+  /** A runner returned, or the queued jobs started, so the farm alert no longer holds (#1846). */
+  | "runner_recovered";
 
 /** One item a detector found settled, and how. */
 export interface SettledDecision {
