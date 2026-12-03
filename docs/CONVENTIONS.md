@@ -597,7 +597,7 @@ ouroboros-runner/** ─▶ ci/runner  make install · format · lint · typechec
                     ─▶ package/runner make release · sha256sum -c, every event
                     ─▶ release/runner ouroboros-runner-v<VERSION>, pushed from main
 ouroboros-docs/**   ─▶ ci/docs    lint (eslint · stylelint · markdownlint) · typecheck · test · build
-                    ─▶ publish/docs   registry.apiome.dev/ouroboros-docs, pushed from main
+                    ─▶ publish/docs   ghcr.io/nobudata/ouroboros-docs, pushed from main
 
 package.json        ─▶ ci/ui + ci/rest   the workspace both resolve through
 yarn.lock
@@ -652,16 +652,16 @@ is what holds each copy to its source. The image is `nginx-unprivileged` serving
 build on 8080, as roadmap decision D8 specifies.
 
 `publish/docs` ([#1207](https://github.com/NobuData/ouroboros/issues/1207), roadmap decision D9)
-pushes it, and departs from the application images' publish jobs in three ways, each D9's. The
+pushes it, and departs from the application images' publish jobs in two ways, each D9's. The
 **whole job** is skipped on a pull request (`if: github.event_name != 'pull_request'`), so a pull
-request runs `ci/docs` alone and builds no image — a fork's never reaches the login. The
-registry is a literal in the job's `env`, `registry.apiome.dev`, rather than a secret: the
-documentation is published to one place. And it pushes three tags, not two —
-`latest`, the commit sha and the module's `package.json` version. It still `needs: ci`, so a red
-`ci/docs` publishes nothing, and logs in with the `DOCKER_USERNAME` / `DOCKER_PASSWORD` build
-secrets. `DOCS_SITE_URL` comes from the repository variable of that name when it is set.
-`scripts/verify-ci.sh` asserts the job, its gate, its guard, the registry, the image name and
-the three tags.
+request runs `ci/docs` alone and builds no image — a fork's never reaches the login. And it
+pushes one tag more than the applications do: `latest`, the short and full commit sha, and the
+module's `package.json` version. It still `needs: ci`, so a red `ci/docs` publishes nothing. The
+registry is the applications' own, `ghcr.io/nobudata`
+([#57](https://github.com/NobuData/ouroboros/issues/57) moved it from D9's
+`registry.apiome.dev`), reached with the workflow's token. `DOCS_SITE_URL` comes from the
+repository variable of that name when it is set. `scripts/verify-ci.sh` asserts the job, its
+gate, its guard, the registry, the image name and the tags.
 
 Because `publish/docs` builds nothing on a pull request, the image is proven inside `ci/docs`
 instead ([#1208](https://github.com/NobuData/ouroboros/issues/1208)): it is built with
@@ -729,8 +729,12 @@ check and its idempotency check — every assertion in it says *exactly one*.
 
 **The published artefacts**: every one of the four application workflows carries a second
 job — `publish/ui`, `publish/rest`, `publish/engine`, `publish/db` — which builds that
-module's `Dockerfile` (§ 5) and pushes it as `ouroboros-<module>:latest` and
-`ouroboros-<module>:<sha>`.
+module's `Dockerfile` (§ 5) and pushes it to the GitHub Container Registry
+([#57](https://github.com/NobuData/ouroboros/issues/57)) as `ghcr.io/nobudata/ouroboros-<module>`,
+tagged `latest`, with the seven-character commit sha and with the full one. The push uses the
+workflow's own token (`packages: write` on that job alone), so there is no registry secret, and
+the packages are public. [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml) runs the
+published `ui`, `rest` and `engine` in the development stack.
 
 `runner.yml`'s jobs after `ci` are not among them. `cross/runner` **builds** the agent for all
 three target architectures and publishes nothing, because this module's artefact is a binary

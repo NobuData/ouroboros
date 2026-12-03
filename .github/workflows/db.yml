@@ -830,6 +830,14 @@ jobs:
     name: publish/db
     runs-on: ubuntu-latest
     needs: ci
+    # GHCR (#57): public packages under the organisation, pushed with the workflow's own token,
+    # so there is no registry secret to hold. GHCR takes lowercase names only, which is why the
+    # owner is written out rather than taken from github.repository_owner (`NobuData`).
+    env:
+      REGISTRY: ghcr.io/nobudata
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -890,21 +898,27 @@ jobs:
           }
           printf 'the image refuses to guess which database to migrate\n'
 
+      # The tag a person reads and types: the commit's first seven characters, beside the full
+      # hash the stack release resolves images by (scripts/release.sh).
+      - name: Name the short commit
+        id: commit
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       # Everything below this line runs on a push to main or a manual dispatch, never on
       # a pull request — the same rule docker-publish.yml applies to ouroboros-web.
       - name: Log in to registry
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
-          registry: ${{ secrets.DOCKER_HOSTNAME }}
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       # The same build again, which the layer cache above makes a no-op, so what this
       # step actually does is tag and push what the previous two steps proved. Splitting
       # it this way is what lets the build run without credentials.
       #
-      # Two tags, and the immutable one is the point: `latest` is what a deploy that
+      # Three tags, and the immutable ones are the point: `latest` is what a deploy that
       # tracks main pulls, and the commit sha is what a rollback or an audit names — the
       # schema is versioned by its migrations rather than by a release number, so the
       # commit is the only identifier that says exactly which migrations are inside.
@@ -916,6 +930,7 @@ jobs:
           file: ouroboros-db/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_HOSTNAME }}/ouroboros-db:latest
-            ${{ secrets.DOCKER_HOSTNAME }}/ouroboros-db:${{ github.sha }}
+            ${{ env.REGISTRY }}/ouroboros-db:latest
+            ${{ env.REGISTRY }}/ouroboros-db:${{ steps.commit.outputs.short }}
+            ${{ env.REGISTRY }}/ouroboros-db:${{ github.sha }}
           cache-from: type=gha

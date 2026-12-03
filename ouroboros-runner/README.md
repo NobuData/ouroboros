@@ -91,7 +91,7 @@ need `shellcheck` and a POSIX `sh` on the machine.
 
 `Dockerfile` builds the runner image (#1844) from a release directory, never from source, so its
 binary is the one `SHA256SUMS` covers. `release/runner` publishes it for `linux/amd64` and
-`linux/arm64` as `ouroboros-runner:v<VERSION>`, beside the binaries.
+`linux/arm64` as `ghcr.io/nobudata/ouroboros-runner:v<VERSION>`, beside the binaries.
 
 ```bash
 make release

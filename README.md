@@ -184,6 +184,19 @@ the API through `ouroboros-rest`'s network namespace, so restarting `rest` on it
 strands it — run `docker compose --profile full restart ui` after, and see the comment
 above the `ui` service for why.
 
+**Published images.** To run `ouroboros-ui`, `ouroboros-rest` and `ouroboros-engine` as CI
+published them rather than building them, add the override
+[`docker-compose.ghcr.yml`](docker-compose.ghcr.yml)
+([#57](https://github.com/NobuData/ouroboros/issues/57)):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ghcr.yml --profile full up
+```
+
+The images are public on `ghcr.io/nobudata`, so there is nothing to log in to.
+`OURO_VERSION` picks their tag (`latest` by default, or a release such as `v0.1.0`). The
+database is still migrated from this checkout, with the development seed.
+
 **Signing in.** In *this* stack, sign-in is the real GitHub handshake performed by BetterAuth
 ([#702](https://github.com/NobuData/ouroboros/issues/702)), and it is the only way in: the
 compose stack runs `ouroboros-rest`'s production image, and
@@ -320,7 +333,7 @@ configuration and takes the same `OURO_*` variables:
 ```bash
 docker run --rm \
   -e OURO_DB_HOST=db.internal -e OURO_DB_USER=ouroboros -e OURO_DB_PASSWORD=… \
-  "$DOCKER_HOSTNAME"/ouroboros-db:latest
+  ghcr.io/nobudata/ouroboros-db:latest
 ```
 
 It is a task, not a service: it applies what is pending and exits. `ci/db` builds it on
@@ -410,12 +423,12 @@ only the checks it can affect:
 
 Each `publish/<module>` job builds that module's image on every run — so a Dockerfile that
 stops building fails the pull request that broke it — and pushes it as
-`ouroboros-<module>:latest` and `ouroboros-<module>:<sha>` only once its `ci/` job is green
-on `main`. `ouroboros-runner` has no such job: it ships a **binary** rather than an image,
+`ghcr.io/nobudata/ouroboros-<module>` — tagged `latest`, with the short commit sha and with the
+full one — only once its `ci/` job is green on `main`. The images are public. `ouroboros-runner` has no such job: it ships a **binary** rather than an image,
 and the tagged release with a checksum per architecture arrives with
 [#248](https://github.com/NobuData/ouroboros/issues/248). `publish/docs` differs too
 ([#1207](https://github.com/NobuData/ouroboros/issues/1207)): it does not run on a pull
-request at all, and pushes `registry.apiome.dev/ouroboros-docs` as `latest`, `<sha>` and the
+request at all, and pushes `ghcr.io/nobudata/ouroboros-docs` as `latest`, `<sha>` (short and full) and the
 site's `package.json` version — see [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) § 9.
 
 A change to `docs/` or to `scripts/` queues none of them, save the brand sources above; a change to the pipeline the

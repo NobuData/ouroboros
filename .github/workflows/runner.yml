@@ -290,6 +290,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      # The runner image goes to GHCR (#57) with the workflow's own token.
+      packages: write
     steps:
       # For VERSION: the tag is named from the file the release was built from.
       - uses: actions/checkout@v4
@@ -309,9 +311,9 @@ jobs:
       - name: Log in to registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ secrets.DOCKER_HOSTNAME }}
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       # `gh release create` with files creates a draft, uploads them, then publishes it, so a
       # run cancelled halfway leaves a draft rather than a published release missing a binary.
@@ -353,7 +355,7 @@ jobs:
       - name: Publish the image
         shell: bash
         env:
-          REGISTRY: ${{ secrets.DOCKER_HOSTNAME }}
+          REGISTRY: ghcr.io/nobudata
         run: |
           set -euo pipefail
           version=$(cat ouroboros-runner/VERSION)
