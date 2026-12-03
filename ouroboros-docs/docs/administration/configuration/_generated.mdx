@@ -815,6 +815,12 @@ Described with [`OURO_MANAGED_KEY_POOL`](#ouro_managed_key_pool) above.
 
 Whether this deployment may execute loops for real: call models, edit code and open pull requests. Off unless declared, so an upgrade never starts executing on its own. With it off, the loop capability report (GET /api/v1/loop/capabilities) says execution is unavailable whatever else is ready, and the engine's queue claim is refused with deployment_disabled, so no queued item becomes paid work. `true` or `false`.
 
+### `OURO_VERSION`
+
+**Development default:** `latest`
+
+The stack release this deployment was started from, such as v0.1.0. The documented compose file pulls every image under this tag, and REST reports it as `release` on GET /api/v1 so the UI and a support conversation name one version. `latest` (the default) tracks the main line, which no release names: REST then reports `unreleased`. A value that is neither `latest` nor vMAJOR.MINOR.PATCH is refused at boot.
+
 ### `OURO_QUEUE_CLAIM_LEASE_SECONDS`
 
 **Development default:** `300`

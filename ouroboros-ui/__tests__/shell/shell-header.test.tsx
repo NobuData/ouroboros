@@ -47,6 +47,11 @@ vi.mock("@/app/shell/preference-actions", () => ({
   saveFontScale: vi.fn().mockResolvedValue(true),
 }));
 
+/** The stack release the menu prints beside its version (EQ.1, #1610). */
+vi.mock("@/app/shell/release-actions", () => ({
+  readStackRelease: vi.fn().mockResolvedValue(null),
+}));
+
 // The tenant chip reads its repositories through a Server Action over the same server-only
 // client (H.1, #77) — same mock, same reason. What the chip does is `tenant-chip.test.tsx`'s;
 // all this suite asks of it is that the header offers it.

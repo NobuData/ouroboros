@@ -26,14 +26,25 @@ Ouroboros ships as four container images:
 | `ouroboros-engine` | The engine: estimation and the work REST hands it. Internal only. |
 | `ouroboros-ui` | The web app people use. |
 
-Each image is published with two tags:
+Each image is published with up to three tags:
 
+- **A release**, such as `:v0.1.0` — one name for a set of the four images that was tested
+  together. All four carry it. Use it to pin a deployment, to roll back, and to say which
+  version you run. See [Releases](./releases.mdx).
 - **`latest`** — the newest build of that image. Use it to track the main line.
-- **The commit it was built from** — a full git commit hash, such as `:9c7f54cf…`. It never moves,
-  so use it to pin a deployment, to roll back, and to record exactly what you ran.
+- **The commit it was built from** — a full git commit hash, such as `:9c7f54cf…`. It never moves.
+  Each image is rebuilt only when its own part of Ouroboros changes, so the four images usually
+  carry **different** commit tags; a release's `release.json` lists the commit behind each one.
 
-Each image is rebuilt only when its own part of Ouroboros changes, so the four images usually
-carry **different** commit tags. When you pin, pin each image to its own tag.
+**To pin**, set <EnvVar name="OURO_VERSION" /> to the release in the compose file's `.env` —
+the [compose file](./deploy/compose.mdx) pulls every image under it, and the REST service reports
+it on `GET /api/v1` as `release`, so you can check which release is running:
+
+```bash
+curl -s https://app.example.com/api/v1 | jq -r .release
+```
+
+It answers `unreleased` when the deployment runs `latest` or commit tags.
 
 ## Upgrading
 
@@ -41,7 +52,8 @@ The database schema must be migrated **before** the services that read it start.
 order:
 
 1. **Back up the database** — see [Backups](#backups). Migrations move forward only.
-2. **Pull the new images**, for example with `docker compose pull`.
+2. **Pull the new images.** Set <EnvVar name="OURO_VERSION" /> to the new release — read its
+   **Operator notes** on [Releases](./releases.mdx) first — then run `docker compose pull`.
 3. **Run the migrations.** Start `ouroboros-db` with the database's address (`OURO_DB_HOST`,
    `OURO_DB_USER`, `OURO_DB_PASSWORD`, and `OURO_DB_PORT` and `OURO_DB_NAME` if they differ
    from `5432` and `ouroboros`). It applies any new migrations and exits. Check that it exited

@@ -609,6 +609,14 @@ export class AppConfigService {
   }
 
   /**
+   * The stack release this deployment was started from — `OURO_VERSION` (EQ.1, #1610).
+   * `undefined` when unset or `latest`: no release names the images it runs.
+   */
+  get stackRelease(): string | undefined {
+    return this.config.get<string>("stackRelease");
+  }
+
+  /**
    * Seconds a claimed queue item is held for the worker that claimed it —
    * `OURO_QUEUE_CLAIM_LEASE_SECONDS` (#91).
    */

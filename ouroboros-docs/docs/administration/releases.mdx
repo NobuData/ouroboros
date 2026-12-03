@@ -1,0 +1,90 @@
+---
+title: "Releases"
+sidebar_label: "Releases"
+sidebar_position: 17
+description: "The stack releases of Ouroboros: what a release names, how to run one, and each release's operator notes."
+---
+
+A **release** is one version number, such as `v0.1.0`, for the whole of Ouroboros: one tested
+set of the four images — `ouroboros-db`, `ouroboros-rest`, `ouroboros-engine` and
+`ouroboros-ui` — and the build-machine runner that goes with them. Quote it when you upgrade,
+back up, or report a problem.
+<Since version="0.43.16" module="ouroboros-rest" />
+
+Each part of Ouroboros keeps its own version number as well. A release records them; it does
+not replace them.
+
+## Running a release
+
+Set <EnvVar name="OURO_VERSION" /> to the release in your deployment's `.env`. The
+[compose file](./deploy/compose.mdx) pulls every Ouroboros image under it, so one value pins the
+stack:
+
+```bash
+OURO_VERSION=v0.1.0
+```
+
+Then check which release is running. The REST service reports it on its heartbeat, and the app
+prints it in the account menu, after its own version:
+
+```bash
+curl -s https://app.example.com/api/v1 | jq -r .release
+```
+
+`unreleased` means the deployment runs `latest` or commit tags, which no release names. To move
+to another release, follow [Operations § Upgrading](./operations.mdx#upgrading) after reading
+that release's **Operator notes** below.
+
+## What a release guarantees
+
+- **The images were tested together.** A release is refused unless the end-to-end suite passed
+  on exactly the four images it names.
+- **Nothing is rebuilt.** The release tag is added to images that already exist, so
+  `ouroboros-rest:v0.1.0` is byte for byte the image its commit tag names.
+- **The minor number moves with the database.** A release that adds a database migration
+  increments the minor number (`v0.1.x` to `v0.2.0`). A patch release never migrates.
+- **Every release says what an operator must do**, under **Operator notes**: new variables,
+  migrations, and required actions — or that there are none.
+
+## `release.json`
+
+Each release on [GitHub](https://github.com/NobuData/ouroboros/releases) carries a
+`release.json`, checked against the published schema `schemas/release/v1.json`. It records:
+
+| Field | What it holds |
+| --- | --- |
+| `version` | The release, such as `v0.1.0`. |
+| `date` | When it was cut, UTC. |
+| `commit` | The commit the release tag points at. |
+| `images` | For each of the four images: the repository, the commit it was built from, that module's own version, its digest, and its tags. |
+| `runner` | The runner release on the same history — its version, tag and commit — or `null`. |
+| `schemaVersion` | The newest database migration the `ouroboros-db` image applies, such as `159`. |
+| `upgradesFrom` | The release this one upgrades from — the previous release, or `null` for the first. |
+| `e2e` | The end-to-end run that tested this set of images. |
+
+To confirm an image is the one a release names, compare its digest with the manifest's:
+
+```bash
+docker buildx imagetools inspect registry.apiome.dev/ouroboros-rest:v0.1.0
+```
+
+## How a release is cut
+
+For maintainers. A release is a git tag on `main`; the `ouroboros · stack release` workflow does
+the rest, and refuses — publishing nothing — when any step fails:
+
+1. **Add the release's section below**: a `## vX.Y.Z` heading, what changed, and a
+   `### Operator notes` subsection. Merge it to `main`.
+2. **Run the end-to-end suite** on that commit (*Actions → ouroboros · e2e → Run workflow*), if
+   the nightly run has not already tested the same images.
+3. **Tag the commit and push the tag**: `git tag v0.1.0 && git push origin v0.1.0`.
+
+The workflow checks the version against the previous release, works out which image of each
+part the commit names, checks the end-to-end run, writes and checks `release.json`, adds the
+release tag to the four images, and publishes the GitHub release with this page's section as its
+notes.
+
+## Releases
+
+No release has been cut yet. Until one is, run `latest` or each image's commit tag, as
+[Operations](./operations.mdx#the-images) describes.

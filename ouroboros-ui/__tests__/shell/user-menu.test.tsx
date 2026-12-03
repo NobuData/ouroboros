@@ -65,6 +65,13 @@ vi.mock("@/app/shell/preference-actions", () => ({
   saveFontScale: (scale: string) => saveFontScale(scale),
 }));
 
+/** The stack release REST reports — `null` (no answer) unless a case says otherwise. */
+const { readStackRelease } = vi.hoisted(() => ({
+  readStackRelease: vi.fn<() => Promise<string | null>>(),
+}));
+
+vi.mock("@/app/shell/release-actions", () => ({ readStackRelease: () => readStackRelease() }));
+
 const { UserMenu } = await import("@/app/shell/user-menu");
 
 /** The three seeded workspaces, and the one a fresh session acts in. */
@@ -87,6 +94,8 @@ function openSwitcher() {
 
 beforeEach(() => {
   signedIn();
+  readStackRelease.mockReset();
+  readStackRelease.mockResolvedValue(null);
   refresh.mockClear();
   signOutOfSession.mockClear();
   resetLeaveGuard();
@@ -437,6 +446,46 @@ describe("the version", () => {
     expect(version).toHaveAttribute("target", "_blank");
     expect(version).toHaveAttribute("rel", "noopener noreferrer");
     expect(version).toHaveAccessibleName(/GitHub, opens in a new tab/);
+  });
+});
+
+describe("the stack release (EQ.1, #1610)", () => {
+  it("is printed beside the version once REST names it", async () => {
+    readStackRelease.mockResolvedValue("v0.1.0");
+    renderThemed(<UserMenu />);
+    open();
+
+    const release = await screen.findByText(/release v0\.1\.0/);
+    expect(release).toHaveClass("shell-menu__release");
+    expect(release.closest("p")).toHaveTextContent(`Ouroboros v${manifest.version} · release v0.1.0`);
+  });
+
+  it("says unreleased for a deployment no release names", async () => {
+    readStackRelease.mockResolvedValue("unreleased");
+    renderThemed(<UserMenu />);
+    open();
+
+    expect(await screen.findByText(/· unreleased/)).toBeInTheDocument();
+  });
+
+  it("claims nothing while REST has not answered, or cannot", async () => {
+    readStackRelease.mockResolvedValue(null);
+    renderThemed(<UserMenu />);
+    open();
+
+    await waitFor(() => expect(readStackRelease).toHaveBeenCalled());
+    expect(screen.queryByText(/release v|unreleased/)).toBeNull();
+  });
+
+  it("is asked once per mount, not on every opening", async () => {
+    readStackRelease.mockResolvedValue("v0.1.0");
+    renderThemed(<UserMenu />);
+    open();
+    await screen.findByText(/release v0\.1\.0/);
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Account" }), { key: "Escape" });
+    open();
+
+    expect(readStackRelease).toHaveBeenCalledTimes(1);
   });
 });
 

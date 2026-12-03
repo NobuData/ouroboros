@@ -49,10 +49,15 @@ OURO_VAULT_MASTER_KEY=<openssl rand -base64 32>
 OURO_GITHUB_CLIENT_ID=<from your GitHub OAuth app>
 OURO_GITHUB_CLIENT_SECRET=<from your GitHub OAuth app>
 OURO_SEARXNG_SECRET=<openssl rand -hex 32>
+OURO_VERSION=v0.1.0
 ```
 
 Keep <EnvVar name="OURO_VAULT_MASTER_KEY" /> backed up somewhere other than the database: it
 encrypts every stored provider credential, and without it they cannot be read.
+
+<EnvVar name="OURO_VERSION" /> is the [release](../releases.mdx) to run, such as `v0.1.0`. Every
+Ouroboros image in `compose.yml` is pulled under it, so this one value pins the whole stack. Leave
+it out to run `latest`, the newest build of each image, which no release names.
 
 ### `compose.yml`
 
@@ -82,7 +87,7 @@ services:
   # again whenever its image changes, which is how an upgrade migrates before anything
   # that reads the new schema starts.
   migrate:
-    image: registry.apiome.dev/ouroboros-db:latest
+    image: registry.apiome.dev/ouroboros-db:${OURO_VERSION:-latest}
     depends_on:
       db:
         condition: service_healthy
@@ -93,7 +98,7 @@ services:
     restart: "no"
 
   engine:
-    image: registry.apiome.dev/ouroboros-engine:latest
+    image: registry.apiome.dev/ouroboros-engine:${OURO_VERSION:-latest}
     environment:
       OURO_ENGINE_SHARED_SECRET: ${OURO_ENGINE_SHARED_SECRET}
       OURO_LOG_LEVEL: info
@@ -107,7 +112,7 @@ services:
     restart: unless-stopped
 
   rest:
-    image: registry.apiome.dev/ouroboros-rest:latest
+    image: registry.apiome.dev/ouroboros-rest:${OURO_VERSION:-latest}
     depends_on:
       db:
         condition: service_healthy
@@ -127,6 +132,8 @@ services:
       OURO_GITHUB_CLIENT_ID: ${OURO_GITHUB_CLIENT_ID}
       OURO_GITHUB_CLIENT_SECRET: ${OURO_GITHUB_CLIENT_SECRET}
       OURO_VAULT_MASTER_KEY: ${OURO_VAULT_MASTER_KEY}
+      # The release the images were pulled under, reported on GET /api/v1 and in the app.
+      OURO_VERSION: ${OURO_VERSION:-latest}
       # The build farm — remove these four if you run no build machines.
       OURO_FARM_PUBLIC_URL: https://farm.example.com
       OURO_FARM_CLIENT_CERT_HEADER: x-ouro-client-cert
@@ -156,7 +163,7 @@ services:
     restart: unless-stopped
 
   ui:
-    image: registry.apiome.dev/ouroboros-ui:latest
+    image: registry.apiome.dev/ouroboros-ui:${OURO_VERSION:-latest}
     depends_on:
       rest:
         condition: service_healthy
@@ -184,8 +191,13 @@ volumes:
   ouroboros-engine-runs:
 ```
 
-What the file does, service by service, is on [Container images](./containers.mdx). Four
+What the file does, service by service, is on [Container images](./containers.mdx). Five
 choices in it are worth knowing:
+
+- **One variable pins the stack.** The four Ouroboros images are pulled under
+  <EnvVar name="OURO_VERSION" />, so `docker compose pull` with `OURO_VERSION=v0.1.0` brings up
+  exactly the images release `v0.1.0` names. REST is given the same value and reports it. To
+  upgrade, change it and follow [Operations § Upgrading](../operations.mdx#upgrading).
 
 - **Only `proxy` publishes a port.** Everything else is reachable by name on the compose
   network and from nowhere else — which is what keeps the REST service's `/internal/*` and the
