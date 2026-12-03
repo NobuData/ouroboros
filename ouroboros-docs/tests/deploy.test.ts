@@ -55,8 +55,10 @@ describe("the deploy pages (#1190)", () => {
   it("name every image the publish workflows push, from the one registry", () => {
     const images = [...COMPOSE.matchAll(/image: (\S+)/g)].map((m) => m[1]);
     for (const module of ["db", "engine", "rest", "ui"]) {
-      expect(images).toContain(`registry.apiome.dev/ouroboros-${module}:\${OURO_VERSION:-latest}`);
-      expect(source(`.github/workflows/${module}.yml`)).toContain(`/ouroboros-${module}:latest`);
+      expect(images).toContain(`ghcr.io/nobudata/ouroboros-${module}:\${OURO_VERSION:-latest}`);
+      const workflow = source(`.github/workflows/${module}.yml`);
+      expect(workflow).toContain("      REGISTRY: ghcr.io/nobudata\n");
+      expect(workflow).toContain(`/ouroboros-${module}:latest`);
     }
     expect(images).toContain(source("docker-compose.yml").match(/image: (postgres:\S+)/)?.[1]);
   });

@@ -11,9 +11,9 @@
 # for its toolchain; that `ci/db` still carries the live migration pass (#24) against
 # the PostgreSQL the development stack pins; that `ci/runner` still builds the Go agent for
 # all three architectures the farm supports (#243) and still publishes it as a checksummed
-# release from main alone, with the one write permission in the repository scoped to that
-# job (#248); and that each module which ships an image still publishes it from its own
-# workflow, behind its own green `ci/` job.
+# release from main alone, with the repository-contents write permission scoped to that
+# job (#248); and that each module which ships an image still publishes it to GHCR from
+# its own workflow, behind its own green `ci/` job (#57).
 #
 # It reads files and starts nothing: no runner, no network, no GitHub. Whether a
 # workflow passes is what a pull request answers; what this answers is whether the right
@@ -573,18 +573,20 @@ check_matches "$DOCS_PUBLISH" '^    needs: ci$' 'nothing is published until ci/d
 # reaches the login.
 check_matches "$DOCS_PUBLISH" "^    if: github\.event_name != 'pull_request'\$" \
   'publish/docs never runs on a pull request'
-check_matches "$DOCS_PUBLISH" '^      REGISTRY: registry\.apiome\.dev$' \
-  'it publishes to registry.apiome.dev (D9)'
+check_matches "$DOCS_PUBLISH" '^      REGISTRY: ghcr\.io/nobudata$' \
+  'it publishes to GHCR (#57, which moved it from D9)'
+check_matches "$DOCS_PUBLISH" '^      packages: write$' 'with the permission a push needs'
 check_matches "$DOCS_PUBLISH" '^      IMAGE: ouroboros-docs$' 'as the image ouroboros-docs'
-check_matches "$DOCS_PUBLISH" '^          registry: \$\{\{ env\.REGISTRY \}\}$' \
-  'and logs in to that registry'
-check_matches "$DOCS_PUBLISH" '^          username: \$\{\{ secrets\.DOCKER_USERNAME \}\}$' \
-  'with the DOCKER_USERNAME build secret'
-check_matches "$DOCS_PUBLISH" '^          password: \$\{\{ secrets\.DOCKER_PASSWORD \}\}$' \
-  'and the DOCKER_PASSWORD build secret'
+check_matches "$DOCS_PUBLISH" '^          registry: ghcr\.io$' 'and logs in to that registry'
+check_matches "$DOCS_PUBLISH" '^          username: \$\{\{ github\.actor \}\}$' \
+  'as the run actor'
+check_matches "$DOCS_PUBLISH" '^          password: \$\{\{ github\.token \}\}$' \
+  "with the workflow's own token"
+check_not_matches "$DOCS_PUBLISH" '\$\{\{ secrets\.' 'and no repository secret'
 check_matches "$DOCS_PUBLISH" '^          context: ouroboros-docs$' \
   'the image is built from the module alone (DD.1)'
-for tag in latest '\$\{\{ github\.sha \}\}' '\$\{\{ steps\.meta\.outputs\.version \}\}'; do
+for tag in latest '\$\{\{ steps\.meta\.outputs\.short \}\}' '\$\{\{ github\.sha \}\}' \
+  '\$\{\{ steps\.meta\.outputs\.version \}\}'; do
   check_matches "$DOCS_PUBLISH" "^            \\\$\\{\\{ env\\.REGISTRY \\}\\}/\\\$\\{\\{ env\\.IMAGE \\}\\}:$tag\$" \
     "it is tagged $(printf '%s' "$tag" | tr -d '\\')"
 done
@@ -728,6 +730,10 @@ check_matches "$package_job" '--platform linux/amd64,linux/arm64' \
   'package/runner builds the image for both architectures without pushing it'
 check_not_matches "$package_job" '--push' 'packaging pushes no image'
 check_matches "$release_job" 'docker/login-action@v[0-9]' 'release/runner logs in to the registry'
+check_matches "$release_job" '^          registry: ghcr\.io$' 'which is GHCR (#57)'
+check_matches "$release_job" '^      packages: write$' 'with the permission a push needs'
+check_matches "$release_job" '^          REGISTRY: ghcr\.io/nobudata$' \
+  "under the organisation's namespace"
 check_matches "$release_job" '--push' 'release/runner publishes the image'
 check_matches "$release_job" 'ouroboros-runner:v\$version' \
   'the image is tagged v<VERSION> beside the binaries'
@@ -930,40 +936,60 @@ for module in $IMAGE_MODULES; do
   check_contains "$workflow" "^          context: $(printf '%s' "$context" | sed 's/\./\\./g')\$" \
     "$module.yml builds it from $context"
 
-  # A push on a pull request is a tag moved by a change nobody has merged — and on a
-  # fork's pull request there are no credentials to push with in the first place. Every
-  # step that needs a secret carries the condition, and there are exactly as many
-  # conditions as there are such steps: a step added later without one fails this rather
-  # than running.
-  publish_secret_steps=$(sed -n '/^  publish:$/,$p' "$workflow" 2>/dev/null |
-    grep -c 'secrets\.DOCKER_' || true)
-  publish_guarded=$(sed -n '/^  publish:$/,$p' "$workflow" 2>/dev/null |
+  publish_job=$(job_block "$workflow" publish)
+
+  # A push on a pull request is a tag moved by a change nobody has merged. The two steps
+  # that reach the registry, the login and the push, each carry the condition.
+  publish_guarded=$(printf '%s\n' "$publish_job" |
     grep -cF "if: github.event_name != 'pull_request'" || true)
-  check_matches "$publish_secret_steps" '^[1-9]' \
-    "$module.yml's publish job authenticates to a registry"
   check_equals 2 "$publish_guarded" \
-    "both of its credentialed steps stop on a pull request"
+    "both of $module.yml's registry steps stop on a pull request"
   # The build itself is not among them: it runs on every event, which is what makes a
   # broken Dockerfile a pull request failure rather than a merge failure.
   check_contains "$workflow" '^          push: false$' \
     "$module.yml builds the image on a pull request too"
 
+  # GHCR (#57), reached with the workflow's own token: there is no registry secret to
+  # hold, and `packages: write` is what lets that token push.
+  check_matches "$publish_job" '^      REGISTRY: ghcr\.io/nobudata$' \
+    "$module.yml publishes to GHCR"
+  check_matches "$publish_job" '^      packages: write$' "$module.yml's publish job may push packages"
+  check_matches "$publish_job" '^          registry: ghcr\.io$' "$module.yml logs in to GHCR"
+  check_matches "$publish_job" '^          password: \$\{\{ github\.token \}\}$' \
+    "$module.yml logs in with the workflow's own token"
+  check_not_matches "$publish_job" '\$\{\{ secrets\.' \
+    "$module.yml's publish job holds no repository secret"
+
   # `latest` is what a deployment tracking main pulls; the commit is what a rollback
-  # names. These modules are versioned independently and none of them tags a release, so
-  # the sha is the only identifier that says exactly what is inside.
+  # names, short for a person to type and full for the stack release to resolve
+  # (scripts/release.sh). These modules are versioned independently and none of them tags
+  # a release, so the commit is the only identifier that says exactly what is inside.
+  check_matches "$publish_job" '^        run: echo "short=\$\{GITHUB_SHA::7\}" >> "\$GITHUB_OUTPUT"$' \
+    "$module.yml names the short commit"
   check_contains "$workflow" "/$image:latest\$" "the published image is tagged latest"
+  check_contains "$workflow" "/$image:\\\$\\{\\{ steps\\.commit\\.outputs\\.short \\}\\}\$" \
+    'and with the short commit'
   check_contains "$workflow" "/$image:\\\$\\{\\{ github\\.sha \\}\\}\$" \
     'and with the commit that built it, which is the tag that cannot move'
-  # Which registry this goes to is the deployment's business, not the repository's, and a
-  # hostname written down here is one that a fork of this repository would authenticate
-  # to and publish to. Both ends of that are checked: what it logs in to, and what it
-  # tags — the second anchored past any `#`, so the workflow may name an example registry
-  # in a comment while a tag built from one still fails.
-  check_absent "$workflow" '^ *registry: *[^$[:space:]]' \
-    "the registry $module.yml logs in to comes from a secret"
-  check_absent "$workflow" "^[^#]*[a-z0-9-]+\\.[a-z]{2,}/$image" \
-    "the registry it pushes to is not written into $module.yml"
 done
+
+# The stack release reads and re-tags the images, so it has to look where they are pushed.
+RELEASE_WORKFLOW="$WORKFLOWS/release.yml"
+check_contains "$RELEASE_WORKFLOW" '^      REGISTRY: ghcr\.io/nobudata$' \
+  'release.yml reads the images from GHCR'
+check_contains "$RELEASE_WORKFLOW" '^      packages: write$' 'and may add the release tag'
+check_contains "$RELEASE_WORKFLOW" '^          registry: ghcr\.io$' 'logging in to GHCR'
+
+# The override that runs the published images in the development stack (#57).
+GHCR_COMPOSE=docker-compose.ghcr.yml
+check_exists "$GHCR_COMPOSE" "$GHCR_COMPOSE runs the published images"
+for module in ui rest engine; do
+  check_contains "$GHCR_COMPOSE" \
+    "^    image: ghcr\\.io/nobudata/ouroboros-$module:\\\$\\{OURO_VERSION:-latest\\}\$" \
+    "$GHCR_COMPOSE pulls ouroboros-$module"
+done
+check_equals 3 "$(grep -c '^    build: !reset null$' "$GHCR_COMPOSE" 2>/dev/null || true)" \
+  "$GHCR_COMPOSE builds none of the three locally"
 
 # ---------------------------------------------------------------------------
 # Documentation

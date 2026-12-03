@@ -112,8 +112,8 @@ The app's public address is written into the REST service's configuration in fou
 - **One or two hostnames** with TLS certificates, and a reverse proxy to terminate them.
 - **A GitHub OAuth app** registered for the app's address. Production sign-in is GitHub only —
   see [Sign-in and workspace](../sign-in-and-workspace.mdx#register-the-github-oauth-app).
-- **Access to the image registry.** The images are published to `registry.apiome.dev`, which
-  asks for a `docker login`; the credentials come from whoever provides your Ouroboros images.
+- **A route to the image registry.** The images are public on the GitHub Container Registry
+  (`ghcr.io/nobudata`), so the host needs network access to it and no login.
 
 ## What can go wrong
 

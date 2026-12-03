@@ -17,7 +17,7 @@ secrets. Don't deploy it. The file below is adapted from it for production.
 
 You need the items from [Deploying Ouroboros](./overview.mdx#what-you-need-before-you-start):
 a host with Docker Compose, your hostnames and TLS certificates, a GitHub OAuth app for
-`https://app.example.com`, and a login for `registry.apiome.dev`.
+`https://app.example.com`.
 
 ## The files
 
@@ -87,7 +87,7 @@ services:
   # again whenever its image changes, which is how an upgrade migrates before anything
   # that reads the new schema starts.
   migrate:
-    image: registry.apiome.dev/ouroboros-db:${OURO_VERSION:-latest}
+    image: ghcr.io/nobudata/ouroboros-db:${OURO_VERSION:-latest}
     depends_on:
       db:
         condition: service_healthy
@@ -98,7 +98,7 @@ services:
     restart: "no"
 
   engine:
-    image: registry.apiome.dev/ouroboros-engine:${OURO_VERSION:-latest}
+    image: ghcr.io/nobudata/ouroboros-engine:${OURO_VERSION:-latest}
     environment:
       OURO_ENGINE_SHARED_SECRET: ${OURO_ENGINE_SHARED_SECRET}
       OURO_LOG_LEVEL: info
@@ -112,7 +112,7 @@ services:
     restart: unless-stopped
 
   rest:
-    image: registry.apiome.dev/ouroboros-rest:${OURO_VERSION:-latest}
+    image: ghcr.io/nobudata/ouroboros-rest:${OURO_VERSION:-latest}
     depends_on:
       db:
         condition: service_healthy
@@ -163,7 +163,7 @@ services:
     restart: unless-stopped
 
   ui:
-    image: registry.apiome.dev/ouroboros-ui:${OURO_VERSION:-latest}
+    image: ghcr.io/nobudata/ouroboros-ui:${OURO_VERSION:-latest}
     depends_on:
       rest:
         condition: service_healthy
@@ -235,7 +235,6 @@ search:
 ## Bringing it up
 
 ```bash
-docker login registry.apiome.dev
 docker compose pull
 docker compose up -d --wait
 ```

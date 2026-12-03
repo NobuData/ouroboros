@@ -132,6 +132,11 @@ jobs:
     name: publish/$module
     runs-on: ubuntu-latest
     needs: ci
+    env:
+      REGISTRY: ghcr.io/nobudata
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -144,13 +149,17 @@ jobs:
           file: ouroboros-$module/Dockerfile
           push: false
 
+      - name: Name the short commit
+        id: commit
+        run: echo "short=\${GITHUB_SHA::7}" >> "\$GITHUB_OUTPUT"
+
       - name: Log in to registry
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
-          registry: \${{ secrets.DOCKER_HOSTNAME }}
-          username: \${{ secrets.DOCKER_USERNAME }}
-          password: \${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: \${{ github.actor }}
+          password: \${{ github.token }}
 
       - name: Push the image
         if: github.event_name != 'pull_request'
@@ -160,8 +169,9 @@ jobs:
           file: ouroboros-$module/Dockerfile
           push: true
           tags: |
-            \${{ secrets.DOCKER_HOSTNAME }}/ouroboros-$module:latest
-            \${{ secrets.DOCKER_HOSTNAME }}/ouroboros-$module:\${{ github.sha }}
+            \${{ env.REGISTRY }}/ouroboros-$module:latest
+            \${{ env.REGISTRY }}/ouroboros-$module:\${{ steps.commit.outputs.short }}
+            \${{ env.REGISTRY }}/ouroboros-$module:\${{ github.sha }}
 YAML
 
     # The image each of those jobs publishes. Only its presence is this script's
@@ -251,6 +261,11 @@ jobs:
     name: publish/engine
     runs-on: ubuntu-latest
     needs: ci
+    env:
+      REGISTRY: ghcr.io/nobudata
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -263,13 +278,17 @@ jobs:
           file: ouroboros-engine/Dockerfile
           push: false
 
+      - name: Name the short commit
+        id: commit
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Log in to registry
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
-          registry: ${{ secrets.DOCKER_HOSTNAME }}
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       - name: Push the image
         if: github.event_name != 'pull_request'
@@ -279,8 +298,9 @@ jobs:
           file: ouroboros-engine/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_HOSTNAME }}/ouroboros-engine:latest
-            ${{ secrets.DOCKER_HOSTNAME }}/ouroboros-engine:${{ github.sha }}
+            ${{ env.REGISTRY }}/ouroboros-engine:latest
+            ${{ env.REGISTRY }}/ouroboros-engine:${{ steps.commit.outputs.short }}
+            ${{ env.REGISTRY }}/ouroboros-engine:${{ github.sha }}
 YAML
 
   # The image that job publishes — see the note beside the TypeScript modules'.
@@ -453,6 +473,11 @@ jobs:
     name: publish/db
     runs-on: ubuntu-latest
     needs: ci
+    env:
+      REGISTRY: ghcr.io/nobudata
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -467,13 +492,17 @@ jobs:
           load: true
           tags: ouroboros-db:ci
 
+      - name: Name the short commit
+        id: commit
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Log in to registry
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
-          registry: ${{ secrets.DOCKER_HOSTNAME }}
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       - name: Push the image
         if: github.event_name != 'pull_request'
@@ -483,8 +512,9 @@ jobs:
           file: ouroboros-db/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_HOSTNAME }}/ouroboros-db:latest
-            ${{ secrets.DOCKER_HOSTNAME }}/ouroboros-db:${{ github.sha }}
+            ${{ env.REGISTRY }}/ouroboros-db:latest
+            ${{ env.REGISTRY }}/ouroboros-db:${{ steps.commit.outputs.short }}
+            ${{ env.REGISTRY }}/ouroboros-db:${{ github.sha }}
 YAML
 
   # The image that job publishes. Only its presence is this script's business — what is
@@ -644,6 +674,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -661,6 +692,23 @@ jobs:
           tag="ouroboros-runner-v$(cat ouroboros-runner/VERSION)"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
           gh release create "$tag" ouroboros-runner/dist/*/*
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish the image
+        env:
+          REGISTRY: ghcr.io/nobudata
+        run: |
+          set -euo pipefail
+          version=$(cat ouroboros-runner/VERSION)
+          image="$REGISTRY/ouroboros-runner:v$version"
+          if docker buildx imagetools inspect "$image" >/dev/null 2>&1; then exit 0; fi
+          docker buildx build --push --tag "$image" "ouroboros-runner/dist/$version"
 YAML
 
   # What that workflow's steps are cross-checked against: the module's manifest, the verbs
@@ -716,6 +764,45 @@ name: ouroboros
 services:
   db:
     image: postgres:17-alpine
+YAML
+
+  # The override that runs the published images in the development stack (#57).
+  {
+    printf 'services:\n'
+    for service in engine rest ui; do
+      printf '  %s:\n    image: ghcr.io/nobudata/ouroboros-%s:${OURO_VERSION:-latest}\n' "$service" "$service"
+      printf '    build: !reset null\n'
+    done
+  } > "$fixture/docker-compose.ghcr.yml"
+
+  # The stack release, which reads and re-tags what the publish jobs push (#1610).
+  cat > "$fixture/.github/workflows/release.yml" <<'YAML'
+name: ouroboros · stack release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    env:
+      REGISTRY: ghcr.io/nobudata
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
 YAML
 
   # The marketing site's own pipeline. It is in the fixture because the routing checks
@@ -801,15 +888,18 @@ jobs:
     needs: ci
     if: github.event_name != 'pull_request'
     env:
-      REGISTRY: registry.apiome.dev
+      REGISTRY: ghcr.io/nobudata
       IMAGE: ouroboros-docs
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Log in to registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       - name: Build and push the image
         uses: docker/build-push-action@v6
@@ -818,6 +908,7 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.meta.outputs.short }}
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
 YAML
@@ -1121,8 +1212,8 @@ check_break 'a docs publish job that does not wait for ci/docs is reported' \
   'sed -i "/^    needs: ci$/d" "$root/.github/workflows/docs.yml"'
 
 check_break 'a docs image pushed to another registry is reported' \
-  'it publishes to registry\.apiome\.dev' \
-  'sed -i "s|REGISTRY: registry.apiome.dev|REGISTRY: ghcr.io|" "$root/.github/workflows/docs.yml"'
+  'it publishes to GHCR' \
+  'sed -i "s|REGISTRY: ghcr.io/nobudata|REGISTRY: registry.example.com|" "$root/.github/workflows/docs.yml"'
 
 check_break 'a docs image without its version tag is reported' \
   'it is tagged .*version' \
@@ -1752,13 +1843,41 @@ check_break 'an image published without an immutable tag is reported' \
   'cannot move' \
   'sed -i "/ouroboros-db:\${{ github.sha }}/d" "$root/.github/workflows/db.yml"'
 
-check_break 'an image tagged for a registry written into the workflow is reported' \
-  'not written into db\.yml' \
-  'sed -i "s|\${{ secrets.DOCKER_HOSTNAME }}/ouroboros-db:latest|registry.example.com/ouroboros-db:latest|" "$root/.github/workflows/db.yml"'
+check_break 'an image published without the short commit tag is reported' \
+  'and with the short commit' \
+  'sed -i "/ouroboros-ui:\${{ steps.commit.outputs.short }}/d" "$root/.github/workflows/ui.yml"'
 
-check_break 'a login to a registry written into the workflow is reported' \
-  'logs in to comes from a secret' \
+check_break 'a short commit that is never computed is reported' \
+  'rest\.yml names the short commit' \
+  'sed -i "/GITHUB_SHA::7/d" "$root/.github/workflows/rest.yml"'
+
+check_break 'an image published to another registry is reported' \
+  'db\.yml publishes to GHCR' \
+  'sed -i "s|REGISTRY: ghcr.io/nobudata|REGISTRY: registry.example.com|" "$root/.github/workflows/db.yml"'
+
+check_break 'a login to another registry is reported' \
+  'db\.yml logs in to GHCR' \
   'sed -i "s|^          registry: .*$|          registry: registry.example.com|" "$root/.github/workflows/db.yml"'
+
+check_break 'a publish job that may not push packages is reported' \
+  "engine\.yml's publish job may push packages" \
+  'sed -i "/^      packages: write$/d" "$root/.github/workflows/engine.yml"'
+
+check_break 'a publish job holding a registry secret is reported' \
+  'holds no repository secret' \
+  'sed -i "s|password: .*github.token.*$|password: \${{ secrets.DOCKER_PASSWORD }}|" "$root/.github/workflows/db.yml"'
+
+check_break 'a stack release reading another registry is reported' \
+  'release\.yml reads the images from GHCR' \
+  'sed -i "s|REGISTRY: ghcr.io/nobudata|REGISTRY: registry.example.com|" "$root/.github/workflows/release.yml"'
+
+check_break 'an override that pulls some other image is reported' \
+  'pulls ouroboros-rest' \
+  'sed -i "s|nobudata/ouroboros-rest|elsewhere/ouroboros-rest|" "$root/docker-compose.ghcr.yml"'
+
+check_break 'an override that can still build locally is reported' \
+  'builds none of the three locally' \
+  'sed -i "0,/build: !reset null/{/build: !reset null/d}" "$root/docker-compose.ghcr.yml"'
 
 # ---------------------------------------------------------------------------
 # Documentation

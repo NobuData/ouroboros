@@ -441,12 +441,12 @@ The documentation is a static site in its own image, [`ouroboros-docs/Dockerfile
 address, no secret and no volume. Host it if you want the documentation on your own domain or
 inside a network without internet access.
 
-Every push to `main` publishes it as `registry.apiome.dev/ouroboros-docs`, tagged `latest`, with
-the commit sha and with the site's version. Pull it — after `docker login registry.apiome.dev`
-— or build your own, which you need to do to bake in your own address:
+Every push to `main` that touches the site publishes it as `ghcr.io/nobudata/ouroboros-docs`,
+tagged `latest`, with the commit sha (short and full) and with the site's version. The image is
+public: pull it with no login — or build your own, which you need to do to bake in your own address:
 
 ```bash
-docker run -d -p 127.0.0.1:8080:8080 registry.apiome.dev/ouroboros-docs:latest
+docker run -d -p 127.0.0.1:8080:8080 ghcr.io/nobudata/ouroboros-docs:latest
 docker build -t ouroboros-docs --build-arg DOCS_SITE_URL=https://docs.example.com ouroboros-docs
 ```
 

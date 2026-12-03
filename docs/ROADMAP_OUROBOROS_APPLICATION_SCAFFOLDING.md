@@ -2327,7 +2327,6 @@ POST /v0/tasks ─▶ [registry] ─▶ [asyncio queue] ─▶ worker ─▶ GET
 |-------|:------:|:------:|-------|---------|--------|:--------:|:---:|:----------:|------------------|
 | 7.1 | #55 | 🟢 Done | ouroboros: [7.1] Full-stack docker-compose | db + flyway + engine + rest + ui, one command | mvp, infra | N (after 4.10, 5.9, 6.4, 1.3) | Y | M | repo root |
 | 7.2 | #56 | 🟡 Open | ouroboros: [7.2] End-to-end smoke test | Scripted proof of the full chain against compose | mvp, ci | N (after 7.1, 5.6) | Y | M | repo root, .github |
-| 7.3 | #57 | 🟡 Open | ouroboros: [7.3] Image publishing to GHCR | Extend docker-publish to the three new services | v2, infra, ci | N (after 7.1) | N | S | .github |
 | 7.4 | #58 | 🟡 Open | ouroboros: [7.4] Deployment runbook | How to run the stack outside dev (single host) | v2, documentation | N (after 7.3) | N | S | docs |
 
 ### Issue 7.1 — ouroboros: [7.1] Full-stack docker-compose
@@ -2403,7 +2402,15 @@ compose up ─▶ [ui loads] ─▶ [login+tenant] ─▶ [dashboard data]
 
 ### Issue 7.3 — ouroboros: [7.3] Image publishing to GHCR
 
-> **GitHub issue:** #57 · **Status:** 🟡 Open · **Parent epic:** #7
+> **GitHub issue:** #57 ✅ · **Status:** 🟢 Done · **Parent epic:** #7
+>
+> **Delivered (#57):** by the time this was picked up, each application module already published
+> from its own workflow to `registry.apiome.dev`, so this moved the registry rather than extending
+> `docker-publish.yml`. `db`, `engine`, `rest` and `ui` push to `ghcr.io/nobudata` with the
+> workflow's token, tagged `latest`, short sha and full sha (which `scripts/release.sh` resolves);
+> the docs and runner images and the stack release moved with them. `ouroboros-web` stays where it
+> was. `docker-compose.ghcr.yml` runs the published `ui`, `rest` and `engine`. The packages are
+> made public once, by hand, after the first push.
 
 - **Problem Statement:** Only `ouroboros-web` publishes an image today; deploying the
   stack anywhere needs published images for ui/rest/engine.
