@@ -983,6 +983,21 @@
       "seedRef": "7d6076d3b0f02f2a608f241f7fcd49e6e8bde7a7"
     },
     {
+      "id": "user-guide.inbox.runner-offline",
+      "route": "/inbox",
+      "workspace": "acme-robotics",
+      "ready": "article.inbox-card:has-text('has no online runner')",
+      "clip": "article.inbox-card:has-text('has no online runner')",
+      "masks": [
+        ".inbox-card__age"
+      ],
+      "caption": "A runner alert: a pool has jobs queued and no runner online to take them. It closes by itself when a runner comes back.",
+      "alt": "A Needs You card headed Pool pool-b has no online runner — 1 job(s) are waiting, explaining that every runner of pool pool-b is offline, draining or busy-capped, so 1 queued job(s) cannot start, and that this closes by itself when a runner comes back; with Open fleet →, Acknowledge and Snooze.",
+      "capturedAt": "2026-12-03T18:48:59.672Z",
+      "uiVersion": "0.174.4",
+      "seedRef": "f91d7da3005fb84f710ca5aea755f41323af9990"
+    },
+    {
       "id": "user-guide.inbox.preferences",
       "route": "/inbox",
       "workspace": "acme-robotics",
@@ -1772,6 +1787,18 @@
       "capturedAt": "2026-10-23T06:06:02.930Z",
       "uiVersion": "0.170.0",
       "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+    },
+    {
+      "id": "administration.build-farm.runner-outdated",
+      "route": "/build-farm",
+      "workspace": "acme-robotics",
+      "ready": "text=Outdated",
+      "clip": ".farm-runners",
+      "caption": "An Outdated badge in the Status cell: the runner's agent is older than the newest release the deployment serves.",
+      "alt": "The Runners table of the Build Farm page: forge-01 building #479 zephyr build, forge-02 idle, forge-03 offline with an Outdated badge beside its status and the time it was last seen, anvil-mac idle with a shield mark, and bigiron draining #472 HIL test rig · finishing, each with its pool and CPU.",
+      "capturedAt": "2026-12-03T18:49:15.273Z",
+      "uiVersion": "0.174.4",
+      "seedRef": "f91d7da3005fb84f710ca5aea755f41323af9990"
     },
     {
       "id": "administration.farm-tokens",

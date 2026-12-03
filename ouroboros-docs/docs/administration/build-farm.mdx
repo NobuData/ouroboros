@@ -246,6 +246,8 @@ A runner's **Status** cell carries a badge when its agent is behind:
 | **Outdated** | The agent is older than the newest release your deployment serves — the newest stable version in <EnvVar name="OURO_FARM_RELEASES_DIR" />. It still works. |
 | **Unsupported** | The agent is older than <EnvVar name="OURO_FARM_MIN_AGENT_VERSION" />, or its last connection was refused. The deployment will not accept it. |
 
+<Screenshot id="administration.build-farm.runner-outdated" />
+
 No badge means the agent is current, or has not reported a version yet. **Unsupported** needs
 <EnvVar name="OURO_FARM_MIN_AGENT_VERSION" /> to be set, which it is not by default.
 
