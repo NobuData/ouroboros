@@ -55,10 +55,23 @@ describe("the deploy pages (#1190)", () => {
   it("name every image the publish workflows push, from the one registry", () => {
     const images = [...COMPOSE.matchAll(/image: (\S+)/g)].map((m) => m[1]);
     for (const module of ["db", "engine", "rest", "ui"]) {
-      expect(images).toContain(`registry.apiome.dev/ouroboros-${module}:latest`);
+      expect(images).toContain(`registry.apiome.dev/ouroboros-${module}:\${OURO_VERSION:-latest}`);
       expect(source(`.github/workflows/${module}.yml`)).toContain(`/ouroboros-${module}:latest`);
     }
     expect(images).toContain(source("docker-compose.yml").match(/image: (postgres:\S+)/)?.[1]);
+  });
+
+  it("pin every Ouroboros image with one OURO_VERSION, and tell REST which (#1610)", () => {
+    const ours = [...COMPOSE.matchAll(/image: (\S*\/ouroboros-[a-z]+:\S+)/g)].map((m) => m[1]);
+    expect(ours).toHaveLength(4);
+    for (const image of ours) expect(image).toMatch(/:\$\{OURO_VERSION:-latest\}$/);
+    expect(COMPOSE).toContain("      OURO_VERSION: ${OURO_VERSION:-latest}\n");
+    expect(REST_ENV).toContain("OURO_VERSION");
+    expect(fence(page("compose"), "bash")).toContain("OURO_VERSION=v0.1.0");
+    expect(source("ouroboros-rest/src/modules/config/configuration.ts")).toContain(
+      'stackRelease: "OURO_VERSION"',
+    );
+    expect(page("containers")).toContain('<EnvVar name="OURO_VERSION" />');
   });
 
   it("set every variable the REST service refuses to start without", () => {

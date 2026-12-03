@@ -15,8 +15,9 @@ export interface paths {
          *
          *     Deliberately the same three questions `ouroboros-engine`'s `/v0/status` answers,
          *     in the same order — *what is this*, *which build*, *how long has it been up* — so
-         *     someone looking at both services is reading one shape rather than two. It opens
-         *     no connection and reads no configuration: whether the service's *dependencies*
+         *     someone looking at both services is reading one shape rather than two. `release`
+         *     adds the fourth an operator asks: *which stack release is this deployment*. It opens
+         *     no connection and asks nothing downstream: whether the service's *dependencies*
          *     are reachable is a readiness probe's question
          *     ([#29](https://github.com/NobuData/ouroboros/issues/29)), not this one's.
          */
@@ -27628,6 +27629,17 @@ export interface components {
              */
             version: string;
             /**
+             * @description The **stack release** this deployment was started from — one `vX.Y.Z` naming a
+             *     tested set of the four images ([#1610](https://github.com/NobuData/ouroboros/issues/1610)).
+             *     It is the deployment's `OURO_VERSION`, the variable the documented compose file
+             *     pins every image with; `unreleased` when that is unset or `latest`, because then
+             *     no release names the images running. `version` is this module's own semver; this
+             *     is the one name for the whole stack.
+             * @example v0.1.0
+             * @example unreleased
+             */
+            release: string;
+            /**
              * @description Always `ok`. Reaching this handler at all is what the field reports; a client
              *     reads the status code, and this is for the human who runs the request by
              *     hand.
@@ -33899,6 +33911,7 @@ export interface operations {
                      * @example {
                      *       "service": "ouroboros-rest",
                      *       "version": "0.7.0",
+                     *       "release": "v0.1.0",
                      *       "status": "ok",
                      *       "uptimeSeconds": 3.885
                      *     }

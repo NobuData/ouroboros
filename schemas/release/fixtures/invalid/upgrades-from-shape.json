@@ -1,0 +1,59 @@
+{
+  "manifestVersion": 1,
+  "version": "v0.2.0",
+  "date": "2026-12-03T17:00:00Z",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "images": {
+    "ouroboros-db": {
+      "image": "registry.example.com/ouroboros-db",
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "moduleVersion": "0.3.0",
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "tags": [
+        "v0.2.0",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    "ouroboros-rest": {
+      "image": "registry.example.com/ouroboros-rest",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "moduleVersion": "0.43.16",
+      "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "tags": [
+        "v0.2.0",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    "ouroboros-engine": {
+      "image": "registry.example.com/ouroboros-engine",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "moduleVersion": "0.7.49",
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "tags": [
+        "v0.2.0",
+        "cccccccccccccccccccccccccccccccccccccccc"
+      ]
+    },
+    "ouroboros-ui": {
+      "image": "registry.example.com/ouroboros-ui",
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "moduleVersion": "0.80.1",
+      "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "tags": [
+        "v0.2.0",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    }
+  },
+  "runner": {
+    "version": "0.10.0",
+    "tag": "ouroboros-runner-v0.10.0",
+    "commit": "dddddddddddddddddddddddddddddddddddddddd"
+  },
+  "schemaVersion": "159",
+  "upgradesFrom": "latest",
+  "e2e": {
+    "runId": 123456789,
+    "url": "https://github.com/NobuData/ouroboros/actions/runs/123456789"
+  }
+}

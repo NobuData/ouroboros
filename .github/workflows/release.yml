@@ -1,0 +1,157 @@
+name: ouroboros · stack release
+
+# The release train — EQ.1, issue #1610.
+#
+# A git tag `vX.Y.Z` on main names one tested set of the four images. This workflow turns the
+# tag into that set, or refuses:
+#
+#   1. The tag is on main, and its version obeys the versioning rule (scripts/release.sh
+#      check-version: above the previous release; the minor increments when a migration was
+#      added since it).
+#   2. Resolve, per image, the main-line commit whose image the tag names — the newest commit at
+#      or before the tag that the module workflow's own push filter matched, because that is the
+#      push that built and pushed the image tagged with its hash.
+#   3. The e2e gate: the newest completed e2e.yml run on a commit that resolves to the same four
+#      commits must be green. A red one, or none, refuses the release. e2e builds from the
+#      checkout, so the same four source commits are the same four images.
+#   4. Read each image's digest under its commit tag, write release.json and validate it against
+#      schemas/release/v1.json.
+#   5. Re-tag each digest `vX.Y.Z` — no rebuild — and check the release tag reads back the
+#      digest the manifest names.
+#   6. Publish a GitHub release whose notes are the version's section of the documentation
+#      site's Releases page (ouroboros-docs/docs/administration/releases.mdx), operator notes
+#      required, with release.json attached.
+#
+# Every decision is in scripts/release.sh, which scripts/tests/release.test.sh tests; this file
+# only fetches what the script decides on and acts on its answers. The suite runs first, so a
+# release is never cut by logic that fails its own tests.
+#
+# The registry is the one the module workflows push to (secrets.DOCKER_HOSTNAME). It is a
+# variable here, not a literal, so moving the images to GHCR (#57) changes one secret.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Never cancelled: a release half re-tagged is worse than one queued behind another.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      # Create the GitHub release and attach release.json.
+      contents: write
+      # Read e2e.yml's runs for the gate.
+      actions: read
+    env:
+      VERSION: ${{ github.ref_name }}
+      REGISTRY: ${{ secrets.DOCKER_HOSTNAME }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The whole history and every tag: resolving an image walks main, the versioning
+          # rule compares against the previous release, and the runner release is a tag.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install the schema validator
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/validator" ajv@8 ajv-formats@3
+          echo "NODE_PATH=$RUNNER_TEMP/validator/node_modules" >> "$GITHUB_ENV"
+
+      - name: The release logic passes its own tests
+        run: scripts/tests/release.test.sh
+
+      - name: The tag is on main
+        run: |
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$VERSION is not on main — a stack release is cut from main only"
+            exit 1
+          }
+
+      - name: The version obeys the versioning rule
+        id: version
+        run: echo "previous=$(scripts/release.sh check-version "$VERSION" "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
+      - name: The release notes carry operator notes
+        run: scripts/release.sh notes "$VERSION" ouroboros-docs/docs/administration/releases.mdx > "$RUNNER_TEMP/notes.md"
+
+      - name: Resolve the image set
+        run: scripts/release.sh resolve "$GITHUB_SHA" | tee "$RUNNER_TEMP/set.tsv"
+
+      - name: e2e passed for exactly this set
+        id: e2e
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/e2e.yml/runs?status=completed&per_page=100" \
+            --jq '.workflow_runs[] | [.head_sha, .conclusion, (.id | tostring), .html_url] | @tsv' \
+            > "$RUNNER_TEMP/runs.tsv"
+          run=$(scripts/release.sh gate "$GITHUB_SHA" < "$RUNNER_TEMP/runs.tsv")
+          printf 'id=%s\nurl=%s\n' "$(printf '%s' "$run" | cut -f1)" "$(printf '%s' "$run" | cut -f2)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.DOCKER_HOSTNAME }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # A commit whose module workflow went red pushed no image, and is refused here by name.
+      - name: Read each image's digest under its commit tag
+        run: |
+          : > "$RUNNER_TEMP/digests.tsv"
+          while IFS="$(printf '\t')" read -r image commit; do
+            digest=$(docker buildx imagetools inspect "$REGISTRY/$image:$commit" --format '{{json .Manifest}}' | jq -r .digest) || {
+              echo "::error::$image has no image for $commit — did its workflow push one?"
+              exit 1
+            }
+            printf '%s\t%s\n' "$image" "$digest" >> "$RUNNER_TEMP/digests.tsv"
+          done < "$RUNNER_TEMP/set.tsv"
+          cat "$RUNNER_TEMP/digests.tsv"
+
+      - name: Write and validate release.json
+        env:
+          OURO_RELEASE_REGISTRY: ${{ secrets.DOCKER_HOSTNAME }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          E2E_RUN: ${{ steps.e2e.outputs.id }}
+          E2E_URL: ${{ steps.e2e.outputs.url }}
+        run: |
+          scripts/release.sh manifest "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/digests.tsv" \
+            "$E2E_RUN" "$E2E_URL" "$PREVIOUS" > "$RUNNER_TEMP/release.json"
+          node scripts/lib/validate-json.cjs schemas/release/v1.json "$RUNNER_TEMP/release.json"
+          cat "$RUNNER_TEMP/release.json"
+
+      # No rebuild: each release tag is the very digest the commit tag already names.
+      - name: Re-tag the digests
+        run: |
+          while IFS="$(printf '\t')" read -r image digest; do
+            docker buildx imagetools create --tag "$REGISTRY/$image:$VERSION" "$REGISTRY/$image@$digest"
+            got=$(docker buildx imagetools inspect "$REGISTRY/$image:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+            [ "$got" = "$digest" ] || {
+              echo "::error::$image:$VERSION reads back $got, not $digest"
+              exit 1
+            }
+          done < "$RUNNER_TEMP/digests.tsv"
+
+      - name: Publish the GitHub release
+        run: |
+          cp "$RUNNER_TEMP/release.json" release.json
+          gh release create "$VERSION" release.json \
+            --title "Ouroboros $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --verify-tag

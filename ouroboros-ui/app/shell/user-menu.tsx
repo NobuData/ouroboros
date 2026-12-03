@@ -18,13 +18,14 @@ import { describeTheme, resolveTheme, type Theme } from "@/app/theme";
 import { useTheme } from "@/app/theme-provider";
 import { useFontScale } from "@/app/use-font-scale";
 import { DOCS_URL, EXTERNAL_LINK, REPOSITORY_URL } from "@/app/external";
-import { APP_VERSION, versionLabel } from "@/app/version";
+import { APP_VERSION, stackReleaseLabel, versionLabel } from "@/app/version";
 
 import { type AccountView, type MenuWorkspace, accountMenuLabel, accountView } from "./account";
 import { signOutOfSession } from "./actions";
 import { isLeaveGuarded, requestLeave } from "./leave-guard";
 import { menuConsumesKey, menuFocusTarget, menuItems, menuKeyAction } from "./menu";
 import { saveFontScale } from "./preference-actions";
+import { readStackRelease } from "./release-actions";
 import { ShortcutsSheet } from "./shortcuts-sheet";
 import { switchWorkspace } from "./switch-workspace";
 
@@ -122,6 +123,28 @@ export function UserMenu() {
    * or survives one — is void the moment it no longer describes where the session is,
    * with no state to remember to reset (and no reset for a lint rule to object to).
    */
+  /**
+   * The stack release the deployment runs (EQ.1, #1610) — `vX.Y.Z` or `unreleased`, as REST
+   * reports it — or `null` until REST has answered, and for good when it cannot. Read once:
+   * a deployment's release changes only when it is restarted, and so does this page.
+   */
+  const [release, setRelease] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    readStackRelease()
+      .then((answer) => {
+        if (!cancelled) setRelease(answer);
+      })
+      .catch(() => {
+        // The action already answers null for every failure; a rejected hop (a navigation
+        // mid-flight) is the same knowledge, and the menu prints its own version alone.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [memberRole, setMemberRole] = useState<{
     organizationId: string;
     role: string;
@@ -678,6 +701,14 @@ export function UserMenu() {
             >
               {versionLabel(APP_VERSION)}
             </a>
+            {/*
+              The stack release beside the UI's own version: the version above is this
+              module's, the release is the one name for the deployment (EQ.1, #1610). Nothing
+              until REST has said which, so the line never claims a release it was not told.
+            */}
+            {release !== null && (
+              <span className="shell-menu__release"> · {stackReleaseLabel(release)}</span>
+            )}
           </p>
 
           {failure !== null && (

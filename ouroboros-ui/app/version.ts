@@ -28,3 +28,16 @@ export const APP_VERSION: string = manifest.version;
 export function versionLabel(version: string = APP_VERSION): string {
   return `v${version}`;
 }
+
+/** What the service reports when no stack release names the running images (EQ.1, #1610). */
+export const UNRELEASED = "unreleased";
+
+/**
+ * The stack release as the application prints it beside its own version.
+ *
+ * @param release REST's `release`: a `vX.Y.Z`, already carrying its `v`, or `unreleased`.
+ * @returns `release v0.1.0`, or `unreleased` for a deployment no release names.
+ */
+export function stackReleaseLabel(release: string): string {
+  return release === UNRELEASED ? UNRELEASED : `release ${release}`;
+}

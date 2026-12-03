@@ -892,6 +892,11 @@
   color: var(--accent);
 }
 
+/* The stack release beside the version (EQ.1, #1610): the same faint, mono identifier. */
+.shell-menu__release {
+  font-family: var(--f-mono);
+}
+
 .shell-menu__failure {
   margin: var(--sp-4) 0 0;
   padding: 0 var(--sp-5);

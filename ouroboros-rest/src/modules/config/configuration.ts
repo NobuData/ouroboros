@@ -1479,6 +1479,14 @@ export interface Configuration {
    */
   readonly liveExecutionEnabled: boolean;
   /**
+   * The stack release this deployment was started from — `OURO_VERSION`, such as `v0.1.0`
+   * (EQ.1, [#1610](https://github.com/NobuData/ouroboros/issues/1610)). `undefined` when unset
+   * or `latest`: the deployment runs images that no stack release names, and the heartbeat
+   * says `unreleased`. It is the same variable the documented compose file pins every image
+   * with, so the release the service reports is the release the images were pulled under.
+   */
+  readonly stackRelease?: string;
+  /**
    * How long a queue item claimed by an engine worker stays held before it is claimable again
    * (#91). From `OURO_QUEUE_CLAIM_LEASE_SECONDS`, {@link DEFAULT_QUEUE_CLAIM_LEASE_SECONDS} when
    * unset.
@@ -1644,6 +1652,7 @@ export const VARIABLES = {
   onboardingUnlockThreshold: "OURO_ONBOARDING_UNLOCK_THRESHOLD",
   managedKeyPool: "OURO_MANAGED_KEY_POOL",
   liveExecutionEnabled: "OURO_LIVE_EXECUTION_ENABLED",
+  stackRelease: "OURO_VERSION",
   queueClaimLeaseSeconds: "OURO_QUEUE_CLAIM_LEASE_SECONDS",
   liveRunCeilingMax: "OURO_LIVE_RUN_CEILING_MAX",
   liveRunWallClockMinutes: "OURO_LIVE_RUN_WALL_CLOCK_MINUTES",
@@ -1667,6 +1676,15 @@ export const DATA_REGION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/()-]{0,63}$/;
  * an env file that shells source, so the angle brackets a display name needs are kept out of it.
  */
 const MAIL_ADDRESS = /^[^\s@<>]+@[^\s@<>]+$/;
+
+/**
+ * A stack release version, `vMAJOR.MINOR.PATCH` — the git tag a release is cut from
+ * (`scripts/release.sh`, `schemas/release/v1.json`).
+ */
+export const STACK_RELEASE = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+
+/** The `OURO_VERSION` value that tracks the main line rather than naming a release. */
+const LATEST_IMAGES = "latest";
 
 /**
  * Read `OURO_APP_ADMIN_EMAILS` into the list {@link Configuration.appAdminEmails} holds.
@@ -2540,6 +2558,16 @@ const environmentShape = z.object({
   OURO_MANAGED_KEY_POOL: capabilityFlag(),
   // The live-execution switch (DG.2, #1300, decision L10): off unless declared.
   OURO_LIVE_EXECUTION_ENABLED: capabilityFlag(),
+  // The stack release the images were pulled under (EQ.1, #1610). `latest` is accepted because
+  // it is what the compose file pins to when no release is named, and it names none.
+  OURO_VERSION: z
+    .string()
+    .refine(
+      (value) => value === LATEST_IMAGES || STACK_RELEASE.test(value),
+      "expected a stack release such as v0.1.0, or latest",
+    )
+    .transform((value) => (value === LATEST_IMAGES ? undefined : value))
+    .optional(),
   // How long a claimed queue item is held for the worker that claimed it (#91).
   OURO_QUEUE_CLAIM_LEASE_SECONDS: cadenceSeconds(
     MIN_QUEUE_CLAIM_LEASE_SECONDS,
@@ -2927,6 +2955,7 @@ export function loadConfiguration(env: NodeJS.ProcessEnv): Configuration {
     onboardingUnlockThreshold: values.OURO_ONBOARDING_UNLOCK_THRESHOLD,
     managedKeyPool: values.OURO_MANAGED_KEY_POOL,
     liveExecutionEnabled: values.OURO_LIVE_EXECUTION_ENABLED,
+    stackRelease: values.OURO_VERSION,
     queueClaimLeaseSeconds: values.OURO_QUEUE_CLAIM_LEASE_SECONDS,
     liveRunCeilingMax: values.OURO_LIVE_RUN_CEILING_MAX,
     liveRunWallClockMinutes: values.OURO_LIVE_RUN_WALL_CLOCK_MINUTES,

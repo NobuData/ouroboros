@@ -1,0 +1,60 @@
+{
+  "about": "Every document under valid/ and invalid/, and whether schemas/release/v1.json accepts it. ouroboros-docs' tests/release-manifest.test.ts holds the schema to these verdicts, and scripts/tests/release.test.sh checks that scripts/release.sh writes a document of the valid shape.",
+  "cases": [
+    {
+      "document": "valid/second-release.json",
+      "valid": true,
+      "about": "A release after another: a runner release on its history, upgradesFrom set."
+    },
+    {
+      "document": "valid/first-release.json",
+      "valid": true,
+      "about": "The first release: no runner release yet, upgradesFrom null."
+    },
+    {
+      "document": "invalid/missing-image.json",
+      "valid": false,
+      "about": "Three images \u2014 a release names all four."
+    },
+    {
+      "document": "invalid/extra-image.json",
+      "valid": false,
+      "about": "An image that is not part of the stack."
+    },
+    {
+      "document": "invalid/version-no-v.json",
+      "valid": false,
+      "about": "A version without its leading v."
+    },
+    {
+      "document": "invalid/short-commit.json",
+      "valid": false,
+      "about": "An abbreviated commit \u2014 the image's commit tag is the full hash."
+    },
+    {
+      "document": "invalid/digest-shape.json",
+      "valid": false,
+      "about": "A digest that is not sha256 and 64 hex digits."
+    },
+    {
+      "document": "invalid/unknown-manifest-version.json",
+      "valid": false,
+      "about": "A manifestVersion this schema does not describe."
+    },
+    {
+      "document": "invalid/missing-e2e.json",
+      "valid": false,
+      "about": "No e2e run \u2014 a release is never cut untested."
+    },
+    {
+      "document": "invalid/upgrades-from-shape.json",
+      "valid": false,
+      "about": "upgradesFrom that is not a release version."
+    },
+    {
+      "document": "invalid/extra-key.json",
+      "valid": false,
+      "about": "A key the schema does not define."
+    }
+  ]
+}

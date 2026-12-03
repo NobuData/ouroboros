@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.build/schemas/release/v1.json",
+  "title": "Ouroboros stack release manifest (release.json), version 1",
+  "description": "What a stack release `vX.Y.Z` names (EQ.1, #1610): the four images by digest, each with the commit it was built from and its module's own version, the runner release on the same history, the Flyway schema version the database image migrates to, the release it upgrades from, and the e2e run that tested exactly this set. scripts/release.sh writes it; .github/workflows/release.yml validates it against this schema before it attaches it to the GitHub release.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "version", "date", "commit", "images", "runner", "schemaVersion", "upgradesFrom", "e2e"],
+  "$defs": {
+    "sha": {
+      "description": "A full git commit hash.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "release": {
+      "description": "A stack release version — a `v` and three dot-separated numbers.",
+      "type": "string",
+      "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "commit", "moduleVersion", "digest", "tags"],
+      "properties": {
+        "image": {
+          "description": "The image's repository, registry included, without a tag.",
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$"
+        },
+        "commit": {
+          "$ref": "#/$defs/sha",
+          "description": "The main-line commit the image was built from — the image's immutable commit tag."
+        },
+        "moduleVersion": {
+          "description": "The module's own semver at that commit (docs/CONVENTIONS.md § 8) — recorded, not replaced.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"
+        },
+        "digest": {
+          "description": "The image's content digest, the same under the commit tag and the release tag.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "tags": {
+          "description": "The tags that name this digest: the release version, then the commit.",
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/release" }, { "$ref": "#/$defs/sha" }],
+          "items": false,
+          "minItems": 2
+        }
+      }
+    }
+  },
+  "properties": {
+    "manifestVersion": {
+      "description": "Which version of this schema the document is written against.",
+      "const": 1
+    },
+    "version": { "$ref": "#/$defs/release" },
+    "date": {
+      "description": "When the release was cut, UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "commit": {
+      "$ref": "#/$defs/sha",
+      "description": "The commit the release tag points at."
+    },
+    "images": {
+      "description": "The four images of the stack, each exactly once.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ouroboros-db", "ouroboros-rest", "ouroboros-engine", "ouroboros-ui"],
+      "properties": {
+        "ouroboros-db": { "$ref": "#/$defs/image" },
+        "ouroboros-rest": { "$ref": "#/$defs/image" },
+        "ouroboros-engine": { "$ref": "#/$defs/image" },
+        "ouroboros-ui": { "$ref": "#/$defs/image" }
+      }
+    },
+    "runner": {
+      "description": "The newest runner binary release on the release commit's history, or null when there is none. Runners are released on their own tags and are not re-tagged.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "tag", "commit"],
+          "properties": {
+            "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+            "tag": { "type": "string", "pattern": "^ouroboros-runner-v[0-9]+\\.[0-9]+\\.[0-9]+$" },
+            "commit": { "$ref": "#/$defs/sha" }
+          }
+        }
+      ]
+    },
+    "schemaVersion": {
+      "description": "The newest Flyway versioned migration the database image applies, e.g. `159`.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)*$"
+    },
+    "upgradesFrom": {
+      "description": "The release this one upgrades from — the previous stack release, or null for the first.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/release" }]
+    },
+    "e2e": {
+      "description": "The successful e2e.yml run that tested this image set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "url"],
+      "properties": {
+        "runId": { "type": "integer", "minimum": 1 },
+        "url": { "type": "string", "pattern": "^https://github\\.com/.+/actions/runs/[0-9]+$" }
+      }
+    }
+  }
+}

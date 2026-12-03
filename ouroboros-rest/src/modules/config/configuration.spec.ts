@@ -1454,6 +1454,31 @@ describe("the live-execution switch (DG.2, #1300, decision L10)", () => {
   });
 });
 
+describe("the stack release (EQ.1, #1610)", () => {
+  it("names no release when unset, as a checkout built from source runs", () => {
+    expect(loadConfiguration(testEnvironment()).stackRelease).toBeUndefined();
+  });
+
+  it("names no release for latest, which tracks the main line", () => {
+    expect(
+      loadConfiguration(testEnvironment({ OURO_VERSION: "latest" })).stackRelease,
+    ).toBeUndefined();
+  });
+
+  it.each(["v0.1.0", "v1.20.3", "v10.0.0"])("reads %s", (value) => {
+    expect(loadConfiguration(testEnvironment({ OURO_VERSION: value })).stackRelease).toBe(value);
+  });
+
+  it.each(["0.1.0", "v0.1", "v01.0.0", "v0.1.0-rc1", "LATEST", "9c7f54cf"])(
+    "rejects %s rather than reporting a release nobody cut",
+    (value) => {
+      expect(failureFor(testEnvironment({ OURO_VERSION: value }))).toContain(
+        "OURO_VERSION: expected a stack release such as v0.1.0, or latest",
+      );
+    },
+  );
+});
+
 describe("the queue claim lease (#91)", () => {
   it("holds a claimed item for five minutes when unset", () => {
     expect(loadConfiguration(testEnvironment()).queueClaimLeaseSeconds).toBe(300);

@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 
+import { AppConfigService } from "../config/config.service";
 import { SERVICE_NAME, serviceVersion } from "../../version";
+
+/** What {@link Heartbeat.release} says when no stack release names the running images. */
+export const UNRELEASED = "unreleased";
 
 /**
  * The body of a heartbeat response.
@@ -14,6 +18,12 @@ export interface Heartbeat {
   service: string;
   /** The running build, from this module's manifest. */
   version: string;
+  /**
+   * The stack release the deployment was started from (EQ.1, #1610) — `OURO_VERSION`, such
+   * as `v0.1.0` — or {@link UNRELEASED} when it was started from images no release names.
+   * `version` is this module's own semver; this is the one name for the whole stack.
+   */
+  release: string;
   /** Always `ok`: reaching this handler at all is what the field reports. */
   status: "ok";
   /**
@@ -43,6 +53,12 @@ export class AppService {
   private readonly startedAt = Date.now();
 
   /**
+   * @param config - Read for the stack release only. It is a value fixed at boot, so the
+   *   heartbeat still opens no connection and asks nothing downstream.
+   */
+  constructor(private readonly config: AppConfigService) {}
+
+  /**
    * Report that the service is up, and which build is up.
    *
    * @returns A {@link Heartbeat}. `uptimeSeconds` is derived from a millisecond clock,
@@ -52,6 +68,7 @@ export class AppService {
     return {
       service: SERVICE_NAME,
       version: serviceVersion(),
+      release: this.config.stackRelease ?? UNRELEASED,
       status: "ok",
       uptimeSeconds: (Date.now() - this.startedAt) / 1000,
     };
