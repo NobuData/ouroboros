@@ -322,6 +322,18 @@ harness — run it against a throwaway stack only, before capturing those ids:
 | `screenshots/live-run.mjs` | `user-guide.run.live` | A live-origin run, opened through the executor routes |
 | `screenshots/first-loop.sql` | `user-guide.first-loop.timeline`, `user-guide.first-loop.review` | `acme-onboarding`'s first loop on #488 — the workflow, the run and its draft pull request (`psql -f`) |
 
+A few others need `rest` started with a setting the e2e stack does not use. Recreate `rest`
+and `ui` together with `up --no-deps --force-recreate` (`ui` shares `rest`'s network, so
+recreating `rest` alone leaves the UI unreachable), capture, then recreate them again without it:
+
+| Setting | Ids |
+| --- | --- |
+| `OURO_APP_ADMIN_EMAILS=ken@acme-robotics.dev` (an override file adding it to `rest`) | `administration.accounts` |
+| `OURO_E2E_LIVE_EXECUTION=false` | `user-guide.issues.waiting-reason`, `user-guide.wizard.readiness` |
+
+Capture `user-guide.wizard.templates` and `user-guide.wizard.readiness` before applying
+`first-loop.sql`, which moves the wizard past them.
+
 The command checks the manifest and your `--only` before a browser starts, so a typo fails
 at once (exit 2). An entry that fails — its `ready` selector never appears, its route
 answers an error, the session is refused — fails alone, with the entry, theme, route and

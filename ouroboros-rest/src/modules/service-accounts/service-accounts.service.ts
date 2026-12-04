@@ -34,6 +34,7 @@ import {
 } from "../audit/audit.events";
 import { AuditService } from "../audit/audit.service";
 import type { Database } from "../db/schema";
+import { VaultError } from "../vault/vault.errors";
 import { VaultService } from "../vault/vault.service";
 import type { CreateServiceAccountDto } from "./service-accounts.dto";
 import {
@@ -49,7 +50,11 @@ import {
   type ServiceAccountResource,
   type ServiceAccountSecretResource,
 } from "./service-accounts.resources";
-import { mintServiceToken, type MintedServiceToken } from "./service.tokens";
+import {
+  mintServiceToken,
+  UNREADABLE_SERVICE_TOKEN_HINT,
+  type MintedServiceToken,
+} from "./service.tokens";
 
 /** A minted token, its row id, and its sealed hint — everything but the transaction. */
 interface PreparedToken {
@@ -257,22 +262,41 @@ export class ServiceAccountsService {
   }
 
   /**
-   * Render an account, opening its live token's hint.
+   * Render one account, opening its live token's sealed hint.
+   *
+   * A hint the vault declines to open (a `VaultError`: a broken envelope or a missing key) does
+   * not fail the listing. The token is still live, so it is served with
+   * {@link UNREADABLE_SERVICE_TOKEN_HINT} rather than dropped. Nothing is logged: this module
+   * never logs (`service-accounts.secrecy.spec.ts`). Without this, one unreadable hint
+   * made every service account on the page unreadable — which is what the dev seed's
+   * placeholder envelope did on a cold stack (#2107), the same failure
+   * `ProviderConnectionsService.mask` guards against. Any other error still propagates.
    *
    * @param organizationId - The workspace.
-   * @param row - The account.
+   * @param row - The stored account and its live token's metadata.
    * @returns The resource.
    */
   private async render(
     organizationId: string,
     row: ServiceAccountRow,
   ): Promise<ServiceAccountResource> {
-    const hint =
-      row.token_id !== null && row.token_hint_sealed !== null
-        ? await this.vault.decryptText(organizationId, row.token_id, row.token_hint_sealed)
-        : null;
+    if (row.token_id === null || row.token_hint_sealed === null) {
+      return serviceAccountResource(row, null);
+    }
 
-    return serviceAccountResource(row, hint);
+    try {
+      const hint = await this.vault.decryptText(
+        organizationId,
+        row.token_id,
+        row.token_hint_sealed,
+      );
+
+      return serviceAccountResource(row, hint);
+    } catch (error) {
+      if (!(error instanceof VaultError)) throw error;
+
+      return serviceAccountResource(row, UNREADABLE_SERVICE_TOKEN_HINT);
+    }
   }
 
   /**
