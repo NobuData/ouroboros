@@ -948,7 +948,7 @@ moves layout.
 | Ref | GitHub | Status | Title | Summary | Labels | Parallel | MVP | Complexity | Affected Modules |
 |-----|:------:|:------:|-------|---------|--------|:--------:|:---:|:----------:|------------------|
 | FM.1 | #2033 | 🟢 Done | ouroboros-ui: [FM.1] Typography roles — display, UI and mono | Display face only on wordmark + page title; sentence-case Plex labels; mono for identifiers and numerals; guard test | mvp, polish, ui, design | N (after FM.5) | Y | M | ouroboros-ui, docs, ouroboros-docs |
-| FM.2 | #2034 | 🟡 Open | ouroboros-ui: [FM.2] Elevation & motion tokens | `--shadow-1/2`, `--dur-*`, `--ease-*` in both sheets and both themes; reduced-motion; verifier and preview updated | mvp, polish, ui, design | Y (with FM.1) | Y | S | ouroboros-ui, docs |
+| FM.2 | #2034 | 🟢 Done | ouroboros-ui: [FM.2] Elevation & motion tokens | `--shadow-1/2`, `--dur-*`, `--ease-*` in both sheets and both themes; reduced-motion; verifier and preview updated | mvp, polish, ui, design | Y (with FM.1) | Y | S | ouroboros-ui, docs |
 | FM.3 | #2035 | 🟡 Open | ouroboros-ui: [FM.3] Flat controls — button, chip, segmented control, Soon state | Flat primary; token-driven hover/focus transitions; one SegmentedControl; visible Soon tag on unshipped actions | mvp, polish, ui, design | N (after FM.2) | Y | M | ouroboros-ui, ouroboros-docs |
 | FM.4 | #2036 | 🟡 Open | ouroboros-ui: [FM.4] Glow audit — live indicators only | 43 `--accent-glow` uses reduced to the live set; flat active nav; allowlist guard | mvp, polish, ui, shell | N (after FM.3) | Y | S | ouroboros-ui, ouroboros-docs |
 | FM.5 | #2037 | 🟡 Open | docs: [FM.5] Design-system spec amendments & approved board | Spec § 2/§ 3 and token doc amended for P1–P6; approved board captured into `docs/design/`; mockups README note | mvp, polish, design | N (first) | Y | S | docs |
@@ -1036,7 +1036,7 @@ h2–h6, labels ... IBM Plex Sans 600/500 sentence case, no tracking
 
 ### Issue FM.2 — ouroboros-ui: [FM.2] Elevation & motion tokens
 
-> **GitHub issue:** #2034 · **Status:** 🟡 Open · **Parent epic:** #2029
+> **GitHub issue:** #2034 · **Status:** 🟢 Done · **Parent epic:** #2029
 
 - **Problem Statement:** [`tokens.css`](../ouroboros-ui/app/tokens.css) has
   no shadow and no motion tokens. Cards sit flat on the ground colour,
@@ -1931,7 +1931,7 @@ flowchart TB
 Ordered checklist (⊕ = parallelizable within its phase):
 
 1. **Phase 0:** FM.5 (#2037).
-2. **Phase 1:** { FM.1 (#2033) ✅ ⊕ FM.2 (#2034) } → FM.3 (#2035) → FM.4 (#2036).
+2. **Phase 1:** { FM.1 (#2033) ✅ ⊕ FM.2 (#2034) ✅ } → FM.3 (#2035) → FM.4 (#2036).
 3. **Phase 2:** FN.1 (#2038) ⊕ FN.2 (#2039) ⊕ FN.3 (#2040) ⊕ FN.5 (#2042) → FN.4 (#2041).
 4. **Phase 3:** { FO.1 (#2043) ⊕ FO.2 (#2044) ⊕ FO.6 (#2048) } → { FO.3 (#2045) ⊕ FO.4 (#2046) ⊕ FO.5 (#2047) } → **FO.7 (#2049)**
    *(MVP gate)*. FO.1 (#2043) lands first among the page work so the approved design
@@ -2019,7 +2019,7 @@ yet posted**. The addendum's letters moved from the drafted FE–FH to
 roadmaps.
 
 Execution starts with **FM.5 (#2037)** — the spec amendments every other
-issue cites — then { FM.1 (#2033) ⊕ FM.2 (#2034) }. The critical path to the
+issue cites — then { FM.1 (#2033) ⊕ FM.2 (#2034) ✅ }. The critical path to the
 MVP gate is #2037 → #2034 → #2035 → #2038 → #2043 → **#2049**. Three
 decisions carry the risk. **P5** changes a shipped honesty rule (DJ.3), so
 #2041's test over the origin × filter matrix is the part not to cut. **P7**

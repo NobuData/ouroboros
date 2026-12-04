@@ -244,7 +244,7 @@ button.chart-mark:hover {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   background: var(--raised);
-  box-shadow: 0 var(--sp-4) var(--sp-10) var(--scrim);
+  box-shadow: var(--shadow-2);
   color: var(--ink-dim);
   font-family: var(--f-mono);
   font-size: var(--t-2xs);

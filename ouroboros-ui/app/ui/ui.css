@@ -189,6 +189,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
 
 .ou-card--ground {
@@ -197,6 +198,7 @@
 
 .ou-card--inset {
   background: var(--inset);
+  box-shadow: none; /* a well is recessed, not raised */
 }
 
 .ou-card--lg {
@@ -646,7 +648,7 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   .ou-meter__fill {
-    transition: width 400ms ease;
+    transition: width var(--dur-base) var(--ease-standard);
   }
 }
 
@@ -923,8 +925,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .ou-switch::after {
     transition:
-      left 150ms ease,
-      background-color 150ms ease;
+      left var(--dur-fast) var(--ease-standard),
+      background-color var(--dur-fast) var(--ease-standard);
   }
 }
 

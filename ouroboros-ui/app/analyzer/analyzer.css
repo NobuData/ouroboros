@@ -223,6 +223,7 @@
   line-height: var(--lh-body);
   text-transform: none;
   letter-spacing: normal;
+  box-shadow: var(--shadow-2);
 }
 
 .analyzer-pop__title {
@@ -1416,6 +1417,7 @@
   color: var(--ink);
   font-size: var(--t-xs);
   line-height: var(--lh-body);
+  box-shadow: var(--shadow-2);
 }
 
 .analyzer-toast__text {

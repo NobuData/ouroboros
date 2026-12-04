@@ -14,8 +14,10 @@
 #   - refuses anything in it but the three palette blocks — that is the mechanical form of
 #     "no literal colour values outside the token blocks";
 #   - holds the two dark blocks to being identical;
-#   - holds the palettes to each other, so no colour is themed in one and not the other,
-#     and no theme-independent token is redefined per theme;
+#   - holds the palettes to each other, so no colour or shadow is themed in one and not
+#     the other, and no theme-independent token is redefined per theme;
+#   - requires the elevation and motion tokens (#2034) where they belong, and the
+#     application's one reduced-motion rule that zeroes the durations;
 #   - holds the dark palette to docs/mockups/assets/ouroboros.css, the committed identity
 #     it was extracted from, token by carried-over token;
 #   - holds the preview page to containing no colour literal at all;
@@ -52,7 +54,7 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     -h | --help)
-      sed -n '2,38p' "$0" | cut -c 3-
+      sed -n '2,40p' "$0" | cut -c 3-
       exit 0
       ;;
     *)
@@ -77,6 +79,12 @@ RENDERER=scripts/render-token-preview.sh
 TOKENS_AWK="$SCRIPT_DIR/lib/tokens.awk"
 CONTRAST_AWK="$SCRIPT_DIR/lib/contrast.awk"
 RENDERS='preview-light.png preview-dark.png'
+
+# Elevation and motion (#2034). A shadow is a colour literal, so it is themed like one;
+# duration and easing are the same in both themes and live on :root alone.
+SHADOW_TOKENS='--shadow-1 --shadow-2'
+MOTION_TOKENS='--dur-fast --dur-base --ease-standard'
+DURATION_TOKENS='--dur-fast --dur-base'
 
 # Any colour a stylesheet can spell, used to prove their absence in the preview page: `#`
 # followed by exactly 3, 4, 6 or 8 hex digits and then something that is not part of the
@@ -157,6 +165,15 @@ mockup_value() {
   ' "$MOCKUP_SHEET"
 }
 
+# is_themed NAME VALUE — succeed when the token belongs to the palettes: a colour, or a
+# shadow, whose value carries colours inside it.
+is_themed() {
+  case $1 in
+    --shadow-*) return 0 ;;
+    *) is_colour "$2" ;;
+  esac
+}
+
 # ratio_meets RATIO MINIMUM — succeed when RATIO is at or above MINIMUM.
 # Shell arithmetic is integer-only, so the comparison is awk's.
 ratio_meets() {
@@ -218,7 +235,7 @@ parity=0
 while IFS="$(printf '\t')" read -r name value; do
   case $name in --*) ;; *) continue ;; esac
   dark=$(token_value "$work/dark.tsv" "$name")
-  if is_colour "$value"; then
+  if is_themed "$name" "$value"; then
     colour_tokens=$((colour_tokens + 1))
     if [ -z "$dark" ]; then
       fail "$name is themed (the dark block does not redefine it)"
@@ -230,7 +247,7 @@ while IFS="$(printf '\t')" read -r name value; do
   fi
 done < "$work/light.tsv"
 [ "$parity" -gt 0 ] ||
-  pass "every colour token is themed and every other token is not ($colour_tokens colours)"
+  pass "every colour and shadow token is themed and every other token is not ($colour_tokens themed)"
 
 # A token the dark block invents is a token no light-mode user ever gets.
 strays=0
@@ -240,13 +257,32 @@ while IFS="$(printf '\t')" read -r name value; do
     fail "$name is defined on :root (dark-only token)"
     strays=$((strays + 1))
   fi
-  if ! is_colour "$value"; then
+  if ! is_themed "$name" "$value"; then
     fail "the dark block redefines colour only ($name is $value)"
     strays=$((strays + 1))
   fi
 done < "$work/dark.tsv"
 [ "$strays" -gt 0 ] ||
-  pass 'the dark block defines only colours the light block already defines'
+  pass 'the dark block defines only themed tokens the light block already defines'
+
+printf '\nElevation and motion\n'
+for name in $SHADOW_TOKENS; do
+  for theme in light dark system; do
+    if [ -n "$(token_value "$work/$theme.tsv" "$name")" ]; then
+      pass "the $theme palette defines $name"
+    else
+      fail "the $theme palette defines $name"
+    fi
+  done
+done
+# That none of these is redefined per theme is the parity check's business, above.
+for name in $MOTION_TOKENS; do
+  if [ -n "$(token_value "$work/light.tsv" "$name")" ]; then
+    pass ":root defines $name"
+  else
+    fail ":root defines $name"
+  fi
+done
 
 printf '\nProvenance\n'
 check_exists "$MOCKUP_SHEET" "$MOCKUP_SHEET exists"
@@ -509,6 +545,15 @@ fi
 
 check_contains "$GLOBALS" '@import[[:space:]]*"\./tokens\.css"' \
   'the application imports its copy of the sheet'
+
+# The sheet may carry no @media but the dark palette's, so the reduced-motion rule is the
+# application's, and this is what notices it going missing.
+check_contains "$GLOBALS" '@media[[:space:]]*\(prefers-reduced-motion:[[:space:]]*reduce\)' \
+  'the application honours reduced motion'
+for name in $DURATION_TOKENS; do
+  check_contains "$GLOBALS" "^[[:space:]]*$name:[[:space:]]*0ms;" \
+    "the application zeroes $name under reduced motion"
+done
 
 printf '\nCross-references\n'
 check_contains docs/CONVENTIONS.md 'design/tokens\.css' 'CONVENTIONS.md points at the sheet'

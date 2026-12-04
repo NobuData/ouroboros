@@ -126,18 +126,16 @@ describe("the import dropdown", () => {
     expect(Number(stacking?.[1])).toBeLessThan(50);
   });
 
-  it("draws no drop shadow, because the token sheet publishes none", () => {
-    // A shadow drawn from an opaque surface token is a block rather than a shadow. The
-    // hairline and the raised surface separate the panel from the pane on their own — the same
-    // choice `.shell-menu__panel` makes. The one `box-shadow` the sheet writes is the health
-    // dot's inset ring (#592), which is a shape rather than a shadow — the same technique
-    // `.ou-chip__dot--ring` uses.
-    expect(rule("\\.registry-import__panel")).not.toContain("box-shadow");
+  it("floats on the overlay shadow, and writes no other drop shadow", () => {
+    // The panel takes `--shadow-2` like every menu (#2034). The other `box-shadow` the sheet
+    // writes is the health dot's inset ring (#592), which is a shape rather than a shadow —
+    // the same technique `.ou-chip__dot--ring` uses.
+    expect(rule("\\.registry-import__panel")).toContain("box-shadow: var(--shadow-2);");
 
     const shadows = [...CODE.matchAll(/box-shadow:\s*([^;]+);/g)].map((match) => match[1]?.trim());
 
     expect(shadows.length).toBeGreaterThan(0);
-    for (const shadow of shadows) expect(shadow).toMatch(/^inset /);
+    for (const shadow of shadows) expect(shadow).toMatch(/^(inset |var\(--shadow-2\)$)/);
   });
 
   it("sizes the panel in rem, so the reader's font-size preference moves it", () => {

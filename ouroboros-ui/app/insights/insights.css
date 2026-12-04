@@ -134,7 +134,7 @@
 /* A range switch in flight: the old range's figures stay, drawn quieter until the new ones land. */
 .insights__grid--pending {
   opacity: 0.6;
-  transition: opacity 120ms ease;
+  transition: opacity var(--dur-fast) var(--ease-standard);
 }
 
 /* The mockup's `c-2`: the three narrow KPI cards. */
@@ -228,7 +228,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--surface);
-  box-shadow: 0 var(--sp-4) var(--sp-10) var(--scrim);
+  box-shadow: var(--shadow-2);
   color: var(--ink-dim);
   font-family: var(--f-ui);
   font-size: var(--t-xs);
@@ -354,7 +354,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   background: var(--raised);
-  box-shadow: 0 var(--sp-4) var(--sp-10) var(--scrim);
+  box-shadow: var(--shadow-2);
   color: var(--ink-dim);
   font-size: var(--t-2xs);
   line-height: var(--lh-body);

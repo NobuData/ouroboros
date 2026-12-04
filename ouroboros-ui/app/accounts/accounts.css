@@ -216,6 +216,7 @@
   background: var(--raised);
   color: var(--ink);
   font-size: var(--t-xs);
+  box-shadow: var(--shadow-2);
 }
 
 .accounts-toast--error {

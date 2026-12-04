@@ -616,13 +616,13 @@
   .run-step__name,
   .run-step__caption {
     transition:
-      border-color 0.4s ease,
-      background-color 0.4s ease,
-      color 0.4s ease;
+      border-color var(--dur-base) var(--ease-standard),
+      background-color var(--dur-base) var(--ease-standard),
+      color var(--dur-base) var(--ease-standard);
   }
 
   .run-step__seg::after {
-    transition: opacity 0.4s ease;
+    transition: opacity var(--dur-base) var(--ease-standard);
   }
 
   /* The live entry's meter, only while the run is live (#312): a stalled entry stands still. */

@@ -332,7 +332,7 @@ describe("the shell frame", () => {
     // pane's edge jumps with it. `width` is the property because the grid's first column is
     // `auto` — a transform would paint the sidebar somewhere it does not occupy and leave the
     // pane where it was.
-    expect(rule(".app-shell")).toMatch(/--shell-sidebar-slide:\s*160ms/);
+    expect(rule(".app-shell")).toMatch(/--shell-sidebar-slide:\s*var\(--dur-base\)/);
     expect(SHEET).toMatch(
       /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.shell-nav\s*\{\s*transition:\s*width var\(--shell-sidebar-slide\)/,
     );

@@ -75,8 +75,8 @@ Three blocks, in this order, and nothing else in the file:
 Three properties of that arrangement are load-bearing:
 
 1. **Light is the base.** Every token is defined once on `:root`; the dark blocks
-   redefine only colour. Type, spacing and shape are theme-independent and appear
-   exactly once, so a scale can never disagree with itself across themes.
+   redefine only colour and the shadows drawn from it. Type, spacing, shape and motion are
+   theme-independent and appear exactly once, so a scale can never disagree with itself across themes.
 2. **An explicit choice beats the OS.** `:not([data-theme="light"])` is what lets a user
    who has asked for light keep light on a machine set to dark. Without it the media
    query would win whenever it matched.
@@ -205,6 +205,38 @@ surfaces pair the colour with a word or a glyph.
 | Token | Light | Dark | What it is |
 |---|---|---|---|
 | `--grid-dot` | `rgba(78, 98, 109, 0.05)` | `rgba(139, 157, 169, 0.055)` | The page's dot grid |
+
+## Elevation
+
+Two shadows, and a surface takes one by what it is (#2034, FM.2 — decision P3 of
+[`ROADMAP_UIUX_APP_SHELL.md`](ROADMAP_UIUX_APP_SHELL.md)): depth comes from these, and the glow
+is left to mean *live*. A shadow carries colour literals, so both are defined in all three
+palette blocks and tuned per theme — a dark ground needs a far heavier shadow to separate.
+
+| Token | Light | Dark | What it is |
+|---|---|---|---|
+| `--shadow-1` | `0 1px 2px rgba(22, 35, 43, 0.08), 0 2px 8px rgba(22, 35, 43, 0.06)` | `0 1px 2px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.28)` | Cards and raised controls |
+| `--shadow-2` | `0 4px 12px rgba(22, 35, 43, 0.12), 0 12px 32px rgba(22, 35, 43, 0.14)` | `0 4px 12px rgba(0, 0, 0, 0.45), 0 16px 40px rgba(0, 0, 0, 0.55)` | Menus, dialogs, toasts, popovers and the mobile drawer |
+
+`Card` takes `--shadow-1` — except its `inset` tone, which is a well and not raised. Anything
+floating over the page takes `--shadow-2`.
+
+## Motion
+
+Two durations and one curve, the same in both themes.
+
+| Token | Value | Dark override | What it is |
+|---|---|---|---|
+| `--dur-fast` | `120ms` | — | Hover and focus |
+| `--dur-base` | `200ms` | — | Open and close, a value moving |
+| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | — | The easing every transition uses |
+
+A reader who asks the OS for reduced motion gets both durations at `0ms`, set by one rule in
+`ouroboros-ui/app/globals.css` — the sheet itself may carry no `@media` but the dark palette's.
+`ouroboros-ui/__tests__/elevation-motion.test.ts` fails on a `box-shadow` with a literal colour,
+or a `transition` with a literal duration, which is what makes the one rule reach everything.
+Keyframe animations are outside these tokens: each declares itself only under
+`prefers-reduced-motion: no-preference`, or switches itself off under `reduce`.
 
 ## Type
 
@@ -424,8 +456,8 @@ name is clearer about the job: `--bg0/--bg1` became `--ground-deep/--ground`,
 
 ## The preview page
 
-[`design/tokens-preview.html`](design/tokens-preview.html) renders the shell, cards, a
-table, buttons, pills, fields, a switch, meters, a code block and every swatch — a page
+[`design/tokens-preview.html`](design/tokens-preview.html) renders the shell, cards, the
+two elevations and both durations, a table, buttons, pills, fields, a switch, meters, a code block and every swatch — a page
 whose own stylesheet contains **no colour literal at all**, only `var(--token)`. That is
 the acceptance criterion for #16 made visible: if the sheet were missing a colour the
 product needs, the preview could not be written without one.
@@ -459,7 +491,9 @@ awk -f scripts/lib/tokens.awk -v block=dark docs/design/tokens.css # one palette
 
 `verify-tokens.sh` is dependency-free POSIX shell like the repo's other checks and runs in
 well under a second. It asserts, in order: the sheet parses to exactly three palette
-blocks with nothing outside them; the two dark blocks are identical; every colour token is
+blocks with nothing outside them; the two dark blocks are identical; the elevation and motion
+tokens exist where they belong and the application zeroes the durations under reduced motion;
+every colour and shadow token is
 defined in both palettes and every theme-independent token in neither dark block; every
 carried-over token the two sheets share still holds the same literal as
 `mockups/assets/ouroboros.css` — the seventeen colours and the three families; the preview

@@ -854,11 +854,11 @@
 /* Motion is only ever a courtesy: a bar settling into its month, and the steppers fading in. */
 @media (prefers-reduced-motion: no-preference) {
   .planning-gantt__bar {
-    transition: border-color 150ms ease;
+    transition: border-color var(--dur-fast) var(--ease-standard);
   }
 
   .planning-gantt__steppers {
-    transition: opacity 150ms ease;
+    transition: opacity var(--dur-fast) var(--ease-standard);
   }
 }
 

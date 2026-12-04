@@ -59,8 +59,8 @@
   --shell-sidebar-drawer: 0rem;
   --shell-sidebar-choice: var(--shell-sidebar-wide);
   --shell-sidebar: var(--shell-sidebar-choice);
-  --shell-drawer-slide: 160ms;
-  --shell-sidebar-slide: 160ms;
+  --shell-drawer-slide: var(--dur-base);
+  --shell-sidebar-slide: var(--dur-base);
 
   display: grid;
   /* The header, the lifecycle banner's row (empty, and so no height, unless the workspace is
@@ -560,9 +560,8 @@
 
 
 /*
- * No drop shadow: the token sheet publishes no shadow, and a shadow drawn from an
- * opaque surface token is a block, not a shadow. The hairline and the raised surface
- * separate the panel from the pane on their own.
+ * It floats above the page, so it takes the overlay elevation, `--shadow-2` (#2034), on top
+ * of the hairline and the raised surface.
  */
 .shell-menu__panel {
   position: absolute;
@@ -577,6 +576,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
 /*
  * A menu at the *start* of the header rather than at its end — the tenant chip's (H.1, issue
@@ -1208,6 +1208,7 @@ a.shell-nav__item--active:hover {
   .shell-nav--open {
     visibility: visible;
     transform: none;
+    box-shadow: var(--shadow-2);
   }
 
   .shell-nav__scrim {
@@ -1299,7 +1300,7 @@ a.shell-nav__item--active:hover {
  */
 @media (prefers-reduced-motion: no-preference) {
   .shell-nav {
-    transition: width var(--shell-sidebar-slide) ease;
+    transition: width var(--shell-sidebar-slide) var(--ease-standard);
   }
 }
 
@@ -1316,7 +1317,7 @@ a.shell-nav__item--active:hover {
 @media (max-width: 48rem) and (prefers-reduced-motion: no-preference) {
   .shell-nav {
     transition:
-      transform var(--shell-drawer-slide) ease,
+      transform var(--shell-drawer-slide) var(--ease-standard),
       visibility var(--shell-drawer-slide);
   }
 
@@ -1330,7 +1331,7 @@ a.shell-nav__item--active:hover {
    * at once on the way in; the slide still animates.
    */
   .shell-nav--open {
-    transition: transform var(--shell-drawer-slide) ease;
+    transition: transform var(--shell-drawer-slide) var(--ease-standard);
   }
 }
 
@@ -1376,8 +1377,8 @@ a.shell-nav__item--active:hover {
  * and it is held still while this is open. A dialog taller than the viewport has to scroll
  * somewhere, and the alternative is a panel with a button below the fold.
  *
- * No drop shadow, for the reason the account menu's panel gives: the token sheet publishes
- * none, and a shadow drawn from an opaque surface token is a block rather than a shadow.
+ * Every dialog, sheet and the command palette is this panel, so the overlay elevation
+ * (`--shadow-2`, #2034) is declared here once for all of them.
  */
 .shell-overlay__panel {
   display: flex;
@@ -1390,6 +1391,7 @@ a.shell-nav__item--active:hover {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
 
 /*
@@ -1965,6 +1967,7 @@ a.shell-nav__item--active:hover {
   background: var(--surface);
   font-size: var(--t-sm);
   line-height: var(--lh-body);
+  box-shadow: var(--shadow-2);
 }
 
 .shell-toast__line,

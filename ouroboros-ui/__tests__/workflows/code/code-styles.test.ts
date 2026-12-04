@@ -102,7 +102,7 @@ describe("both themes", () => {
   });
 
   it("reads only colours the dark palette redefines", () => {
-    const colours = ["--surface", "--line-strong", "--ink-dim", "--ink-faint", "--model", "--accent", "--scrim"];
+    const colours = ["--surface", "--line-strong", "--ink-dim", "--ink-faint", "--model", "--accent", "--shadow-2"];
 
     expect([...read].filter((name) => colours.includes(name)).sort()).toEqual([...colours].sort());
     expect(colours.filter((name) => !dark.has(name))).toEqual([]);
