@@ -31,7 +31,7 @@ import "./ui.css";
  * ### Tones
  *
  * The base bar is quiet chrome — the pane's scrim over scrolled content, a hairline below.
- * `"asking"` adds the accent rim and glow the mockups reserve for a bar that wants
+ * `"asking"` adds the accent rim and a raised shadow, for the mockups' rim reserved for a bar that wants
  * something from the reader (03's `.sel-bar`, 13's `.action-bar`): a dirty-state bar is
  * asking, a filter summary is not.
  *

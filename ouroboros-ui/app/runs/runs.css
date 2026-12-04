@@ -389,7 +389,7 @@
   flex-grow: 0;
 }
 
-/* The mockup's `.seg` — a hairline at the node's middle, glowing between two done nodes. */
+/* The mockup's `.seg` — a hairline at the node's middle, filled between two done nodes. Done is not live: no glow. */
 .run-step__seg {
   position: relative;
   flex: 1 0 1.625rem;
@@ -405,7 +405,6 @@
   inset: 0;
   border-radius: inherit;
   background-image: linear-gradient(90deg, var(--accent-deep), var(--accent));
-  box-shadow: 0 0 0.5rem -0.0625rem var(--accent-glow);
   opacity: 0;
 }
 
@@ -558,7 +557,7 @@
   color: var(--ink-dim);
 }
 
-/* active ● — the accent fill and its glow; the ring is what reads when nothing moves. */
+/* active ● — the running stage, so it glows; the ring is what reads when nothing moves. */
 .run-step--active .run-step__node {
   border-color: var(--accent);
   background-image: linear-gradient(180deg, var(--accent-lift), var(--accent-deep));

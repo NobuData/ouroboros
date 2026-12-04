@@ -759,7 +759,6 @@
   width: var(--sp-1);
   border-radius: var(--r-xs);
   background: var(--accent);
-  box-shadow: 0 0 var(--sp-5) 1px var(--accent-glow);
   content: "";
 }
 

@@ -16,7 +16,7 @@ import "./ui.css";
  * Routing / Model registry / Providers / Spend, Settings' section tabs — which is decision
  * S5's other half: the sidebar stays one level deep *because* the second level lives here.
  * Mockups 06, 07, 21 and 17 all draw the same gesture (a hairline under the row, a 2px
- * accent-glow underline beneath the active tab), so it is one primitive rather than four
+ * accent underline beneath the active tab), so it is one primitive rather than four
  * hand-rolled `position: sticky` fixes — the drift between them (06's 13.5px type, 17's
  * tighter padding) is normalised, and the one *deliberate* divergence is kept:
  *
@@ -25,7 +25,7 @@ import "./ui.css";
  * Mockup 06 underlines its active tab in `--model` — the model-routing purple — where 07
  * and 21 use the accent. The issue is explicit that each mockup's treatment is preserved
  * rather than normalised away, so the hue is a prop: {@link SubnavTone}. What is *not* a
- * prop is the shape — inset, height, radius and glow are the invariant the design system
+ * prop is the shape — inset, height and radius are the invariant the design system
  * draws at every level (the mockups' topbar nav and section navs use the identical
  * underline), and a shape per page would be the drift again.
  *

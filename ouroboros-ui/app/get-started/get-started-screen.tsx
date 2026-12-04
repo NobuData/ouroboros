@@ -319,7 +319,7 @@ function ActionBar({
 /**
  * `/get-started` (BC.1, [#390](https://github.com/NobuData/ouroboros/issues/390), mockup 13) —
  * the standalone wizard frame: the promise in the head, the four-step rail that displays the
- * service's derived answer, and the glow action bar whose primary action changes with the step.
+ * service's derived answer, and the action bar whose primary action changes with the step.
  *
  * **Standalone.** It renders outside the app shell (design system § 5): no shell header or
  * sidebar. The document is locked (`app/globals.css`), so the frame owns its scroll: the head,

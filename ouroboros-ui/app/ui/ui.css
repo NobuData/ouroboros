@@ -1070,16 +1070,13 @@
  *
  * The subnav is the mockups' `.subnav` (06/07/21) and `.section-nav` (17), one primitive:
  * a hairline under the row, quiet tabs, and the design system's underline gesture beneath
- * the active one — 2px, inset 12px each side, overlapping the hairline, glowing. The
+ * the active one — 2px, inset 12px each side, overlapping the hairline, flat (FM.4). The
  * mockups' drift in type size and padding is normalised; the hue is not, because 06's
- * model-purple underline was a choice (§ tones in `page-subnav.tsx`). The glow is the
- * hue's own `-line` / `-glow` token rather than 06's literal, which is the same
- * translation the whole sheet made of the mockups' rgba values.
+ * model-purple underline was a choice (§ tones in `page-subnav.tsx`).
  */
 
 .ou-subnav {
   --ou-subnav-hue: var(--accent);
-  --ou-subnav-halo: var(--accent-glow);
 
   position: sticky;
   z-index: 12;
@@ -1095,7 +1092,6 @@
 /* Mockup 06's Models routing tabs: the underline in the model-routing purple. */
 .ou-subnav--model {
   --ou-subnav-hue: var(--model);
-  --ou-subnav-halo: var(--model-line);
 }
 
 /*
@@ -1161,7 +1157,6 @@
   height: var(--sp-1);
   border-radius: var(--sp-1);
   background: var(--ou-subnav-hue);
-  box-shadow: 0 0 12px 1px var(--ou-subnav-halo);
 }
 
 /*
@@ -1182,11 +1177,11 @@
   backdrop-filter: blur(0.875rem);
 }
 
-/* A bar that is asking for a decision — mockup 03's `.sel-bar` rim: the accent hairline
-   and the glow, on the bar the reader has to answer before leaving. */
+/* A bar that is asking for a decision — mockup 03's `.sel-bar` rim: the accent hairline,
+   raised off the page, on the bar the reader has to answer before leaving. */
 .ou-sticky-bar--asking {
   border-color: var(--accent-line);
-  box-shadow: 0 0 22px -6px var(--accent-glow);
+  box-shadow: var(--shadow-1);
 }
 
 /* ============================================================ the retry banner */

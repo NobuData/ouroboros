@@ -405,7 +405,7 @@ ouroboros-ui/
 │   │   ├── copy-branch.tsx  #   the mono branch name and its copy control, announced in words
 │   │   ├── run-head.tsx     #   the eyebrow, the linked headline and the five-element meta row
 │   │   ├── stepper.ts       #   the stage timeline's rules: five treatments, captions, the stored note, ?stage= · #311
-│   │   ├── run-stepper.tsx  #   the timeline card: node buttons, glowing segments, its own scroll box
+│   │   ├── run-stepper.tsx  #   the timeline card: node buttons, filled segments, its own scroll box
 │   │   ├── transcript.ts    #   the transcript's rules: actor chips, diffs, results, meters, elision, steers · #312
 │   │   ├── transcript-poll.ts # the tail's reader and guard
 │   │   ├── transcript-stream.ts # exact resume from the cursor, bounded to 500 held entries
@@ -1545,7 +1545,7 @@ to work.                                            issues."
 │ [✓] #490 Migrate build to Zephyr…  XL 61%   deps-refresh        claude-fable-5   queued   │
 │                                                            1–25 of 42  [← Previous] [Next →] │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
-┌─(glow)─────────────────────────────────────────────────────────────────────────────────────┐
+┌─(asking)───────────────────────────────────────────────────────────────────────────────────┐
 │ 2 issues selected · est. 3h 45m combined autonomous work   [Assign workflow ▾] [Queue → suggested] │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ┌─ ISSUE DETAIL ─────────────────────────────────────────────────────── (queued) ── [×] ─┐  c-4,
@@ -1689,7 +1689,7 @@ Checked rows wear the mockup's `tr.sel` through the Table primitive's accent sel
 click, or `Enter` on it, is the other state: it opens the issue's detail (`inspect` on the same
 store, the [detail panel](#the-detail-panel-is-the-sizing-story-for-one-row) draws), and the
 inspected row lights its number in the accent — a quiet mark,
-distinct from the check glow, since the mockup's `#485` is both and nothing in it draws the second
+distinct from the check mark, since the mockup's `#485` is both and nothing in it draws the second
 state alone. The keyboard keeps the three verbs apart: the arrows, `Home` and `End` move the tab
 stop, `Space` checks, `Enter` opens — the Table primitive's checkable shape (`TableMultiSelection`).
 
@@ -1711,13 +1711,13 @@ end — and for an address that has run past the end, with the way back to the f
 
 Under the table, and only while something is ticked
 ([#118](https://github.com/NobuData/ouroboros/issues/118)): mockup 03's `.sel-bar` in the page's
-one `StickyBar` slot, wearing the `asking` rim that is the mockup's glow.
+one `StickyBar` slot, wearing the `asking` rim: an accent hairline and a shadow.
 [`app/issues/selection-bar.tsx`](app/issues/selection-bar.tsx) draws it over
 [`app/issues/bar.ts`](app/issues/bar.ts)'s decisions — every sentence, every label, every judgement
 about a selection, as data and pure functions the suite reads the mockup to hold.
 
 ```
-┌─(glow)────────────────────────────────────────────────────────────────────────────────────┐
+┌─(asking)──────────────────────────────────────────────────────────────────────────────────┐
 │ 3 issues selected · est. 2h 5m combined autonomous work   [Assign workflow ▾] [Queue → standard-fix] │
 └───────────────────────────────────────────────────────────────────────────────────────────┘
    refused ─▶ dialog "Nothing was queued" · "#483 is still being sized." · [Deselect 1 issue] [Close]
@@ -5231,7 +5231,7 @@ AP.2's `timeline` in the pinned workflow's order ([`stepper.ts`](app/runs/steppe
 `attempt N/M`, and the warn note is the stored transition note (decision R1), printed verbatim
 and wrapped, never truncated. Two treatments beyond the mockup's three: **failed** (`✕`) for a
 failed attempt and for the stage a failed or canceled run stopped on — `canceled` after an
-abort — and **skipped** (`–`) for a branch the loop did not take. The segments glow up to the
+abort — and **skipped** (`–`) for a branch the loop did not take. The segments fill up to the
 active node.
 
 **Each node is a button.** Pressing one filters to that stage and writes `?stage=<stageKey>` with
@@ -6374,7 +6374,7 @@ It stays focusable, so the keyboard can still scroll and select. The config file
 - the inset well
 - `--ink-faint` line numbers in a 3.5rem column with no rule beside them
 - the current line in `--accent-tint`, its number in `--accent`, with a 2px `--accent-deep` inset
-- a two-pixel `--accent` caret under `--accent-glow`, blinking at the mockup's 1.1 s and held still
+- a two-pixel `--accent` caret, blinking at the mockup's 1.1 s and held still
   under `prefers-reduced-motion`
 - the selection in `--accent-select`
 - the five classes in `--accent`, `--ok`, `--warn`, `--model` and italic `--ink-faint`
@@ -6480,8 +6480,8 @@ and *Back to queue* (`back_to_queue`, the one terminal that hands a ticket back 
 finishing it) as the mockup's mini pill. A treatment is one custom property in
 [`canvas.css`](app/workflows/canvas/canvas.css), `--studio-node-hue`, which the rail and the type
 line are drawn in, so hover and selection change the rim without restating five colours. The
-selected stage wears the mockup's `.sel` ring — the accent rim, a ring in the accent tint and the
-accent's glow — and a selected octagon, which clips its own box-shadow, wears it as drop-shadows
+selected stage wears the mockup's `.sel` ring — the accent rim and a ring in the accent's line, with no glow
+— and a selected octagon, which clips its own box-shadow, wears it as drop-shadows
 on React Flow's unclipped wrapper.
 
 **The type line and the chips are read from the document on every render**
@@ -6497,8 +6497,8 @@ mockup's picture the document wins — registry aliases where the mockup prints 
 checks where it prints fourteen — and the module's header lists every difference.
 
 **Edges** ([`stage-edge.tsx`](app/workflows/canvas/stage-edge.tsx)) are one custom edge in three
-treatments: the plain line, the dashed accent-deep **loop** under its own glow, and the accent
-**active** path, each ending in one of the mockup's three arrowheads — defined once per canvas and
+treatments: the plain line, the dashed accent-deep **loop** under its own soft shadow, and the heavier
+accent **active** path, each ending in one of the mockup's three arrowheads — defined once per canvas and
 filled from tokens, because the library's markers take their colour from an attribute the token
 sheet cannot switch. A label is an HTML pill in React Flow's label layer, in the tone its
 **condition** reports (checks passed ok, failed err; an effort within its bound the accent, past
@@ -6523,7 +6523,7 @@ its token. The picture is the e2e suite's: leg 12
 ([`tests/e2e/specs/studio.spec.ts`](../tests/e2e/specs/studio.spec.ts)) diffs the canvas with
 *Implement* selected in both palettes and asks the browser for what jsdom cannot compute — the
 octagon's clip-path, the pill's 176 × 44, the loop's dash and its accent-deep in each palette, the
-selection's glow. Its baselines draw no accent path, because nothing on the page draws one until
+selection's ring. Its baselines draw no accent path, because nothing on the page draws one until
 S.6. The marketplace's provenance chip (`⊞ slug@version`, mockup 23's amendment to this ticket) is
 [#798](https://github.com/NobuData/ouroboros/issues/798)'s.
 
@@ -7614,7 +7614,7 @@ describes a workspace that is not set up yet.
   regressed step explained in a banner in the service's words. It is re-read on the I.8 poll
   (`GET /api/onboarding?repo=`, [`poll.ts`](app/get-started/poll.ts)), so a source paused elsewhere
   regresses step 1 here without a reload. Each step is a button that puts it on screen.
-- **Only the step content scrolls**; the head, the rail and the glow action bar keep their place.
+- **Only the step content scrolls**; the head, the rail and the action bar keep their place.
 - **The action bar's primary action is per step** — *Connect GitHub →* (Settings → Sources),
   *Enable {repo} →* (owner/admin; turns on the repository and its account), *Continue →* through the
   service's `complete-step` guard, *Run my first loop →* (BB.5's launch; the receipt carries its
@@ -7668,7 +7668,7 @@ BB.3's tiles (#386), first painted with the page and then on its own I.8 poll
 (`GET /api/onboarding/templates?repo=` — [`templates-poll.ts`](app/get-started/templates-poll.ts)).
 
 - **Four tiles from the service**: name, description, stage dots (accent on the selected tile),
-  effort chips, caption; the mockup's selected treatment (glow, `✓ selected`) and the dimmed
+  effort chips, caption; the mockup's selected treatment (accent rim and tint, `✓ selected`) and the dimmed
   locked tier. Each tile is a button, so the grid is fully keyboard-operable; `aria-pressed` says
   which is chosen. The head's pill follows the rail — `step 3 · you are here`, then
   `✓ step 3 done` — and *Open Workflow Studio →* and the footer's *Workflow Studio* link the studio.

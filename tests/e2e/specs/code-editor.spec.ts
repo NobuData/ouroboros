@@ -340,7 +340,7 @@ test.describe("the code editor is drawn in both palettes", () => {
       const caret = file.locator(".cm-cursor").first();
       await expect(caret).toHaveCSS("border-left-color", EDITOR_COLOURS.accent[theme]);
       await expect(caret).toHaveCSS("border-left-width", "2px");
-      await expect(caret).toHaveCSS("box-shadow", /0px 0px 6px 0px/);
+      await expect(caret).toHaveCSS("box-shadow", "none");
       expect(CODEMIRROR_DEFAULTS.caret).not.toContain(
         await caret.evaluate((element) => getComputedStyle(element).borderLeftColor),
       );

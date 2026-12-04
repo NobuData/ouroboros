@@ -15,7 +15,7 @@ import {
 
 /**
  * The edge every connection is drawn as (S.3, [#149](https://github.com/NobuData/ouroboros/issues/149)):
- * mockup 04's `.edge` — the plain path, the **active** path in the accent with its glow, and the
+ * mockup 04's `.edge` — the plain path, the **active** path in the accent, drawn heavier, and the
  * dashed **loop** in accent-deep with its drop-shadow, the ouroboros itself — each ending in an
  * arrowhead of its own colour, with the label as the mockup's `.elabel` pill in the tone its
  * condition reports.

@@ -216,12 +216,15 @@
 /*
  * The selected workflow — the mockup's `.wf-item.active`: the rail in the accent, the rim in
  * the accent's line, and the accent-gradient ground that fades to the surface past the
- * midpoint. `aria-current="page"` carries the same fact to a reader who cannot see it.
+ * midpoint. The rail also reads twice as wide as an idle one — the second 3px is an inset shadow,
+ * so nothing inside moves — which makes the selection a shape and not only a colour (FM.4).
+ * `aria-current="page"` carries the same fact to a reader who cannot see it.
  */
 .studio-rail__item--active {
   border-color: var(--accent-line);
   border-left-color: var(--accent);
   background: linear-gradient(90deg, var(--accent-tint), var(--surface) 55%);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 /* The name and — for a paused workflow — the err-dot, on one line; the mockup's `.row.between`. */

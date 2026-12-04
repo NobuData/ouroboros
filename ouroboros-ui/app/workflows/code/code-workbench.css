@@ -195,13 +195,12 @@
   color: var(--ink);
 }
 
-/* … under the accent top border and its glow. */
+/* … under the accent top border, flat. */
 .code-tab--active::after {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
   border-block-start: 2px solid var(--accent);
-  box-shadow: 0 0 10px 1px var(--accent-glow);
   content: "";
 }
 

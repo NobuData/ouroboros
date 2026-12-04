@@ -22,7 +22,7 @@
  *   * **the ouroboros** — the loop edge is dashed, glows, ends in its own arrowhead, and is drawn in
  *     `--accent-deep` as each palette defines it — the token reaching an SVG path, which is the
  *     half of *both themes* a screenshot of one palette cannot show;
- *   * **the `.sel` ring** — a clicked stage gets the accent rim and the two-shadow glow;
+ *   * **the `.sel` ring** — a clicked stage gets the accent rim and a flat 3px ring;
  *   * **parity** — the canvas with *Implement* selected, as the mockup draws it, screenshot-diffed
  *     in both palettes;
  *   * **S.6's dry run** — `#485` paints the mockup's active path in both palettes, edge by edge, and
@@ -307,7 +307,7 @@ test.describe("the studio canvas draws the seeded workflow in mockup 04's langua
     await expect(edgeLine(canvas, "implement→build")).toHaveCSS("stroke-dasharray", "none");
   });
 
-  test("a selected stage wears the .sel ring: the accent rim and a two-part glow", async ({
+  test("a selected stage wears the .sel ring: the accent rim and a flat 3px ring", async ({
     context,
     page,
   }) => {
@@ -317,7 +317,7 @@ test.describe("the studio canvas draws the seeded workflow in mockup 04's langua
 
     const box = stageBox(canvas, SELECTED_STAGE);
 
-    await expect(box).toHaveCSS("box-shadow", /0px 0px 0px 3px.*,.*0px 0px 26px -4px/);
+    await expect(box).toHaveCSS("box-shadow", /^rgba\([^)]*\) 0px 0px 0px 3px$/);
     // The rail takes the accent too, as the mockup's `.sel` sets `border-left-color`.
     const rim = await box.evaluate((element) => {
       const style = getComputedStyle(element);

@@ -353,11 +353,11 @@ describe("mockup 05's .ed skin", () => {
     expect(gutter).not.toMatch(/box-shadow/);
   });
 
-  it("draws .caret-i: two pixels of accent under the accent's glow", () => {
+  it("draws .caret-i: two pixels of accent, with no glow (FM.4)", () => {
     const caret = declarations(".code-editor .cm-editor .cm-cursor");
 
     expect(caret).toContain("border-inline-start: 2px solid var(--accent)");
-    expect(caret).toMatch(/box-shadow:[^;]*var\(--accent-glow\)/);
+    expect(caret).not.toContain("box-shadow");
   });
 
   it("holds the caret still for a reader who asked for less motion", () => {
@@ -398,7 +398,6 @@ describe("both themes", () => {
     "--accent",
     "--accent-deep",
     "--accent-tint",
-    "--accent-glow",
     "--accent-select",
     "--ok",
     "--warn",

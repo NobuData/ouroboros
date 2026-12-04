@@ -135,12 +135,11 @@
 
 /* ---------- the caret and the selection ---------- */
 
-/* `.caret-i`: two pixels of accent under its own glow. */
+/* `.caret-i`: two pixels of accent, flat — a caret is not a live thing (FM.4). */
 .code-editor .cm-editor .cm-cursor,
 .code-editor .cm-editor .cm-dropCursor {
   margin-inline-start: -1px;
   border-inline-start: 2px solid var(--accent);
-  box-shadow: 0 0 6px var(--accent-glow);
 }
 
 /* For a reader who asked for less motion, the caret holds still rather than blinking. */

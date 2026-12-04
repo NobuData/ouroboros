@@ -448,8 +448,8 @@
 
 /*
  * The live-loops dot — the accent-and-glow treatment docs/design/tokens.css reserves for a
- * thing that is running (`--accent-glow`, "the glow reserved for live things"), which is the
- * same one the sidebar's active entry wears.
+ * thing that is running (`--accent-glow`, "the glow reserved for live things"). It is the only
+ * glow in the shell (FM.4, #2036).
  */
 .shell-pill__dot--live {
   background: var(--accent);
@@ -994,18 +994,21 @@ a.shell-nav__item:hover {
 }
 
 /*
- * The active entry, in the treatment docs/DESIGN_TOKENS.md reserves for live things:
- * accent ink on the accent tint, an inset accent bar down its leading edge, and the
- * glow. The measured pair (--accent on --accent-tint over --surface) clears WCAG AA in
- * both palettes.
+ * The active entry (FM.4, #2036): flat, because it is where the reader is and not a thing that
+ * is running. A raised fill, the label in `--ink`, the icon in the accent, and an accent bar
+ * down the leading edge. The bar is what carries the state at 3:1 against the idle rows — the
+ * raised fill alone is too close to `--surface` to — and it is a shape the idle rows lack, so
+ * the state does not rest on colour. `aria-current` says the same to assistive technology.
  */
 .shell-nav__item--active,
 a.shell-nav__item--active:hover {
+  color: var(--ink);
+  background: var(--raised);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.shell-nav__item--active .shell-nav__icon {
   color: var(--accent);
-  background: var(--accent-tint);
-  box-shadow:
-    inset 2px 0 0 var(--accent),
-    0 0 0.75rem 0 var(--accent-glow);
 }
 
 /*
