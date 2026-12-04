@@ -74,10 +74,13 @@ one lands this leg says so.
 
 Leg 6 is [#88](https://github.com/NobuData/ouroboros/issues/88), the dashboard roadmap's MVP
 gate, and it is the first leg amended in by a mockup roadmap. Its subject is the distance
-between a row and a figure: `27 PRs merged · 7d` is a `count` over `runs`, `9h 40m` is a
-`sum` over `queue_items` that skips the one item nobody has estimated, and `92%` is 46 merged
-of 50 closed over fourteen days. Every card is thoroughly unit-tested in `ouroboros-ui`
-against a payload; nothing but this leg asks whether the payload is the database. It also
+between a row and a figure: `3` loops live is a `count` over `runs`, `9h 40m` is a `sum` over
+`queue_items` that skips the one item nobody has estimated, and `4.2M` is a day of token
+spend. *PRs merged · 7d* and the pulse card are the exception: since #437 they are windowed
+metrics of whole UTC days over a seed timed relative to `now()`, so their figures move with
+the hour the stack came up, and the leg holds them to the payload the page was drawn from
+(#2025). Every card is thoroughly unit-tested in `ouroboros-ui` against a payload; nothing
+but this leg asks whether the payload is the database. It also
 carries the shell assertions that are only true of a laid-out page — four regions of which
 exactly one scrolls, the sidebar entry that knows where the reader is, and the whole page at
 the 125% font scale — and screenshot-diffs both palettes.
