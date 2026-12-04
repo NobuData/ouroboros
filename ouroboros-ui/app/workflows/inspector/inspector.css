@@ -4,7 +4,7 @@
  * The card is the #46 Card and the fields inside it are the #46 primitives; nothing here restyles
  * `.ou-*`. What is here is the panel's placement — sticky beside the canvas, scrolling inside its
  * own wrapper — and the parts the primitives do not have: the type line, the section eyebrows,
- * the mode segment, the routing radio rows, the prompt editor's highlight layer and palette, the
+ * the routing radio rows, the prompt editor's highlight layer and palette, the
  * toggle rows, the P9 note and the footer.
  *
  * Every colour is a token and every length a token or a rem, so the panel follows the palette
@@ -130,49 +130,6 @@
   color: var(--err);
   font-size: var(--t-xs);
   line-height: var(--lh-body);
-}
-
-/* ---------- the mode segment — the mockup's `.seg.sm` ---------- */
-
-.studio-inspector__seg {
-  display: inline-flex;
-  align-self: flex-start;
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-
-.studio-inspector__seg-option {
-  position: relative;
-  padding: var(--sp-3) var(--sp-6);
-  color: var(--ink-mut);
-  font-family: var(--f-ui);
-  font-size: var(--t-xs);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* The chosen segment — the mockup's `.seg .on`: raised, in the accent, with an accent underline. */
-.studio-inspector__seg-option--on {
-  background: var(--accent-wash);
-  color: var(--accent);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-
-/* The radio stays in the tree for the keyboard and the screen reader; the segment is its label. */
-.studio-inspector__seg-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-}
-
-.studio-inspector__seg-option:has(.studio-inspector__seg-input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 /* ---------- the prompt editor ---------- */

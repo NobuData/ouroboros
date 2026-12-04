@@ -161,8 +161,9 @@ describe("the seeded Implement stage — the mockup's panel", () => {
   it("draws the mode segment on Skill, and the skill with its hint", () => {
     open("implement");
 
-    expect(screen.getByRole("radio", { name: "Skill" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Direct prompt" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Skill" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Direct prompt" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("group", { name: "Mode" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Skill" })).toHaveValue("zephyr-conventions");
     expect(screen.getByText("Loaded into context before the stage prompt.")).toBeInTheDocument();
   });
@@ -284,7 +285,7 @@ describe("editing and applying", () => {
   it("drops the skill on switching to Direct prompt", () => {
     const { onApply } = open("implement");
 
-    fireEvent.click(screen.getByRole("radio", { name: "Direct prompt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Direct prompt" }));
     expect(screen.queryByRole("combobox", { name: "Skill" })).not.toBeInTheDocument();
 
     fireEvent.click(applyButton());

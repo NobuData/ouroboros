@@ -212,6 +212,70 @@ describe("the inert control", () => {
   });
 });
 
+describe("flat controls (FM.3, #2035)", () => {
+  /**
+   * The declarations of every rule whose selector list contains `selector`.
+   *
+   * @param selector A regex source matching the selector.
+   * @returns The joined bodies, `""` when nothing matches.
+   */
+  const bodies = (selector: string) =>
+    [...CODE.matchAll(new RegExp(`(?:^|\\})([^{}]*${selector}[^{}]*)\\{([^}]*)\\}`, "g"))]
+      .map((match) => match[2])
+      .join("\n");
+
+  it("puts no gradient and no glow on any button, in any state", () => {
+    const buttons = bodies("\\.ou-btn");
+
+    expect(buttons).not.toBe("");
+    expect(buttons).not.toMatch(/gradient/);
+    expect(buttons).not.toMatch(/--accent-glow/);
+  });
+
+  it("fills the primary with the flat accent, its ink and the resting shadow", () => {
+    const primary = /\.ou-btn--primary\s*\{([^}]*)\}/.exec(CODE)?.[1];
+
+    expect(primary).toMatch(/background:\s*var\(--accent\);/);
+    expect(primary).toMatch(/color:\s*var\(--accent-ink\)/);
+    expect(primary).toMatch(/box-shadow:\s*var\(--shadow-1\)/);
+  });
+
+  it("lifts the primary on hover to the lighter accent step", () => {
+    expect(bodies('\\.ou-btn--primary:hover:not\\(\\[aria-disabled="true"\\]\\)')).toMatch(
+      /background:\s*var\(--accent-lift\)/,
+    );
+  });
+
+  it("moves every button, chip and segment state change on the fast duration", () => {
+    for (const selector of ["\\.ou-btn", "\\.ou-chip", "\\.ou-seg__option"]) {
+      const rule = new RegExp(`${selector}\\s*\\{([^}]*)\\}`).exec(CODE)?.[1];
+
+      expect(rule, selector).toMatch(/transition:[^;]*var\(--dur-fast\)/);
+    }
+  });
+
+  it("draws a Soon button dashed, without a fill", () => {
+    const soon = bodies('\\.ou-btn--soon\\[aria-disabled="true"\\]');
+
+    expect(soon).toMatch(/border-style:\s*dashed/);
+    expect(soon).toMatch(/background:\s*transparent/);
+  });
+
+  it("draws the chosen segment in the flat accent and an unbuilt one in the faint ink", () => {
+    expect(bodies('\\.ou-seg__option\\[aria-pressed="true"\\]')).toMatch(/background:\s*var\(--accent\)/);
+    expect(bodies('\\.ou-seg__option\\[aria-pressed="true"\\]')).toMatch(/color:\s*var\(--accent-ink\)/);
+    expect(bodies('\\.ou-seg__option\\[aria-disabled="true"\\]')).toMatch(/color:\s*var\(--ink-faint\)/);
+  });
+
+  it("drops the plain chip's pill but keeps the dot's hue", () => {
+    const plain = /\.ou-chip--plain\s*\{([^}]*)\}/.exec(CODE)?.[1];
+
+    expect(plain).toMatch(/background:\s*transparent/);
+    expect(plain).toMatch(/border-color:\s*transparent/);
+    expect(bodies("\\.ou-chip--plain \\.ou-chip__label")).toMatch(/color:\s*var\(--ink\)/);
+  });
+});
+
 describe("the empty state", () => {
   it("recedes by surface rather than by opacity, so its prose still clears AA", () => {
     // Every contrast pair the token sheet publishes is measured against a surface, and a
@@ -479,11 +543,12 @@ describe("the live chip's halo", () => {
 
 describe("the switch", () => {
   it("moves only for a reader who has not asked for less motion", () => {
-    const guard = CODE.indexOf("@media (prefers-reduced-motion: no-preference)");
-    const moved = CODE.indexOf("transition:");
-
-    expect(guard).toBeGreaterThanOrEqual(0);
-    expect(moved).toBeGreaterThan(guard);
+    // The knob's slide is the switch's one movement, and it sits inside the guard. Hover and
+    // focus fades elsewhere in the sheet ride `--dur-fast`, which the application zeroes
+    // for that reader (`app/globals.css`), so they need no guard of their own.
+    expect(CODE).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.ou-switch::after\s*\{\s*transition:/,
+    );
   });
 
   it("reports its state off `aria-checked`, which is what a screen reader hears", () => {

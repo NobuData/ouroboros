@@ -42,9 +42,17 @@
  */
 
 export { Badge, Tag, type BadgeTone } from "./badge";
-export { Button, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonTone } from "./button";
+export { Button, SOON_LABEL, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonTone } from "./button";
 export { Card, CardHead, type CardProps, type CardSize, type CardTone } from "./card";
-export { Chip, EffortChip, type ChipDot, type ChipProps, type ChipTone, type Effort } from "./chip";
+export {
+  Chip,
+  EffortChip,
+  type ChipDot,
+  type ChipProps,
+  type ChipTone,
+  type ChipVariant,
+  type Effort,
+} from "./chip";
 export {
   CHROME_BAR_PROPERTY,
   CHROME_SUBNAV_PROPERTY,
@@ -89,6 +97,11 @@ export {
   type SchemaFieldsProps,
   type SchemaWidget,
 } from "./schema-form";
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from "./segmented-control";
 export { StatCard, type StatCardProps, type StatTone, type StatValueTone } from "./stat-card";
 export { StickyBar, type StickyBarProps, type StickyBarTone } from "./sticky-bar";
 export {

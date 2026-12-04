@@ -29,13 +29,23 @@ import "./ui.css";
  * the `href` and it still navigates, drop it and the element leaves the tab order, taking
  * the explanation with it exactly as `disabled` would. A navigation that is not yet
  * possible is a button with a reason, or it is not on the screen.
+ *
+ * ### An action that is not shipped yet says so without a hover
+ *
+ * `soon` (FM.3, [#2035](https://github.com/NobuData/ouroboros/issues/2035); design rule P6)
+ * is the presentation for a `reason` that means *not built yet* rather than *not possible
+ * right now*: a dashed border and a visible "Soon" tag inside the button, so the reader sees
+ * the state without pointing at it. The why-line is still the tooltip, and it is part of the
+ * accessible name, so a screen reader announces it with the label. It needs a `reason` — a
+ * Soon button that cannot explain itself is not allowed — and it is never the page's
+ * primary, whatever `tone` was passed: the primary is always an action that works today.
  */
 
 /** Which treatment a button takes. */
 export type ButtonTone =
   /** The default: a raised control on a hairline. */
   | "default"
-  /** The accent fill and its glow. One per view — the thing to do next. */
+  /** The flat accent fill. One per view — the thing to do next, and one that works today. */
   | "primary"
   /** Transparent, for the action beside the primary one. */
   | "ghost"
@@ -74,6 +84,11 @@ export type ButtonProps = ButtonCommon &
      * becomes the tooltip, sets `aria-disabled`, and suppresses `onClick`.
      */
     readonly reason?: string;
+    /**
+     * Whether the `reason` means *not built yet*: draws the dashed Soon presentation with its
+     * visible tag. Ignored without a `reason`, and overrides `tone`.
+     */
+    readonly soon?: boolean;
   };
 
 /** The navigating form. */
@@ -83,7 +98,12 @@ export type ButtonLinkProps = ButtonCommon &
     readonly href: string;
     /** Not available on a link — see the note above. */
     readonly reason?: never;
+    /** Not available on a link: a Soon action has nowhere to go yet. */
+    readonly soon?: never;
   };
+
+/** The visible tag a Soon button carries. */
+export const SOON_LABEL = "Soon";
 
 /** The modifier each tone adds, or nothing for the default treatment. */
 const TONE_CLASS: Record<ButtonTone, string> = {
@@ -111,11 +131,13 @@ export function Button(props: ButtonProps | ButtonLinkProps) {
   // Both branches drop this primitive's own props before spreading the rest onto the
   // element, so nothing here reaches the DOM as an unknown attribute.
   if (props.href !== undefined) {
-    const { tone, size, block, className, children, reason, ...rest } = props;
+    const { tone, size, block, className, children, reason, soon, ...rest } = props;
 
-    // `reason` is typed `never` here and is pulled out rather than spread: an unknown
-    // attribute on an `<a>` is a React warning, and an inert link has no honest rendering.
+    // `reason` and `soon` are typed `never` here and are pulled out rather than spread: an
+    // unknown attribute on an `<a>` is a React warning, and an inert link has no honest
+    // rendering.
     void reason;
+    void soon;
 
     return (
       <a {...rest} className={buttonClass(tone, size, block, className)}>
@@ -132,6 +154,7 @@ export function Button(props: ButtonProps | ButtonLinkProps) {
     children,
     href,
     reason,
+    soon,
     onClick,
     type = "button",
     title,
@@ -143,6 +166,8 @@ export function Button(props: ButtonProps | ButtonLinkProps) {
   void href;
 
   const inert = reason !== undefined;
+  // Soon is a presentation of a reason, so it needs one; and it is never the primary.
+  const isSoon = inert && soon === true;
 
   return (
     <button
@@ -151,7 +176,12 @@ export function Button(props: ButtonProps | ButtonLinkProps) {
       // around it would still accept the press, and `aria-disabled` does not stop a
       // browser submitting.
       type={inert ? "button" : type}
-      className={buttonClass(tone, size, block, className)}
+      className={buttonClass(
+        isSoon ? "default" : tone,
+        size,
+        block,
+        cx(isSoon && "ou-btn--soon", className),
+      )}
       // The reason is the tooltip unless the caller wrote a more specific one.
       title={title ?? reason}
       aria-disabled={inert || undefined}
@@ -159,6 +189,15 @@ export function Button(props: ButtonProps | ButtonLinkProps) {
       onClick={inert ? undefined : onClick}
     >
       {children}
+      {isSoon && (
+        <>
+          {/* The space keeps the tag a separate word in the accessible name. */}{" "}
+          <span className="ou-btn__soon">{SOON_LABEL}</span>
+          {/* The why-line, read with the name rather than left to a tooltip a screen reader
+              may never announce. The space keeps it a separate phrase. */}{" "}
+          <span className="sr-only">{`— ${reason}`}</span>
+        </>
+      )}
     </button>
   );
 }

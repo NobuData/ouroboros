@@ -86,6 +86,11 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 
 /*
@@ -100,20 +105,22 @@
 }
 
 /*
- * The primary fill, exactly as `docs/DESIGN_TOKENS.md` specifies it: the accent gradient
- * from its light stop to its deep one, its own ink, and the glow the sheet reserves for
- * live things. Both label pairs are measured against WCAG AA in that document's contrast
- * table.
+ * The primary fill (FM.3, #2035): one flat accent, its own ink, and the resting shadow every
+ * raised control wears. No gradient and no glow, in any state — `docs/DESIGN_TOKENS.md`
+ * reserves the glow for live things, and a button is not one (P3). Hover lifts the fill to
+ * its lighter step. Both label pairs are measured against WCAG AA in that document's
+ * contrast table.
  */
 .ou-btn--primary {
   border-color: transparent;
-  background: linear-gradient(180deg, var(--accent-lift), var(--accent-deep));
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 0 1.125rem -0.125rem var(--accent-glow);
+  box-shadow: var(--shadow-1);
 }
 
 .ou-btn--primary:hover:not([aria-disabled="true"]) {
-  box-shadow: 0 0 1.625rem 0 var(--accent-glow);
+  border-color: transparent;
+  background: var(--accent-lift);
 }
 
 .ou-btn--ghost {
@@ -145,9 +152,7 @@
 
 /*
  * What an inert control looks like. It keeps its shape — this is what the action *will* be
- * — and loses the contrast that invites a press. The glow goes with it: that treatment is
- * reserved for live things, and a button that cannot be pressed wearing it is the screen
- * contradicting itself.
+ * — and loses the contrast and the shadow that invite a press.
  */
 .ou-btn[aria-disabled="true"] {
   box-shadow: none;
@@ -155,11 +160,39 @@
   cursor: not-allowed;
 }
 
-/* A filled treatment has to give up its fill as well as its glow, or it still reads live. */
+/* A filled treatment has to give up its fill as well, or it still reads as pressable. */
 .ou-btn--primary[aria-disabled="true"],
 .ou-btn--danger[aria-disabled="true"] {
   border-color: var(--line-strong);
   background: var(--raised);
+}
+
+/*
+ * The Soon presentation (P6): an action that is not shipped yet. The dashed border and the
+ * tag say so without a hover; the why-line is the tooltip and is read with the name. The
+ * label keeps the dim ink rather than the faint one, because the tag — not a washed-out
+ * label — is what tells the reader it cannot act yet.
+ */
+.ou-btn--soon[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: var(--line-control);
+  background: transparent;
+  color: var(--ink-dim);
+}
+
+/*
+ * The tag inside a Soon button. Deliberately the sidebar's and the subnav's own Soon mark
+ * (`.shell-nav__soon`, `.ou-subnav__mark`): the three say the same thing, and a reader who has
+ * learnt one has learnt the others.
+ */
+.ou-btn__soon {
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink-mut);
+  font-family: var(--f-ui);
+  font-size: var(--t-2xs);
+  font-weight: 500;
 }
 
 /*
@@ -264,6 +297,10 @@
   font-size: var(--t-xs);
   font-weight: 500;
   white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
 
 .ou-chip--accent {
@@ -359,6 +396,22 @@
   50% {
     box-shadow: 0 0 0 0.3125rem transparent;
   }
+}
+
+/*
+ * The dot-plus-label chip (FM.3, #2035), for a status in a table cell: no pill, no fill —
+ * the dot carries the hue and the label reads in plain ink, so a column of statuses stays
+ * quiet and dense. The dot inherits the tone's hue through `currentColor`; only the label is
+ * set back to ink.
+ */
+.ou-chip--plain {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.ou-chip--plain .ou-chip__label {
+  color: var(--ink);
 }
 
 /* ============================================================ tag & badge */
@@ -1186,4 +1239,62 @@
 /* The service's own sentence, quieter than the headline it follows. */
 .ou-retry__reason {
   color: var(--ink-mut);
+}
+
+/* ============================================================ segmented control */
+
+/*
+ * The segmented control (FM.3, #2035): one hairline well holding pressed-state options, the
+ * single treatment for the origin filter, the Insights range and the inspector's mode. The
+ * chosen option is the flat accent fill and its ink — the pair `docs/DESIGN_TOKENS.md`
+ * measures for the primary button — and every state change moves on `--dur-fast`.
+ */
+.ou-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.ou-seg__option {
+  padding: var(--sp-2) var(--sp-6);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-mut);
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.ou-seg__option:hover:not([aria-disabled="true"]) {
+  color: var(--ink);
+}
+
+.ou-seg__option[aria-pressed="true"],
+.ou-seg__option[aria-pressed="true"]:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* An option that is not built yet: present, reachable, explained, and never looking pressed. */
+.ou-seg__option[aria-disabled="true"] {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+/* Values rather than words — the Insights range's `7d` / `30d` / `90d`. */
+.ou-seg--mono .ou-seg__option {
+  font-family: var(--f-mono);
 }

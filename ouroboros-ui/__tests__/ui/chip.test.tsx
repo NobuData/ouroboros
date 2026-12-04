@@ -156,3 +156,44 @@ describe("both palettes", () => {
     expect(light).toBe(dark);
   });
 });
+
+describe("the plain variant (FM.3, #2035)", () => {
+  it("draws a dot and the label, for a table cell, with no pill", () => {
+    const { container } = render(
+      <Chip tone="ok" variant="plain">
+        Merged
+      </Chip>,
+    );
+
+    const chip = container.querySelector(".ou-chip");
+
+    expect(chip).toHaveClass("ou-chip--plain", "ou-chip--ok");
+    expect(chip?.querySelector(".ou-chip__dot")).toHaveAttribute("aria-hidden", "true");
+    expect(chip?.querySelector(".ou-chip__label")).toHaveTextContent("Merged");
+    expect(screen.getByText("Merged")).toBeInTheDocument();
+  });
+
+  it("always has a dot, because the hue now lives only there", () => {
+    const { container } = render(<Chip variant="plain">Queued</Chip>);
+
+    expect(container.querySelector(".ou-chip__dot")).not.toBeNull();
+  });
+
+  it("keeps the ring for an unknown state", () => {
+    const { container } = render(
+      <Chip tone="warn" variant="plain" dot="ring">
+        Unknown
+      </Chip>,
+    );
+
+    expect(container.querySelector(".ou-chip__dot")).toHaveClass("ou-chip__dot--ring");
+  });
+
+  it("leaves the default pill unchanged: no label wrapper, no dot unless asked", () => {
+    const { container } = render(<Chip tone="ok">Merged</Chip>);
+
+    expect(container.querySelector(".ou-chip")).not.toHaveClass("ou-chip--plain");
+    expect(container.querySelector(".ou-chip__label")).toBeNull();
+    expect(container.querySelector(".ou-chip__dot")).toBeNull();
+  });
+});

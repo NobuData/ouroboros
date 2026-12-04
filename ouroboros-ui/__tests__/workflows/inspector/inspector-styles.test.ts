@@ -83,8 +83,7 @@ describe("the mockup's treatments, from tokens", () => {
     expect(rule("\\.studio-inspector__token")).toContain("var(--model)");
   });
 
-  it("draws the chosen mode segment and the checked routing row in the accent", () => {
-    expect(rule("\\.studio-inspector__seg-option--on")).toContain("var(--accent)");
+  it("draws the checked routing row in the accent", () => {
     expect(rule("\\.studio-inspector__radio-row--checked")).toContain("var(--accent-line)");
   });
 
@@ -104,12 +103,6 @@ describe("the mockup's treatments, from tokens", () => {
     const template = rule("\\}\\s*\\.studio-inspector__template");
     expect(template).toMatch(/(?:^|\s)color:\s*transparent/);
     expect(template).toContain("caret-color: var(--ink)");
-  });
-
-  it("keeps the radio a focusable control while the segment is its label", () => {
-    expect(rule("\\.studio-inspector__seg-input")).toMatch(/opacity:\s*0/);
-    expect(rule("\\.studio-inspector__seg-input")).not.toMatch(/display:\s*none/);
-    expect(CODE).toMatch(/\.studio-inspector__seg-option:has\(\.studio-inspector__seg-input:focus-visible\)/);
   });
 
   it("takes every colour from a token", () => {

@@ -1,15 +1,14 @@
 "use client";
 
-import { Toggle, cx } from "@/app/ui";
+import { SegmentedControl, Toggle } from "@/app/ui";
 
 /**
- * The inspector's small controls that the #46 primitives do not provide (S.4,
- * [#150](https://github.com/NobuData/ouroboros/issues/150)): the mockup's segmented control, a
- * labelled switch row, and the inline warning line.
+ * The inspector's small controls (S.4, [#150](https://github.com/NobuData/ouroboros/issues/150)):
+ * the mode switch, a labelled switch row, and the inline warning line.
  *
- * The segmented control is a **radio group** rather than a row of buttons, because choosing a
- * mode is choosing one of two values: native radios give it the arrow keys, the group name and
- * the checked state for free, and the visible segments are their labels.
+ * The mode switch is the shared `SegmentedControl` (FM.3,
+ * [#2035](https://github.com/NobuData/ouroboros/issues/2035)) under a visible heading that names
+ * it, so it looks and answers the keyboard exactly as the origin and range switches do.
  */
 
 /** One option of a segmented control. */
@@ -19,10 +18,10 @@ export interface SegmentOption {
 }
 
 /**
- * The mockup's `.seg.sm` — *Direct prompt │ Skill*.
+ * The mockup's `.seg.sm` — *Direct prompt │ Skill* — under its section heading.
  *
- * @param props.name The radio group's name — unique on the page.
- * @param props.legend What the group is called.
+ * @param props.name A prefix unique on the page, for the heading's id.
+ * @param props.legend What the group is called — the visible heading, and the group's name.
  * @param props.value The chosen value.
  * @param props.options The choices, in order.
  * @param props.onChange Told the value chosen.
@@ -41,31 +40,15 @@ export function Segmented({
   options: readonly SegmentOption[];
   onChange: (value: string) => void;
 }>) {
+  const headingId = `${name}-legend`;
+
   return (
-    <fieldset className="studio-inspector__group">
-      <legend className="studio-inspector__section">{legend}</legend>
-      <span className="studio-inspector__seg">
-        {options.map((option) => (
-          <label
-            className={cx(
-              "studio-inspector__seg-option",
-              option.value === value && "studio-inspector__seg-option--on",
-            )}
-            key={option.value}
-          >
-            <input
-              checked={option.value === value}
-              className="studio-inspector__seg-input"
-              name={name}
-              onChange={() => onChange(option.value)}
-              type="radio"
-              value={option.value}
-            />
-            {option.label}
-          </label>
-        ))}
+    <div className="studio-inspector__group">
+      <span className="studio-inspector__section" id={headingId}>
+        {legend}
       </span>
-    </fieldset>
+      <SegmentedControl labelledBy={headingId} onSelect={onChange} options={options} value={value} />
+    </div>
   );
 }
 

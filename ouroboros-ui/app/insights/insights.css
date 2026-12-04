@@ -71,52 +71,6 @@
   font-size: var(--t-2xs);
 }
 
-/* ---------- the range segment ---------- */
-
-/* Mockup 15's `.seg`: a hairline well holding four mono options. */
-.insights-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-1);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-
-.insights-seg__option {
-  padding: var(--sp-2) var(--sp-6);
-  border: none;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink-mut);
-  font-family: var(--f-mono);
-  font-size: var(--t-xs);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.insights-seg__option:hover {
-  color: var(--ink);
-}
-
-/* The mockup's active treatment: the accent fill, its ink on top. */
-.insights-seg__option--selected {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 500;
-}
-
-.insights-seg__option--selected:hover {
-  color: var(--accent-ink);
-}
-
-/* `custom` reads as unavailable, keeps its tooltip, and never looks pressed. */
-.insights-seg__option[aria-disabled="true"] {
-  color: var(--ink-faint);
-  cursor: not-allowed;
-}
-
 /* ---------- the stale-data banner ---------- */
 
 .insights-stale {

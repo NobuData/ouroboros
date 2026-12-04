@@ -155,8 +155,8 @@ fifth, fainter step: the mockups' `--faint` was one, and it does not pass — se
 | Token | Light | Dark | What it is |
 |---|---|---|---|
 | `--accent` | `#07708e` | `#3dd6f5` | Links, the active state, the primary fill, the focus ring |
-| `--accent-lift` | `#097693` | `#46dcf8` | The primary fill's light stop, and hover |
-| `--accent-deep` | `#055872` | `#1793c4` | The fill's deep stop, meter fills, the switch's on-track |
+| `--accent-lift` | `#097693` | `#46dcf8` | The primary fill on hover |
+| `--accent-deep` | `#055872` | `#1793c4` | The meter fill's deep stop, the switch's on-track |
 | `--accent-ink` | `#f4fbfd` | `#06222c` | Text and icons on an accent fill |
 | `--accent-panel` | `#06506a` | `#0f4a63` | A deep accent panel that stays deep in both themes: the avatar, a banner |
 | `--accent-panel-ink` | `#eaf7fd` | `#dff7fe` | Text on that panel, and the switch's knob |
@@ -164,14 +164,16 @@ fifth, fainter step: the mockups' `--faint` was one, and it does not pass — se
 | `--accent-tint` | `rgba(7, 112, 142, 0.10)` | `rgba(61, 214, 245, 0.12)` | The fill of an accent chip, and the focus halo |
 | `--accent-wash` | `rgba(7, 112, 142, 0.05)` | `rgba(61, 214, 245, 0.04)` | Row hover |
 | `--accent-select` | `rgba(7, 112, 142, 0.18)` | `rgba(61, 214, 245, 0.25)` | `::selection` |
-| `--accent-glow` | `rgba(7, 112, 142, 0.28)` | `rgba(61, 214, 245, 0.45)` | The glow, reserved for live things: running loops, the primary action, the active nav item |
+| `--accent-glow` | `rgba(7, 112, 142, 0.28)` | `rgba(61, 214, 245, 0.45)` | The glow, reserved for live things: running loops, the active nav item. Never a button (P3, #2035) |
 
 `--accent-ink` inverts between the palettes because the fill does: a bright cyan button
 takes near-black text, a deep cyan button takes near-white. `--accent-panel` exists for the
 one case that does *not* invert — a panel that is deep cyan in both themes, whose ink is
-therefore always the near-white `--accent-panel-ink`. In light the two gradient stops sit
-close together on purpose: a cyan light enough to look electric cannot carry legible text,
-so the light fill trades the ramp for legibility.
+therefore always the near-white `--accent-panel-ink`. The primary button is a flat
+`--accent` fill with `--shadow-1`, lifting to `--accent-lift` on hover — no gradient and no
+glow in any state (#2035). In light the two steps sit close together on purpose: a cyan light
+enough to look electric cannot carry legible text, so the light fill trades contrast between
+steps for legibility.
 
 The translucent tokens are alpha over *whatever is beneath them*, which is why the tables
 below name a surface for each one.
@@ -376,9 +378,9 @@ definition (18.66px bold / 24px regular), so the 3:1 large-text allowance is nev
 | `--accent` | `--ground` | links and eyebrows on the page | 4.5:1 | 5.30 | 10.34 |
 | `--accent` | `--surface` | card links | 4.5:1 | 5.65 | 9.63 |
 | `--accent` | `--accent-tint` over `--surface` | live pill, active nav item | 4.5:1 | 4.90 | 7.45 |
-| `--accent-ink` | `--accent` | label on the primary fill | 4.5:1 | 5.40 | 9.53 |
-| `--accent-ink` | `--accent-lift` | label on the fill's light stop | 4.5:1 | 4.99 | 10.10 |
-| `--accent-ink` | `--accent-deep` | label on the fill's deep stop | 4.5:1 | 7.58 | 4.72 |
+| `--accent-ink` | `--accent` | label on the flat primary fill, chosen segment | 4.5:1 | 5.40 | 9.53 |
+| `--accent-ink` | `--accent-lift` | label on the primary fill on hover | 4.5:1 | 4.99 | 10.10 |
+| `--accent-ink` | `--accent-deep` | label on a deep accent fill | 4.5:1 | 7.58 | 4.72 |
 | `--accent-panel-ink` | `--accent-panel` | initials on the avatar panel | 4.5:1 | 8.13 | 8.66 |
 | `--ok` | `--surface` | positive delta, ok pill | 4.5:1 | 6.13 | 9.43 |
 | `--ok` | `--ok-tint` over `--surface` | ok pill on a card | 4.5:1 | 5.30 | 7.34 |

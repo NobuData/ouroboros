@@ -41,6 +41,9 @@
     "/workshop/chrome": {
       "undocumented": "a developer workshop for the app chrome; not a product screen"
     },
+    "/workshop/controls": {
+      "undocumented": "a developer workshop for the flat controls; not a product screen"
+    },
     "/workshop/providers-audit": {
       "undocumented": "a developer workshop for the providers audit; not a product screen"
     },

@@ -50,6 +50,19 @@ export type ChipDot =
    */
   | "pulse";
 
+/** How a chip is drawn. */
+export type ChipVariant =
+  /** The default: a pill with the tone's border and tint. */
+  | "pill"
+  /**
+   * A dot in the tone's hue and the label in plain ink, with no pill (FM.3,
+   * [#2035](https://github.com/NobuData/ouroboros/issues/2035)) — for a status in a table
+   * cell, where a column of pills is louder than the data beside it. Always draws a dot,
+   * filled unless {@link ChipProps.dot} says otherwise, because the dot is now the only place
+   * the hue lives.
+   */
+  | "plain";
+
 /** What a chip takes. */
 export interface ChipProps {
   /** Which hue. Defaults to `neutral`. */
@@ -59,6 +72,8 @@ export interface ChipProps {
    * than colour. Omitted, the chip is its label alone.
    */
   readonly dot?: ChipDot;
+  /** How it is drawn. Defaults to `pill`. */
+  readonly variant?: ChipVariant;
   /** Whether the label is a value rather than a word — a model name, an identifier. */
   readonly mono?: boolean;
   /** The label. A chip is never empty: the hue alone says nothing. */
@@ -93,16 +108,34 @@ const TONE_CLASS: Record<ChipTone, string> = {
  * @returns The chip, with its dot hidden from the accessibility tree — it repeats in shape
  *   what the label already says in words.
  */
-export function Chip({ tone = "neutral", dot, mono, children, className, title }: ChipProps) {
+export function Chip({
+  tone = "neutral",
+  dot,
+  variant = "pill",
+  mono,
+  children,
+  className,
+  title,
+}: ChipProps) {
+  const plain = variant === "plain";
+  // A plain chip's hue lives only in its dot, so it always has one.
+  const shape = dot ?? (plain ? "filled" : undefined);
+
   return (
     <span
-      className={cx("ou-chip", TONE_CLASS[tone], mono && "ou-chip--mono", className)}
+      className={cx(
+        "ou-chip",
+        TONE_CLASS[tone],
+        plain && "ou-chip--plain",
+        mono && "ou-chip--mono",
+        className,
+      )}
       title={title}
     >
-      {dot !== undefined && (
-        <span className={cx("ou-chip__dot", DOT_CLASS[dot])} aria-hidden />
+      {shape !== undefined && (
+        <span className={cx("ou-chip__dot", DOT_CLASS[shape])} aria-hidden />
       )}
-      {children}
+      {plain ? <span className="ou-chip__label">{children}</span> : children}
     </span>
   );
 }
