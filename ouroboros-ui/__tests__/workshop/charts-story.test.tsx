@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -82,5 +85,18 @@ describe("the story", () => {
     const [light, dark] = renderInBothPalettes(<ChartsStory />);
 
     expect(light).toBe(dark);
+  });
+});
+
+describe("the module", () => {
+  it("is a client component, so the formatters it hands TimeSeries never cross from the server (#2024)", () => {
+    // jsdom has no server → client boundary, so the render tests above cannot see this: only
+    // the production build refuses a function prop, and it draws an error page in its place.
+    const source = readFileSync(
+      join(import.meta.dirname, "..", "..", "app", "workshop", "charts-story.tsx"),
+      "utf8",
+    );
+
+    expect(source.trimStart().startsWith('"use client";')).toBe(true);
   });
 });

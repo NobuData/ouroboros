@@ -1,3 +1,5 @@
+"use client";
+
 import { HBars, Sparkline, StackedVBars, TimeSeries } from "@/app/charts";
 import { moneyOfCents, percentOf, spanOfMs, tokenCount } from "@/app/format";
 import { Card, CardHead, Eyebrow, Tag } from "@/app/ui";
@@ -27,6 +29,11 @@ import "./workshop.css";
  * against. Beyond the mockup's two time series it draws the cases the mockup does not —
  * guide only, annotation only, a single point and an empty series — because those are the
  * acceptance list's and nowhere else in the product shows them yet.
+ *
+ * A client component ([#2024](https://github.com/NobuData/ouroboros/issues/2024)): it hands
+ * `TimeSeries` — itself a client component — a `formatValue` function, and a function cannot
+ * cross the server → client boundary. Rendered from the server page, the production build
+ * refused it and the route drew Next's *This page couldn't load* instead of the story.
  *
  * @returns The story.
  */
