@@ -263,7 +263,9 @@ below intact so a face that fails to load falls back to the families named here.
 
 Three faces, three jobs (#2033, FM.1 — decisions P1 and P2 of
 [`ROADMAP_UIUX_APP_SHELL.md`](ROADMAP_UIUX_APP_SHELL.md)). Labels are authored in sentence
-case at their source; no rule uppercases or tracks them. `ouroboros-ui/__tests__/typography-roles.test.ts`
+case at their source; no rule uppercases or tracks them. The standard they carry out is
+[`DESIGN_SYSTEM_APP_SHELL.md` § 3.7](DESIGN_SYSTEM_APP_SHELL.md#3-component--ux-standards-applies-to-every-roadmap-ui-issue).
+`ouroboros-ui/__tests__/typography-roles.test.ts`
 fails on any `--f-disp` or `text-transform: uppercase` outside its named allowlist.
 
 | Role | Face | Weight | Case and tracking | Where |

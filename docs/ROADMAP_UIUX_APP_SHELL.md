@@ -75,7 +75,8 @@ Reviewed from the committed docs screenshots
 primitive sheets — not from a running stack. The approved design is the
 dashboard before/after board
 (<https://claude.ai/artifact/FTRY56cbz5nZierCsaiDP8>, dark theme, private to
-its owner until shared); FM.5 commits a capture of it under `docs/design/`.
+its owner until shared); FM.5 committed a capture of it under
+[`docs/design/polish/`](design/polish/README.md).
 
 **What the review measured:**
 
@@ -951,12 +952,12 @@ moves layout.
 | FM.2 | #2034 | 🟢 Done | ouroboros-ui: [FM.2] Elevation & motion tokens | `--shadow-1/2`, `--dur-*`, `--ease-*` in both sheets and both themes; reduced-motion; verifier and preview updated | mvp, polish, ui, design | Y (with FM.1) | Y | S | ouroboros-ui, docs |
 | FM.3 | #2035 | 🟢 Done | ouroboros-ui: [FM.3] Flat controls — button, chip, segmented control, Soon state | Flat primary; token-driven hover/focus transitions; one SegmentedControl; visible Soon tag on unshipped actions | mvp, polish, ui, design | N (after FM.2) | Y | M | ouroboros-ui, ouroboros-docs |
 | FM.4 | #2036 | 🟢 Done | ouroboros-ui: [FM.4] Glow audit — live indicators only | 43 `--accent-glow` uses reduced to the live set; flat active nav; allowlist guard | mvp, polish, ui, shell | N (after FM.3) | Y | S | ouroboros-ui, ouroboros-docs |
-| FM.5 | #2037 | 🟡 Open | docs: [FM.5] Design-system spec amendments & approved board | Spec § 2/§ 3 and token doc amended for P1–P6; approved board captured into `docs/design/`; mockups README note | mvp, polish, design | N (first) | Y | S | docs |
+| FM.5 | #2037 | 🟢 Done | docs: [FM.5] Design-system spec amendments & approved board | Spec § 2/§ 3 and token doc amended for P1–P6; approved board captured into `docs/design/`; mockups README note | mvp, polish, design | N (first) | Y | S | docs |
 | FM.V | #2056 | 🟡 Open | ouroboros: [FM.V] Validate Epic FM — Visual Foundations | Validation gate: the epic's criteria, suites and docs hold together on one `main` commit | mvp, polish, validation | N (after every work ticket) | Y | S | ouroboros-ui |
 
 ### Issue FM.5 — docs: [FM.5] Design-system spec amendments & approved board
 
-> **GitHub issue:** #2037 · **Status:** 🟡 Open · **Parent epic:** #2029
+> **GitHub issue:** #2037 · **Status:** 🟢 Done · **Parent epic:** #2029
 
 - **Problem Statement:** The spec is the source of truth and it currently
   says the opposite of the approved design in two places: § 2 defines the
@@ -1930,7 +1931,7 @@ flowchart TB
 
 Ordered checklist (⊕ = parallelizable within its phase):
 
-1. **Phase 0:** FM.5 (#2037).
+1. **Phase 0:** FM.5 (#2037) ✅.
 2. **Phase 1:** { FM.1 (#2033) ✅ ⊕ FM.2 (#2034) ✅ } → FM.3 (#2035) ✅ → FM.4 (#2036) ✅.
 3. **Phase 2:** FN.1 (#2038) ⊕ FN.2 (#2039) ⊕ FN.3 (#2040) ⊕ FN.5 (#2042) → FN.4 (#2041).
 4. **Phase 3:** { FO.1 (#2043) ⊕ FO.2 (#2044) ⊕ FO.6 (#2048) } → { FO.3 (#2045) ⊕ FO.4 (#2046) ⊕ FO.5 (#2047) } → **FO.7 (#2049)**
@@ -2003,7 +2004,7 @@ in the same pass. The rest follow as their screens land.
   ([`app/shell/nav-modules.ts`](../ouroboros-ui/app/shell/nav-modules.ts))
 - Polish addendum: the approved dashboard before/after board
   (<https://claude.ai/artifact/FTRY56cbz5nZierCsaiDP8>; committed under
-  `docs/design/polish/` by FM.5); tokens
+  [`docs/design/polish/`](design/polish/README.md) by FM.5); tokens
   [`docs/DESIGN_TOKENS.md`](DESIGN_TOKENS.md); the docs screenshots under
   `ouroboros-docs/static/img/screenshots/` that the review read
 
@@ -2018,8 +2019,9 @@ yet posted**. The addendum's letters moved from the drafted FE–FH to
 **FM–FP** at filing, because FE–FL were already taken by the RC1 and RC2
 roadmaps.
 
-Execution starts with **FM.5 (#2037)** — the spec amendments every other
-issue cites — then { FM.1 (#2033) ⊕ FM.2 (#2034) ✅ }. The critical path to the
+**FM.5 (#2037) ✅** — the spec amendments every other issue cites — and
+{ FM.1 (#2033) ⊕ FM.2 (#2034) } → FM.3 → FM.4 ✅ are done; next is
+FN.1 (#2038). The critical path to the
 MVP gate is #2037 → #2034 → #2035 → #2038 → #2043 → **#2049**. Three
 decisions carry the risk. **P5** changes a shipped honesty rule (DJ.3), so
 #2041's test over the origin × filter matrix is the part not to cut. **P7**
