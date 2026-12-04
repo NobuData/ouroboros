@@ -289,9 +289,10 @@ ouroboros-ui/
 │   │   └── dashboard/route.ts   # GET /api/dashboard — the poll, on this origin
 │   ├── ui/                  # the UI component primitives — the design system
 │   │   ├── ui.css           #   one token-driven sheet, every class prefixed `ou-`
-│   │   ├── button.tsx       #   Button — default · primary · ghost · danger
+│   │   ├── button.tsx       #   Button — default · primary · ghost · danger, and the Soon state
 │   │   ├── card.tsx         #   Card + CardHead
-│   │   ├── chip.tsx         #   Chip (status · model) + EffortChip
+│   │   ├── chip.tsx         #   Chip (status · model · plain dot-and-label) + EffortChip
+│   │   ├── segmented-control.tsx # SegmentedControl — one value from a handful · #2035
 │   │   ├── badge.tsx        #   Tag (metadata) + Badge (a count)
 │   │   ├── table.tsx        #   Table, inside its own scroll container
 │   │   ├── stat-card.tsx    #   StatCard — caption, figure, the line under it · #81, shared since #256
@@ -7126,9 +7127,10 @@ import { Button, Card, CardHead, Chip, EmptyState } from "@/app/ui";
 
 | Primitive | What it is | The mockups' class |
 |---|---|---|
-| `Button` | The one button: `default` · `primary` · `ghost` · `danger`, in three sizes. Renders `<a>` when it navigates | `.btn` |
+| `Button` | The one button: `default` · `primary` (a flat accent fill — no gradient, no glow) · `ghost` · `danger`, in three sizes. Renders `<a>` when it navigates. `soon` with a `reason` draws an unshipped action dashed, with a visible **Soon** tag, its reason read with its name; it is never the primary ([#2035](https://github.com/NobuData/ouroboros/issues/2035)) | `.btn` |
 | `Card` / `CardHead` | The raised plane a panel is drawn on, on three surfaces, and the head that names one | `.card` / `.card-head` |
-| `Chip` / `EffortChip` | A small marker carrying a state in its hue, optionally with a dot; and the square XS–XL estimate | `.pill` / `.effort` |
+| `Chip` / `EffortChip` | A small marker carrying a state in its hue, optionally with a dot — or, as `variant="plain"`, a dot and a plain label for a table cell; and the square XS–XL estimate | `.pill` / `.effort` |
+| `SegmentedControl` | One value from a handful: a named group of `aria-pressed` options, every one a tab stop, the arrow keys and Home/End moving between them. The origin filter, the Insights range and the inspector's mode all render from it ([#2035](https://github.com/NobuData/ouroboros/issues/2035)); the story is at `/workshop/controls` | `.seg` |
 | `Tag` / `Badge` | Metadata with no state; and a count attached to something else | `.tag` / `.nav-badge` |
 | `Table` | Columns and rows, inside their own horizontal scroll container — which is also the containing block for anything positioned inside it, so visually hidden text in a far column cannot widen the page ([#257](https://github.com/NobuData/ouroboros/issues/257)); rows selectable one at a time, or checkable any number at a time | `.tbl` |
 | `Meter` | A proportion drawn as a bar — a stage, a rate, a budget, a live CPU figure. Over live data the fill eases to its new width rather than jumping, inside the reduced-motion guard ([#257](https://github.com/NobuData/ouroboros/issues/257)) | `.meter` |

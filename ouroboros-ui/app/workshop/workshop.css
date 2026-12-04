@@ -165,3 +165,28 @@
 .wk-leave {
   margin-top: var(--sp-9);
 }
+
+/* ---------- the flat controls story (#2035) ---------- */
+
+/* A row of samples that wraps at a narrow pane rather than overflowing it. */
+.wk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-7);
+}
+
+/* The caption under a sample, saying what the control reports. */
+.wk-caption {
+  margin: 0;
+  color: var(--ink-mut);
+  font-size: var(--t-sm);
+}
+
+/* The mode switch's visible heading, which names its group. */
+.wk-label {
+  color: var(--ink-dim);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}

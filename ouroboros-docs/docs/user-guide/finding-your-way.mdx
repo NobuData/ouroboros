@@ -44,6 +44,34 @@ in your browser. On a narrow screen the sidebar starts as the rail; on a phone-s
 it is hidden behind the **Open navigation** button in the header and closes when you pick
 an entry or press <kbd>Esc</kbd>.
 
+## Actions marked Soon
+
+Some buttons stand for an action that is not built yet. They have a dashed border and a
+**Soon** tag inside the button, so you can tell them apart without hovering. Pressing one does
+nothing. Hover or focus it to read why it is not available yet and what will bring it. A screen
+reader reads that reason out with the button's name. A Soon action is never a page's main
+action: the filled button is always one that works today.
+
+A sidebar entry or a page tab marked **Soon** means the same thing: that screen is not built
+yet.
+<Since version="0.177.0" module="ouroboros-ui" />
+
+## Switches
+
+A row of joined options, such as **Data origin** (**Live**, **Demo data**, **Simulated**,
+**All origins**), **Time range** on Insights (**7d**, **30d**, **90d**) and **Mode** in the
+workflow inspector, chooses one value. The chosen option is filled. Click an option, or use the
+keyboard:
+
+- <kbd>←</kbd> <kbd>→</kbd> (or <kbd>↑</kbd> <kbd>↓</kbd>) move between options, wrapping at
+  the ends; <kbd>Home</kbd> and <kbd>End</kbd> jump to the first or last.
+- <kbd>Enter</kbd> or <kbd>Space</kbd> chooses the option you are on. Moving alone changes
+  nothing.
+
+An option that is not available yet, such as **custom** under **Time range** on Insights, is drawn
+faint. Hover or focus it to read why.
+<Since version="0.177.0" module="ouroboros-ui" />
+
 ## The header
 
 From left to right:
@@ -198,6 +226,9 @@ Open the full list from the account menu, **Keyboard shortcuts**.
 | Account menu | <kbd>→</kbd> <kbd>←</kbd> | Enter or leave the workspace submenu |
 | Account menu | <kbd>Enter</kbd> | Activate the item |
 | Account menu | <kbd>Tab</kbd> | Leave the menu |
+| A switch | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Move between options, wrapping at the ends |
+| A switch | <kbd>Home</kbd> <kbd>End</kbd> | Jump to the first or last option |
+| A switch | <kbd>Enter</kbd> <kbd>Space</kbd> | Choose the option |
 
 Keyboard users can also jump past the sidebar and header with **Skip to content**, the
 first thing <kbd>Tab</kbd> reaches on every page.

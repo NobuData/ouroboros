@@ -90,15 +90,6 @@ describe("scaling and theming", () => {
   });
 });
 
-describe("the range segment", () => {
-  it("draws the chosen option in the accent fill and custom in the faint ink", () => {
-    expect(rule("\\.insights-seg__option--selected")).toMatch(/background:\s*var\(--accent\)/);
-    expect(rule("\\.insights-seg__option--selected")).toMatch(/color:\s*var\(--accent-ink\)/);
-    expect(rule('\\.insights-seg__option\\[aria-disabled="true"\\]')).toMatch(/color:\s*var\(--ink-faint\)/);
-    expect(rule('\\.insights-seg__option\\[aria-disabled="true"\\]')).toMatch(/cursor:\s*not-allowed/);
-  });
-});
-
 describe("the grid", () => {
   it("is the mockup's twelve columns, with the KPI row at c-2 c-2 c-2 c-3 c-3", () => {
     expect(rule("\\.insights__grid")).toMatch(/grid-template-columns:\s*repeat\(12,\s*1fr\)/);

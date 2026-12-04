@@ -12,9 +12,9 @@
       ],
       "caption": "Mission Control — live loops, the queue, the build farm and what needs you, at a glance.",
       "alt": "The Ouroboros Mission Control dashboard for the Acme Robotics workspace showing its demo data: the Data origin control on Demo data, a note that the page is showing demo data, and the figures, active loops and loop pulse, each labelled Demo data.",
-      "capturedAt": "2026-10-23T06:08:03.504Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.concepts.loop-in-app",
@@ -28,9 +28,9 @@
       ],
       "caption": "One loop in the run console: its stage timeline, the agent's transcript and the changes so far.",
       "alt": "The run console for a loop fixing a flaky CAN-bus telemetry test, labelled Demo data: the stage timeline with three stages done and Implementing on attempt 2 of 3, the agent transcript, and three changed files.",
-      "capturedAt": "2026-10-23T06:05:41.647Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.concepts.loop-unavailable",
@@ -45,9 +45,9 @@
       ],
       "caption": "A run on a deployment with live execution off: the notice names the reason and links how to enable it.",
       "alt": "The run console for a building loop, labelled Demo data,, with a notice above the head reading Live execution is off for this deployment — ask an administrator, followed by a How to enable link.",
-      "capturedAt": "2026-10-23T06:05:44.282Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.concepts.origin-badges",
@@ -57,12 +57,12 @@
       "clip": ".dash-col--8:has(.dash-runs)",
       "caption": "Demo data is labelled in words — never by colour alone — wherever it is shown or counted.",
       "alt": "The Active loops card showing all origins: three loops, #482 Fix flaky CAN-bus telemetry test, #479 Add OTA rollback on failed checksum and #476 Bump MQTT client, migrate deprecated API, each with a dashed Demo data label under its title. The elapsed column is masked.",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "masks": [
         ".dash-runs tbody tr td:nth-child(5)"
       ],
-      "capturedAt": "2026-10-23T06:08:16.151Z",
-      "uiVersion": "0.170.0"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0"
     },
     {
       "id": "user-guide.sign-in",
@@ -72,9 +72,9 @@
       "clip": "page",
       "caption": "The sign-in page: continue with GitHub or your company's single sign-on.",
       "alt": "The Ouroboros sign-in page, with the brand panel on the left and, on the right, Step 1 Sign in with Continue with GitHub and an enterprise SSO domain field, and a Step 2 preview of choosing where the loop runs.",
-      "capturedAt": "2026-10-08T21:13:42.748Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "010fb287e1c459cdc1d703473959cc3bb408a31f"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.sign-in.pending",
@@ -85,9 +85,9 @@
       "clip": ".accounts-pending__card",
       "caption": "A new account waiting for an administrator to approve it.",
       "alt": "A card headed ACCOUNT ON HOLD: Your account is waiting for approval. An administrator has been asked to approve it. Once they have, reload this page to continue. Signed in as priya@contractor.dev, with a Sign out button.",
-      "capturedAt": "2026-10-16T04:03:22.657Z",
-      "uiVersion": "0.169.7",
-      "seedRef": "62ed2c4e78c1b031bfe91529323eecc67d7ddfb5"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.wizard.detection",
@@ -121,9 +121,9 @@
       "clip": "section.pick-card",
       "caption": "Your first issue: the safe one Ouroboros picked, with its estimate, and what keeps the first loop safe.",
       "alt": "The Your first issue card showing the picked issue with its effort, workflow and estimated minutes, the buttons to pick another, and the safety list.",
-      "capturedAt": "2026-10-08T21:13:42.748Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "010fb287e1c459cdc1d703473959cc3bb408a31f"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.wizard.defaults",
@@ -136,9 +136,9 @@
       ],
       "caption": "Smart defaults: what is already set up for you, and what you can add later.",
       "alt": "The Smart defaults card, listing models through your own keys, builds on an enrolled runner, the nightly estimator and Slack after your first pull request.",
-      "capturedAt": "2026-10-13T02:09:19.536Z",
-      "uiVersion": "0.157.0",
-      "seedRef": "c6994c0a81655b77a6c4ba67b509d3d367379838"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.wizard.dry-run",
@@ -148,9 +148,9 @@
       "clip": "ul.safety",
       "caption": "What keeps the first loop safe: dry-run opens a draft pull request and never merges.",
       "alt": "The safety list under the first issue: dry-run opens a draft PR and never merges, decisions wait in the Needs-you inbox, and auto-merge can be turned on in Settings, Policies.",
-      "capturedAt": "2026-10-23T22:06:07.864Z",
-      "uiVersion": "0.171.0",
-      "seedRef": "ca14130edf68266a070812b781c7f9ba5d395248"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.wizard.readiness",
@@ -188,9 +188,9 @@
       "clip": "section.readiness-card",
       "caption": "Ready to run? with live execution on: passing checks folded, each failing check open with its fix.",
       "alt": "The Ready to run? card with live execution on for acme-robotics/helios-firmware, issue #488 sized XS: 6 checks passed folded behind show, and seven failed checks open, each with its fix link — Providers, Models, Live execution, Build Farm, Workflow, Sources and Sources — then the dry-run line and the labelled Estimate.",
-      "capturedAt": "2026-11-18T22:44:06.539Z",
-      "uiVersion": "0.174.1",
-      "seedRef": "bb57d8d49e7e5d8c7febbde2b8f4702fb8f62c0c"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.live-execution.readiness-build-command",
@@ -208,9 +208,9 @@
       "clip": ".readiness-card .readiness-row--fail:has-text('sets no command')",
       "caption": "The build_command check failing: the build stage sets no command and has no pool default to fall back on, with its fix link to the stage.",
       "alt": "One failed row of the Ready to run? card: ✗ The build stage build sets no command, and names no pool to default from., with the link Workflow · set the stage's build command →.",
-      "capturedAt": "2026-11-18T22:43:53.789Z",
-      "uiVersion": "0.174.1",
-      "seedRef": "bb57d8d49e7e5d8c7febbde2b8f4702fb8f62c0c"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.first-loop.timeline",
@@ -220,9 +220,9 @@
       "clip": "section.timeline-card",
       "caption": "What happens next during the first loop: each row the run reached shows its real time and loses its projected label.",
       "alt": "The What happens next card during the first loop: 0:00 loop starts on #488, 1:04 draft plan posted to the issue and 3:11 draft PR opens with filled nodes and no label; you review and merge — only when you say so; dry-run never merges still marked projected; the line beneath says filled rows are measured and projected rows have not happened yet.",
-      "capturedAt": "2026-10-23T23:13:30.250Z",
-      "uiVersion": "0.172.0",
-      "seedRef": "085eafb7041b11415e01c3ea1437389ea52e7586"
+      "capturedAt": "2026-12-04T20:44:46.525Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.first-loop.review",
@@ -244,9 +244,9 @@
       "clip": "page",
       "caption": "A new workspace's dashboard offers the Get Started wizard until you run a first loop or dismiss it.",
       "alt": "The Mission Control dashboard of a new workspace, with the Data origin control on Live, a banner reading New workspace — your first loop in about 4 minutes, and Get started and Dismiss buttons; Loops live and Queued issues read 0 and PRs merged and Token spend read — with No live loop has merged yet. and No live usage today.",
-      "capturedAt": "2026-10-23T06:05:20.882Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.shell",
@@ -259,9 +259,9 @@
       ],
       "caption": "The app shell: the sidebar on the left, the header across the top, and the screen you are on in between.",
       "alt": "The Ouroboros app on the Mission Control dashboard: the sidebar listing Dashboard to Insights with Needs You and Settings at its foot, and the header with the workspace chip, Search, the live-loop and Needs you pills, the Help button, the bell and the account avatar; the page shows its demo data, labelled Demo data.",
-      "capturedAt": "2026-10-23T06:08:06.188Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.command-palette",
@@ -276,9 +276,9 @@
       "clip": "[role=\"dialog\"][aria-label=\"Search\"]",
       "caption": "The search palette: type to find a screen or a command, then press Enter.",
       "alt": "The search palette open, with the Search screens and commands field, the Navigation group of Go to commands and the Actions group with Toggle theme and Sign out.",
-      "capturedAt": "2026-10-13T02:59:17.850Z",
-      "uiVersion": "0.158.0",
-      "seedRef": "ded8d3f7946af3746a47b1c15d0f13e22dc60092"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.appearance",
@@ -293,9 +293,9 @@
       "clip": ".shell-menu:not(.shell-menu--start) > .shell-menu__panel",
       "caption": "The account menu: font size, theme, workspace settings, keyboard shortcuts, sign out and the version.",
       "alt": "The account menu open under the avatar, showing your name and email, the Font size stepper, the Theme choices Light, Dark and System, the Workspace settings, Keyboard shortcuts and Sign out items, and the application's version on the last line.",
-      "capturedAt": "2026-10-13T19:10:02.841Z",
-      "uiVersion": "0.163.0",
-      "seedRef": "125fe7c40d4f308df36365718a37d1d0bd8febbf"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.issues",
@@ -305,9 +305,9 @@
       "clip": "page",
       "caption": "Issue intake: every open issue, sized before you ask, with its suggested workflow and model.",
       "alt": "The Issues screen for Acme Robotics headed 9 open issues, 7 already sized, with Re-estimate all and Queue 0 selected buttons, a filter bar of repository, label chips, state, sort and search, and the backlog table showing each issue's effort chip and confidence, suggested workflow and routed model, beside an empty Issue detail panel. Above the table, a warning says live execution is off for this deployment.",
-      "capturedAt": "2026-10-15T21:12:40.014Z",
-      "uiVersion": "0.169.5",
-      "seedRef": "dafe18ef42843e60fa92fd9ca610a83d80607303"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.issues.estimate",
@@ -326,9 +326,9 @@
       ],
       "caption": "An issue's sizing story: the estimate, its confidence and regression risk, and how it was produced.",
       "alt": "The Issue detail panel for #484 Motor PID integral windup on wheel stall, marked sized, with its description, the AI work breakdown listing two files, about 150k tokens, a 10–16 minute cycle time, effort M at 88% confidence, medium regression risk with its reason, the standard-fix workflow and cursor/composer-2 model, the Queue for loop, Re-estimate and Open on GitHub buttons, and the estimation trace.",
-      "capturedAt": "2026-10-08T23:20:56.400Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "a7119ac42d1bf8fafd2a0211bb433d3d6448a6e6"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.issues.queue-dialog",
@@ -352,9 +352,9 @@
       ],
       "caption": "Three issues ticked: the selection bar totals their estimate and queues them under a workflow.",
       "alt": "The backlog with #484, #489 and #487 ticked and, along the bottom, the selection bar reading 3 issues selected, est. 3h 40m combined autonomous work, with an Assign workflow menu button and a Queue → suggested button. Above the table, a warning says live execution is off for this deployment.",
-      "capturedAt": "2026-10-15T21:12:45.549Z",
-      "uiVersion": "0.169.5",
-      "seedRef": "dafe18ef42843e60fa92fd9ca610a83d80607303"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.issues.waiting-reason",
@@ -379,9 +379,9 @@
       ],
       "caption": "Planning: describe the work and draft tickets, with the trackers and the backlog's health beside it.",
       "alt": "The Planning screen headed Describe the work. Ouroboros writes the tickets., with Import from Jira marked soon and New roadmap buttons; the Generate tickets card with its description box, structured outline, tracker choice of GitHub Issues, Jira and Linear, milestone select, the Auto-size with estimator and Queue XS/S tickets immediately switches and the Draft tickets button; and the Tracker sync and Backlog health cards.",
-      "capturedAt": "2026-10-08T23:32:45.667Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "3ec63a74c0d952aaa15b01a3a180d40eb12b9caa"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.planning.tickets",
@@ -391,9 +391,9 @@
       "clip": ".planning-gen__drafts",
       "caption": "A drafted batch under review: six tickets, sized and wired with dependencies. Nothing reaches the tracker until you push.",
       "alt": "The Draft — 6 tickets list marked all sized: six ticked drafts OTA-1 to OTA-6, each with its title, the tickets it blocks, an effort chip, a suggested workflow and an Edit button, above the estimated total, Regenerate and Push 6 tickets to GitHub.",
-      "capturedAt": "2026-10-08T23:33:11.973Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "3ec63a74c0d952aaa15b01a3a180d40eb12b9caa"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.planning.timeline",
@@ -403,9 +403,9 @@
       "clip": "section:has(.planning-gantt)",
       "caption": "The roadmap: one lane per epic across the months, with progress and today's date.",
       "alt": "The Roadmap — Helios 2.1 card, Q3 2026 to Q1 2027, with Share marked soon: a month grid from July 2026 to March 2027 with bars for OTA hardening (12 issues, 8 done), BLE provisioning v2 (9, 2), Motor control refactor (14, 0), Fleet telemetry dashboard (7, 0) and a dashed unscoped Zephyr 4.2 migration marked proposed, a TODAY line, and an Add epic button.",
-      "capturedAt": "2026-10-08T23:32:51.315Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "3ec63a74c0d952aaa15b01a3a180d40eb12b9caa"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.planning.write-back",
@@ -415,9 +415,9 @@
       "clip": ".planning-gen__footer",
       "caption": "The push: one press writes every ticked draft to the tracker, blockers first.",
       "alt": "The foot of a drafted batch: est. total ~3 days of loop time · $14 est. spend, a Regenerate button and the Push 6 tickets to GitHub button.",
-      "capturedAt": "2026-10-08T23:33:14.943Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "3ec63a74c0d952aaa15b01a3a180d40eb12b9caa"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflows.copilot",
@@ -428,9 +428,9 @@
       "masks": [],
       "caption": "The Copilot page of a workflow: the Visual, Code and Copilot views, Discard draft and Promote draft, and the unresolved references flagged under them.",
       "alt": "The Workflow Studio's Copilot page open on security-patch, headed Describe the workflow. Watch it build. Test it before it touches anything. The Visual, Code and Copilot tabs have Copilot selected, and Discard draft and Promote draft → security-patch v1 buttons sit above a note that 2 unresolved references are flagged. Below are the conversation card, the draft's stage list and the dry-run card.",
-      "capturedAt": "2026-10-12T16:06:32.178Z",
-      "uiVersion": "0.155.0",
-      "seedRef": "3965abb305125c196c3d5ad26bbe76b53f3f9688"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflows.copilot.conversation",
@@ -447,9 +447,9 @@
       "masks": [],
       "caption": "The conversation card: the model the replies were routed to, and the first messages with their costs and the Copilot's questions.",
       "alt": "The Conversation card for security-patch, with a claude-fable-5 pill and a draft: security-patch tag. The conversation is at its start: a message from You asking for a workflow for security patches, then a Copilot reply marked $0.12 that ends with a line reading applied 6 operations · 1 corrected and two numbered questions, What triggers it?, with label:security marked as chosen beside CVE pattern in title, and May it read the GitHub Advisory DB?. The message box at the foot reads Refine the workflow — or ask for a dry run…, with a Send button.",
-      "capturedAt": "2026-10-15T04:21:01.735Z",
-      "uiVersion": "0.169.0",
-      "seedRef": "3a8a2cf7159af7061cc845744cea7bc29431a2b3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflows.copilot.stages",
@@ -460,9 +460,9 @@
       "masks": [],
       "caption": "The draft's stage list: nine rows with their config tags, two unresolved references marked as warnings, and the stage the Copilot added.",
       "alt": "The Draft — security-patch · unpublished card, with a draft v0.3 tag and a View as code link. Nine numbered rows, each ending in an edit link: trigger with label:security; analyze with skill:advisory-db marked skill does not exist, and claude-sonnet-5; plan with claude-fable-5; implement with routed by task; build with pool-a; test with pool-a and twister full; exploit-verify with task:exploit-verify marked kind not in catalog, reruns CVE PoC, sandboxed and an added by copilot mark; review ×2 with claude-fable-5 and composer-2; open PR with never auto-merge. The line at the foot reads 9 stages, never auto-merge, spend cap $5.00/run (not enforced on real runs yet), draft not yet runnable on real issues.",
-      "capturedAt": "2026-10-12T03:32:29.278Z",
-      "uiVersion": "0.153.0",
-      "seedRef": "59d2d41ac4a9d365f5ce051942d92814b865a929"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflows.copilot.dry-run",
@@ -475,9 +475,9 @@
       ],
       "caption": "The dry-run card: seven result rows with how each result was produced, the simulated diff, two suggestions, and the controls to run again.",
       "alt": "The Dry run — #489 CAN arbitration-lost storm under full telemetry load card, with a pill reading simulated — no writes · no PRs · no merges and the totals 2m 41s · $0.31. Seven rows: analyze, plan, implement (simulated), build (replayed from history) with an information mark, exploit-verify (skipped) in the warning colour with the note no PoC exists: stage had nothing to do, review ×2, and open PR marked not run with the note would open DRAFT PR · not merged (policy). Below them a diff block headed simulated diff (never written to repo), drivers/can/arbitration.c +41 −9. Then two highlighted suggestions, Make exploit-verify conditional at 93% and Pin the pr-etiquette skill to both reviewers at 81%, each with Apply to draft, Explain and Ignore buttons. At the foot, Re-run dry run and Dry-run another issue buttons and the line history: 1 dry run · draft v0.3 (2 copilot edits).",
-      "capturedAt": "2026-10-12T04:21:50.372Z",
-      "uiVersion": "0.154.0",
-      "seedRef": "b6289b2fe9ded98f4e6a7bc6ee5123b8d2e86bb7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflows.copilot.safety",
@@ -488,9 +488,9 @@
       "masks": [],
       "caption": "Why dry runs are safe: the three claims the installed dry-run harness backs, each with a mark that opens the mechanism behind it.",
       "alt": "The Why dry runs are safe card, tagged harness: dry-run-v1, with three columns, each with an information mark beside its heading: Simulated writes — Diffs are drafted in memory — the repo is untouched. Replayed infra — Build & test are estimated from your history; the farm stays idle. Real models — Prompts & routing are exercised for real — that's what you're testing.",
-      "capturedAt": "2026-10-12T16:06:25.286Z",
-      "uiVersion": "0.155.0",
-      "seedRef": "3965abb305125c196c3d5ad26bbe76b53f3f9688"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflows",
@@ -503,9 +503,9 @@
       ],
       "caption": "The Workflow Studio: every workflow in the rail, the selected one on the canvas, and the inspector beside it.",
       "alt": "The Workflow Studio open on standard-fix, with Browse templates, Dry run and Publish v15 buttons, Visual, Code and Copilot tabs, a rail listing standard-fix, feature-loop, deps-refresh, docs-loop, hotfix-p0 (paused) and security-patch (not published) above + New workflow, the canvas with the first stages, and an empty inspector asking you to select a stage or an edge.",
-      "capturedAt": "2026-10-11T21:38:18.389Z",
-      "uiVersion": "0.152.0",
-      "seedRef": "3b4298bb6536c1b9d3da5e387a6e63903691fa33"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflow.canvas",
@@ -515,9 +515,9 @@
       "clip": "section.studio-canvas",
       "caption": "The standard-fix canvas: stages as cards, edges between them, and labelled branches and loops.",
       "alt": "The whole standard-fix canvas at 50%: the trigger Issue queued, Understand & scope, the Effort re-check decision branching ≤ M to Write attack plan and > M to Split into subtasks and Back to queue, then Code the change, Build farm · pool A, Run test suite, Self-review diff and the Checks green? gate, which passes to Open PR & auto-merge or loops back on fail; the toolbar below holds zoom, Auto-layout, Add stage and Undo/Redo.",
-      "capturedAt": "2026-10-08T23:46:39.475Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "05111ae944803270844598a92960dce6fb331961",
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "actions": [
         {
           "click": "role=button[name='Zoom out']"
@@ -540,9 +540,9 @@
       ],
       "caption": "Select a stage and the inspector beside the canvas configures it — here the model stage Code the change.",
       "alt": "The Workflow Studio with the Code the change stage selected: the inspector on the right shows its kind, Implement, its title and description, Mode set to Skill with zephyr-conventions, the prompt template with its variable palette, and the start of Model routing.",
-      "capturedAt": "2026-10-08T23:46:42.256Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "05111ae944803270844598a92960dce6fb331961",
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "masks": [
         ".studio__sub"
       ]
@@ -560,9 +560,9 @@
       ],
       "caption": "A build or test stage's Runner pool is picked from the workspace's pools, each with its online runner count — or Workspace default.",
       "alt": "The inspector for the Run test suite stage: its kind, Test, its title and description, the Runner pool select set to pool-a · none online, the Command field holding twister -p native_sim, and the Apply footer.",
-      "capturedAt": "2026-11-18T22:18:01.252Z",
-      "uiVersion": "0.173.0",
-      "seedRef": "e4dfbcf31d5e791e037835a90da609f71a957272"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflow.validation-error",
@@ -581,9 +581,9 @@
       ],
       "caption": "A field the inspector refuses: an empty prompt is marked, and the stage cannot be applied until it is fixed.",
       "alt": "The Prompt template field of the Code the change stage, emptied and outlined, with Write the stage prompt. in red below it and the Insert a variable palette.",
-      "capturedAt": "2026-10-08T23:46:44.755Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "05111ae944803270844598a92960dce6fb331961"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflow.publish",
@@ -598,9 +598,9 @@
       ],
       "caption": "Publishing: the draft is checked, then frozen as the next version; runs queued from now on use it.",
       "alt": "The Publish v15 dialog explaining that the draft is checked by both validators and frozen as the next version, that runs queued from now on use it and the draft stays open, with an optional Change note field and Publish v15 and Cancel buttons.",
-      "capturedAt": "2026-10-08T23:46:01.836Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "05111ae944803270844598a92960dce6fb331961"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflow.code",
@@ -610,9 +610,9 @@
       "clip": "page",
       "caption": "The code view: the same workflow as the canvas, as a typed file, with the explorer, the editor and the loop checks.",
       "alt": "The Workflow Studio's Code tab open on standard-fix.loop.ts: the Explorer listing the workspace's workflow files, skills and the read-only ouroboros.config.ts; the editor showing the file's defineLoop call with its trigger and first stages, under the line Printed from the draft · Saves as you type.; and the Loop Checks, Types and Outline panel on the right, above the editor's status bar.",
-      "capturedAt": "2026-10-09T00:00:33.927Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "eb60d576d3ac95aedf50aa934055a9e1ba8724b7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflow.code.completion",
@@ -627,9 +627,9 @@
       ],
       "caption": "The Types card follows your cursor: here it documents route.alias, the call that pins a stage's model.",
       "alt": "The panel beside the code editor: Loop Checks reading Graph acyclic except declared gate loop and 1 reference does not resolve; the Types card for the symbol under the cursor, route.alias(name: AliasName): ModelRoute, explaining that it pins the stage to one model registry alias; and the Outline of the twelve stages, with checks-green marked as the back-edge to 07.",
-      "capturedAt": "2026-10-09T00:00:36.535Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "eb60d576d3ac95aedf50aa934055a9e1ba8724b7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.workflow.code.diagnostic",
@@ -647,13 +647,13 @@
       ],
       "caption": "A line the DSL cannot read: the save is refused, the place is marked, and the draft is left as it was.",
       "alt": "The code workbench after a stage call was mistyped as lxlm: the word is underlined in red with a marker in the gutter, the line above the editor reads Not saved — this file does not parse yet. The draft is unchanged., and the strip below the editor counts 1 error with the message Line 15, column 5: lxlm is not a stage call, and lists the stage calls the DSL knows.",
-      "capturedAt": "2026-10-09T00:03:46.093Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "eb60d576d3ac95aedf50aa934055a9e1ba8724b7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.run.live",
-      "route": "/runs/0b3f99f5-afa6-423c-8552-2e025ae879e6?from=dashboard",
+      "route": "/runs/6cb3472c-c5bb-4982-a4e9-fdba53a0e006?from=dashboard",
       "workspace": "acme-robotics",
       "ready": ".run-entry",
       "clip": "page",
@@ -664,9 +664,9 @@
       ],
       "caption": "A live loop in the run console: the stage timeline, the agent's transcript, and the changes, resources and guardrails beside it.",
       "alt": "The run console for a live loop, Loop #1894, #482 Fix flaky CAN-bus telemetry test, with no Demo data or Simulated label and no capability notice; the header with its coding status, standard-fix v14, claude-fable-5, the elapsed time, the branch loop/482-canbus-flake and the Pause loop, Take over in IDE and Abort run controls; the stage timeline with Issue queued, Understand & scope, Effort re-check and Write attack plan done, Split into subtasks and Back to queue skipped, and Code the change on attempt 2/3; the streaming agent transcript with system, tool, model, plan and gate entries; and the Changes so far, Resources and Guardrails cards.",
-      "capturedAt": "2026-11-29T05:59:27.159Z",
-      "uiVersion": "0.174.3",
-      "seedRef": "d85cfd8ee54759f3457a405e867fc5f313b14406"
+      "capturedAt": "2026-12-04T20:44:36.725Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.run.completed",
@@ -676,9 +676,9 @@
       "clip": "page",
       "caption": "A finished loop: merged, with its pull request linked, and no controls or steering left to offer.",
       "alt": "The run console for Loop #1839, #474 Debounce e-stop interrupt handler: the merged status, a Demo data label, standard-fix, claude-fable-5, a fixed elapsed time of 11m 00s and a PR #512 link; a stage timeline and a transcript with nothing recorded, the steer box closed because the run has ended; and the Changes so far, Resources and Guardrails cards.",
-      "capturedAt": "2026-10-23T06:05:49.469Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.run.guardrail",
@@ -688,9 +688,9 @@
       "clip": "section.run-guardrails",
       "caption": "A blocking guardrail that failed — the diff touches a protected path — beside a warning one that did not stop the run.",
       "alt": "The Guardrails card tagged 1 violation · 1 warning. Diff outside allowed paths is marked ✗ with blocked — the run needs a person, its evidence open: path boot/rollback_flag.c, rule protected-path, glob boot/**, and the detail that the path is protected by the workspace policy and needs a one-time allowance. Below it, Possible secret in the diff is marked ! with warn — did not stop the run, its evidence open: path subsys/ota/checksum_verify.c:9, rule generic-password, detail 1 finding in 1 file. The card ends with Policy: feature-loop · tenant acme-robotics.",
-      "capturedAt": "2026-10-16T01:52:24.148Z",
-      "uiVersion": "0.169.6",
-      "seedRef": "4e5ecf7c4162a6b4bb890582d4a2b71578acbb0d"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.run.controls",
@@ -703,9 +703,9 @@
       ],
       "caption": "The run header: the loop's status, workflow, model and branch, and the controls an owner or admin has over a live run.",
       "alt": "The run header for Loop #1847, #482 Fix flaky CAN-bus telemetry test: the coding status, a Demo data label, standard-fix v14, claude-fable-5, the elapsed time, the branch loop/482-canbus-flake with a copy button, a PR verification link, and the Pause loop, Take over in IDE and Abort run buttons.",
-      "capturedAt": "2026-10-23T06:05:51.714Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.tests",
@@ -719,9 +719,9 @@
       ],
       "caption": "The test results of one build: its attempts, the summary of what passed, failed and was flaky, and the suites it ran.",
       "alt": "The Test results page for Run #1847, Build 3, of #482 Fix flaky CAN-bus telemetry test: standard-fix v14, 61/63 passed and still running, rig helios-rig-02 and PR #514; the Re-run failed (1), Re-run full suite and Send failures back to loop buttons with the note that no farm build produced Build 3; the Build attempts strip from Build 1 (49/63, 14 failed) to Build 4 (63/63, all passed) and the Next card; the partial note; the summary of 63 total tests, 61 passed, 1 failed (overshoot_under_load, HIL), 1 flaky (passed on retry 2/3, quarantine watching) and a wall time of 6m 12s; and the first suites.",
-      "capturedAt": "2026-10-09T00:27:13.040Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "a1632ba7005caabfd7ec5e575cdb557b3c28ad65"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.tests.failure",
@@ -731,9 +731,9 @@
       "clip": ".tests-failure",
       "caption": "A real failure: a hardware-in-the-loop measurement past its limit, with the log the test wrote.",
       "alt": "The Failure detail card for Build 3, showing 1 of 1: the test path tests/hil/test_estop_release.py::overshoot_under_load, its log of three rig trials peaking at 2.1%, 2.4% and 2.3% overshoot and the assertion max overshoot 2.4% > limit 2.0%, and a Triage section saying no heuristic rule fired, above the slot where AI triage will appear once a provider is connected.",
-      "capturedAt": "2026-10-09T00:27:13.040Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "a1632ba7005caabfd7ec5e575cdb557b3c28ad65"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.tests.flaky",
@@ -743,9 +743,9 @@
       "clip": ".tests-route",
       "caption": "A flaky case in Mark & Route: the rule that pre-selected Flake — retry, and what pressing the button will do.",
       "alt": "The Mark & Route card for ring buffer drains under burst: the four classes Product bug, Test needs update, Flake — retry and Infra — rig issue, with Flake — retry pre-selected and marked heuristic · passed on a sanctioned retry; an empty Correction note to the loop marked optional; the Block PR #514 until green and Auto re-run physical suite after fix toggles, both on; and the Mark as flake & re-run the case and Waive & annotate PR buttons.",
-      "capturedAt": "2026-10-09T00:27:13.040Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "a1632ba7005caabfd7ec5e575cdb557b3c28ad65"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.pr",
@@ -755,9 +755,9 @@
       "clip": "page",
       "caption": "PR verification: the revision cycle and the gates the pull request must pass before it merges.",
       "alt": "The PR verification page for PR #514, can: fix flaky telemetry frame order under ISR load: a banner saying PR #514 has never been synced with its host, with Check again; the header with loop #1847, issue #482, a Demo data label, verifying — 5 of 7 gates green, the branch loop/482-canbus-flake into main and +68 −15 across 3 files, and the Request human review, Return to loop and Merge when all gates green buttons; the revision cycle from Revision 1, blocked on Test suite and Physical HIL, through a correction round to Revision 2 re-verifying; and the verification gates, with Build, Test suite, Physical HIL, Diff-vs-plan conformance and Secrets & license scan green, Second-model review unavailable, and Human approval not required by policy and auto-merge eligible.",
-      "capturedAt": "2026-10-23T06:05:54.319Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.pr.loop-draft",
@@ -767,9 +767,9 @@
       "clip": ".prv-head",
       "caption": "A pull request a loop opened: always a draft, linked to the loop that opened it.",
       "alt": "The header of PR #504, telemetry: allocate frame buffers from a fixed pool, at Revision 1: the tag loop #1830 · issue #465, a Draft chip, a Demo data label, verifying — 13 of 14 gates green, the branch loop/465-telemetry-buffer-pool into main and +214 −180 across 6 files, beside the Request human review, Return to loop and Merge when all gates green buttons and the note Loop #1830 has finished, so it cannot take a correction round.",
-      "capturedAt": "2026-10-23T06:05:56.727Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.pr.criteria",
@@ -779,9 +779,9 @@
       "clip": "section.prv-criteria",
       "caption": "The criteria matrix: each claim from the issue, the evidence cited for it, and whether it is verified or waived.",
       "alt": "The criteria matrix headed Does the PR do what the ticket says?, linking Issue #482 and counting 4 verified, 1 waived and 0 unverified: four plan claims, each with its evidence — a test and a hunk, a HIL measurement, and two notes — marked verified with Attach evidence and Waive buttons; the claim Flake must not reappear across temperature range, waived as not annotated with the reason rig runs at 22°C only — thermal chamber not in bench and a Waive again button; and + Add claim.",
-      "capturedAt": "2026-10-09T00:33:59.544Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "d99f80084fc24397f66aea98c83b9915cb4f175d"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.pr.evidence",
@@ -796,9 +796,9 @@
       "clip": ".shell-overlay__panel",
       "caption": "Attaching evidence to a claim: cite a test, a rig measurement or a hunk of the diff.",
       "alt": "The Attach evidence dialog for the claim Telemetry frames must arrive in ISR order under load: What to cite with Test selected and Measurement and Hunk beside it, a Test to cite list from attempt 4, an optional Qualifier, and the Attach evidence and Keep on this page buttons.",
-      "capturedAt": "2026-10-09T00:33:59.544Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "d99f80084fc24397f66aea98c83b9915cb4f175d"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.pr.merge-confirm",
@@ -813,9 +813,9 @@
       "clip": ".shell-overlay__panel",
       "caption": "Arming the merge: the confirmation states which gates it still waits on and that everything is checked again at merge time.",
       "alt": "The confirmation Merge PR #514 when all gates are green: it merges automatically when Second-model review turns green, gates, head commit and mergeability are re-checked at merge time, and a merge cannot be undone from here; Second-model review is unavailable, so the merge waits until it is green, waived or no longer required; against Revision 2 b7e41d0, strategy squash and delete branch, then close issue #482, comment the evidence summary and delete the branch; merges as the workspace's configured token; and the Arm the merge and Keep on this page buttons.",
-      "capturedAt": "2026-10-09T00:33:59.544Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "d99f80084fc24397f66aea98c83b9915cb4f175d"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops",
@@ -825,9 +825,9 @@
       "clip": "page",
       "caption": "Chat Ops: how Slack is connected, and the channels Ouroboros posts to.",
       "alt": "The Chat Ops page, headed The loop reports where your team already lives., with + Add channel and Open #ouroboros-loops at the top right; the connection strip reading acme-robotics, app v2.4, 3 scopes missing: groups:read, im:write, users:read.email, active, verified 0s ago, with Verify now; the channel mirror of #ouroboros-loops, marked mirror, showing the /ouro status and /ouro dry-run commands with their answers, a Loop #1847 build green card and the start of an open question card; and, beside it, the COMMANDS card listing the /ouro commands, each with Try it, and the start of the WHAT GETS PUBLISHED WHERE card.",
-      "capturedAt": "2026-10-13T04:35:02.623Z",
-      "uiVersion": "0.159.0",
-      "seedRef": "5f173b1ea15e6858e9fc639f74e2e0048959526a"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops.mirror",
@@ -843,9 +843,9 @@
       "clip": ".chatops-mirror",
       "caption": "The channel mirror: Ouroboros's record of what it published to a channel and the commands run there.",
       "alt": "The channel mirror of #ouroboros-loops: the heading with Slack, a Slack and Teams switch where Teams is struck out and marked arrives with CB.2 (#547), 24 members, Ouroboros app v2.4, the mirror chip, updated 0s ago and Open; then, under Yesterday, a green card Loop #1839 finished — PR #512 merged for #474 Debounce e-stop interrupt handler, with 14/14 checks, 11m cycle, claude-fable-5 and a Run console button; an answered question card Accept a re-size of #479 from M to L? with no buttons, reading resolved: keep the old size — Maya Chen (14:11); the notice Maya Chen answered: keep the old size — issue #479; Ken Suenobu's /ouro status with the boxed answer 3 loops live, 12 queued, farm 4/5 online, spend today $18.60, needs-you: 3; and his /ouro dry-run #486 feature-loop. Under the stream, the box Message #ouroboros-loops — or /ouro …, a Send button, and the hint commands work here — start with /ouro.",
-      "capturedAt": "2026-10-13T03:59:22.675Z",
-      "uiVersion": "0.158.0",
-      "seedRef": "8a9e0c80970f809f81bde6b4262fe3fd7f8e4b70"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops.commands",
@@ -855,9 +855,9 @@
       "clip": ".chatops-side__commands",
       "caption": "The commands card: every /ouro command, with Try it.",
       "alt": "The COMMANDS card: rows /ouro status — everything live, in one line; /ouro queue #485 [workflow] — send an issue into the loop; /ouro pause loop 1847 — hold a loop mid-flight; /ouro resume loop 1847 — let a held loop continue; /ouro abort loop 1847 — stop and clean up; /ouro answer q-231 allow_once — answer a blocking question; /ouro dry-run #486 [workflow] — rehearse with no writes; and /ouro route implement claude-fable-5 — repin a stage's model, each with a Try it button, the list scrolling on; and the caption Identical in Slack, Teams, and the in-app console. Tab-completion everywhere. Teams arrives with #547.",
-      "capturedAt": "2026-10-13T04:34:12.603Z",
-      "uiVersion": "0.159.0",
-      "seedRef": "5f173b1ea15e6858e9fc639f74e2e0048959526a"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops.routing",
@@ -867,9 +867,9 @@
       "clip": ".chatops-side__routing",
       "caption": "What gets published where: each Slack route, its channel, its switch and the person on call.",
       "alt": "The WHAT GETS PUBLISHED WHERE card: Loop finished (merged) → #ouroboros-loops, on; Blocking questions → #ouroboros-loops, on, with + DM on-call (Ken Suenobu), rotations arrive with #548 and a Change button; Build failures → #helios-alerts, on; Weekly insights report → #eng-leads, on; Every stage transition — noisy, off by default → #ouroboros-loops, off; each channel a list to choose from; then Manage in Settings.",
-      "capturedAt": "2026-10-13T04:34:59.431Z",
-      "uiVersion": "0.159.0",
-      "seedRef": "5f173b1ea15e6858e9fc639f74e2e0048959526a"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops.ai-preview",
@@ -879,9 +879,9 @@
       "clip": ".chatops-presence",
       "caption": "The AI presence card: a preview of asking Ouroboros in plain words, which is not available yet.",
       "alt": "The AI PRESENCE card, marked preview and arrives with AI presence (#546): inside a dashed frame, Ken asking why did #479 take 38 minutes? at 14:36 and Ouroboros answering that 11 of those minutes were queue time on pool-a, with a dimmed Apply button, an Open Analyzer link and the note Apply is part of the preview — it arrives with AI presence (#546); a faint line reading applied, policy-checked, audit-logged between dashed rules; then the caption When it lands: anything the UI can do, a sentence can do — same permissions, same audit trail, and the link today, the /ouro commands do this deterministically.",
-      "capturedAt": "2026-10-13T14:44:57.052Z",
-      "uiVersion": "0.161.0",
-      "seedRef": "0841e110257416a38b0da4f21c42e1109c180fbc"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops.unlinked",
@@ -892,9 +892,9 @@
       "clip": ".chatops-mirror__notice",
       "caption": "The banner a member with no linked Slack identity sees at the top of the channel mirror.",
       "alt": "A banner reading Your Slack identity is not linked. Commands you run here work as you. In Slack, buttons and commands will not act as you until you link: send /ouro link in Slack, then open the link it answers with. Beside it, a button Open Slack.",
-      "capturedAt": "2026-10-13T16:52:57.745Z",
-      "uiVersion": "0.162.0",
-      "seedRef": "7ecf9dc114bc2686e062d182a5a34258a7ac9b49"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.chatops.console",
@@ -916,9 +916,9 @@
       "clip": "[role=\"dialog\"][aria-label=\"Search\"]",
       "caption": "The command console: the palette after /ouro status, with the answer in its box.",
       "alt": "The palette as a command console: /ouro in the box, the note that commands run as you in this workspace with the same /ouro grammar as Slack, the list of commands — status, queue, pause loop, resume loop, abort loop, answer, dry-run, route and explain pr marked v2, each with what it does — and under it a box marked Done for /ouro status reading 3 loops live, 12 queued, farm 4/5 online, spend today $18.60, needs-you: 3; then the keys to move, Tab to complete, Enter to run and Esc to close.",
-      "capturedAt": "2026-10-13T02:59:13.739Z",
-      "uiVersion": "0.158.0",
-      "seedRef": "ded8d3f7946af3746a47b1c15d0f13e22dc60092"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.inbox",
@@ -931,9 +931,9 @@
       ],
       "caption": "Needs You: the decisions loops are waiting on, newest first, with the channels and policies beside them.",
       "alt": "The Needs You page headed 2 decisions. About 50 seconds of your time., with Snooze all 1h and Notification settings: a blocking card, Approve merge for a refactor PR?, tagged loop #1830, PR #504, issue #465 and refactor, with Approve & merge, Open PR verification, Return to loop with note and Snooze; a waiting card, Allow a one-time edit to a protected path?, for boot/rollback_flag.c on loop #1844, with Allow once, View diff, Deny, Edit protected paths and Snooze; one snoozed FYI card, Should the loops trust this fact?, that wakes in 1d, with Wake now; the start of Resolved today · 6; and the side column, where Answer from anywhere, with a Chat Ops link, lists Slack as connected, Email as not connected because the deployment has no mail server, Mobile push as not yet and GitHub as connected, above What needs a human with refactor label, effort L+, protected paths and unverifiable claims.",
-      "capturedAt": "2026-10-13T02:09:11.552Z",
-      "uiVersion": "0.157.0",
-      "seedRef": "c6994c0a81655b77a6c4ba67b509d3d367379838"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.inbox.card",
@@ -946,9 +946,9 @@
       ],
       "caption": "A decision card: the question, what it refers to, why it was asked, and the answers you can give.",
       "alt": "The decision card Allow a one-time edit to a protected path?, tagged loop #1844, issue #479 and boot/rollback_flag.c, explaining that Add OTA rollback on failed checksum wants to change 3 lines to the protected path boot/rollback_flag.c and that the diff is shown in the run console, with the buttons Allow once, View diff and Deny, the quiet link Edit protected paths and Snooze.",
-      "capturedAt": "2026-10-09T00:49:01.606Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "7d6076d3b0f02f2a608f241f7fcd49e6e8bde7a7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.inbox.snooze",
@@ -966,9 +966,9 @@
       ],
       "caption": "Snoozing one decision: choose how long it stays out of the queue.",
       "alt": "The same protected-path card after pressing Snooze: the Snooze button is replaced by Snooze for, with 1 hour, 4 hours, 1 day and Cancel.",
-      "capturedAt": "2026-10-09T00:49:01.606Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "7d6076d3b0f02f2a608f241f7fcd49e6e8bde7a7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.inbox.resolved",
@@ -978,9 +978,9 @@
       "clip": "section.inbox-resolved",
       "caption": "Resolved today: what was decided, by whom or by which policy, and where it was answered from.",
       "alt": "Resolved today · 6 with an Earlier button: a waiver closed — settled elsewhere; Debounce e-stop interrupt handler needed a human — retried with a note, tagged push; Estimator re-size #479 M→L — kept the old size, tagged Slack; Plan sign-off for Unit tests for motor PID edge cases — signed off, tagged GitHub; Split #490 into 6 tickets — approved; and Estimator re-size #486 L→M — auto-accepted by policy, with an info button; each with the time it was resolved.",
-      "capturedAt": "2026-10-09T00:49:01.606Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "7d6076d3b0f02f2a608f241f7fcd49e6e8bde7a7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.inbox.runner-offline",
@@ -993,9 +993,9 @@
       ],
       "caption": "A runner alert: a pool has jobs queued and no runner online to take them. It closes by itself when a runner comes back.",
       "alt": "A Needs You card headed Pool pool-b has no online runner — 1 job(s) are waiting, explaining that every runner of pool pool-b is offline, draining or busy-capped, so 1 queued job(s) cannot start, and that this closes by itself when a runner comes back; with Open fleet →, Acknowledge and Snooze.",
-      "capturedAt": "2026-12-03T18:48:59.672Z",
-      "uiVersion": "0.174.4",
-      "seedRef": "f91d7da3005fb84f710ca5aea755f41323af9990"
+      "capturedAt": "2026-12-04T20:44:39.602Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.inbox.preferences",
@@ -1010,9 +1010,9 @@
       "clip": ".shell-overlay__panel",
       "caption": "Notification settings: the daily digest, instant mail for blocking decisions, and the kinds you never want mailed.",
       "alt": "The Notification settings sheet: How decisions reach you by mail in this workspace. Each mail's links answer once, only for you.; Daily digest switched off, Off — nothing is mailed daily.; Send at (UTC) 09:00; Instant mail for blocking decisions switched on; Never mail me about with unticked boxes for Merge approvals, Protected-path edits, Claim waivers, Plan sign-offs, Loops that need a human, Ticket splits, Re-sizes and Fact reviews; and Save.",
-      "capturedAt": "2026-10-09T00:49:01.606Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "7d6076d3b0f02f2a608f241f7fcd49e6e8bde7a7"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research",
@@ -1022,9 +1022,9 @@
       "clip": "page",
       "caption": "Research: the head and its two buttons, and the composer beside the Research tools and Regression watch cards.",
       "alt": "The Research page with Research lit in the sidebar: the heading Ask a hard question. Get an evidenced answer — and the tickets to act on it., the Research library button and the New investigation button. Under it the Start an investigation composer with its Start investigation button, beside the Research tools card — tagged 3 connected, listing six tools with their health dots and an enable button on Docs, standards & papers — and the top of the Regression watch card, with Hover drift +14% since v2.0.4 marked fixing and Boot time +230 ms since v2.1.0-rc1 marked queued.",
-      "capturedAt": "2026-10-15T01:03:36.990Z",
-      "uiVersion": "0.167.1",
-      "seedRef": "d8f802a31476ed2dc328eff5ca8795f19a11eea1"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.composer",
@@ -1040,9 +1040,9 @@
       "clip": "#composer",
       "caption": "Start an investigation: the question, the kind, the depth and the tools, with the estimate and the researcher that will run it.",
       "alt": "The Start an investigation card: the researcher pill reading researcher: researcher-long-ctx, the question field labelled Ask like you'd ask a principal engineer holding a question about autonomous docking, the kind segments Bug root cause, Regression forensics, Roadmap & improvements and Gap analysis with Gap analysis selected, the Depth: Deep dive menu button, the Tools row with Web search & page reader, Competitor tracker, Codebase & git mining, Issue & PR history index and Build & test telemetry ticked and Docs, standards & papers faded, the deliverable line cited research brief → capability matrix → drafted epics & tickets in Planning, the estimate est. 40–60 sources · ~$6 and the Start investigation button.",
-      "capturedAt": "2026-10-15T01:03:42.137Z",
-      "uiVersion": "0.167.1",
-      "seedRef": "d8f802a31476ed2dc328eff5ca8795f19a11eea1"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.tools",
@@ -1052,9 +1052,9 @@
       "clip": "#tools",
       "caption": "The Research tools card: each tool with its live sub-line and health dot, the count of tools answering, and enable on the tool that is not set up.",
       "alt": "The Research tools card with the tag 4 connected and six rows: Web search & page reader, search API + full-page extraction, robots-aware, with a green dot; Competitor tracker, 4 rivals watched · release notes, changelogs, filings, with a red dot; Codebase & git mining, blame, bisect, dependency graph over 4 repositories, with a green dot; Issue & PR history index, 389 issues · 12 pull requests · Support churn interviews Q2, with a green dot; Build & test telemetry, 8 HIL measurements · 24 insights metrics · 63 test cases, with a green dot; and Docs, standards & papers, datasheets, RFCs, arXiv — PDF reader with citations, with a grey ring and an enable button.",
-      "capturedAt": "2026-10-11T15:24:24.298Z",
-      "uiVersion": "0.149.0",
-      "seedRef": "8924a362b2849d2b716e7140ee5ed56265ba1a51"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.watch",
@@ -1064,9 +1064,9 @@
       "clip": "#watch",
       "caption": "The Regression watch card: each drifted metric with its severity, where its fix stands, and links to the culprit commit, the fix and the merged pull request.",
       "alt": "The Regression watch card with the tag nightly vs. 2 release baselines and three rows: Hover drift +14% since v2.0.4 with a red dot, the line bisected → a41f2c9 · fix loop running · #512, a fixing pill and a dismiss button; Boot time +230 ms since v2.1.0-rc1 with an amber dot, the line bisected → 7c03d1e · fix ticket drafted · #517, a queued pill and a dismiss button; and Soc error +2.8% since v2.0.4 with a green dot, the line root-caused, fixed & merged · PR #641 and a ✓ merged pill. Under them the caption Watch compares every nightly HIL run to the last release baseline; any drift opens a forensics investigation automatically.",
-      "capturedAt": "2026-10-11T15:24:29.939Z",
-      "uiVersion": "0.149.0",
-      "seedRef": "8924a362b2849d2b716e7140ee5ed56265ba1a51"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.brief",
@@ -1076,9 +1076,9 @@
       "clip": "#brief",
       "caption": "The featured brief: RS-127's gap analysis — its matrix, its cited findings, the sources panel, the proposed tickets, and Export brief ↗ and Draft epic from gaps → in the head.",
       "alt": "The featured brief card: a Gap analysis chip, the heading RS-127 — AUTONOMOUS DOCKING VS. THE FIELD, the tag 44 sources · deep dive, the pill ✓ brief ready, and the Export brief ↗ and Draft epic from gaps → buttons. Below, the capability matrix with the columns Capability, Helios (us), Skylink, AeroMesh, Novum and Gap, five rows of shipping, partial, none and unknown cells and the gap chips HIGH, HIGH, MED, WIP and LEAD; under it the brief's findings with the markers [07], [12], [31], [git] and [19] and an Open questions block. Beside them the Sources — 44 cited panel listing five sources with all ↗, and the row Proposed from gaps: EPIC · Docking parity, DOCK-1 wind-feedforward MPC, DOCK-2 re-planned retry, +3 more, L.",
-      "capturedAt": "2026-10-10T20:33:15.466Z",
-      "uiVersion": "0.147.0",
-      "seedRef": "890a3fe4096322d1958e55f6c58d864f57e536dc"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.pipeline",
@@ -1088,9 +1088,9 @@
       "clip": "#pipeline",
       "caption": "The pipeline card: RS-124's ROADMAP.md with its suggested changes, beside the issues filed from it.",
       "alt": "The roadmap pipeline card: a Roadmap & improvements chip, the heading RS-124 — FROM BRIEF TO ROADMAP TO ISSUES, the chips skill · create-roadmap and skill · create-issues, and the Open ROADMAP.md ↗ button. On the left, 1 · create-roadmap → ROADMAP.md at v1 with the Rendered and Raw .md views: the line docs/ROADMAP.md · committed 8c1b2e4 · generated from the RS-124 brief, the title Helios — Q4 Improvement Roadmap, and the milestones M1 · Docking parity and M2 · Fleet reliability with three items each, #742 ticked; under it Suggested changes — 2 open with one suggestion from KS and one from AI, each with Apply ⟳ and Dismiss. On the right, 2 · create-issues → GitHub tagged 6 issues · 2 milestones · synced: the milestones ◆ M1 · Docking parity, 1/3 done, and ◆ M2 · Fleet reliability, 0/3 done, with a row per issue from #742 est 3.0 loop-days L cx:high ✓ closed to #747 est 0.3 loop-day XS cx:low queued.",
-      "capturedAt": "2026-10-11T16:04:02.830Z",
-      "uiVersion": "0.150.0",
-      "seedRef": "1d5da622b3e244d47f0fbc36144ee88038b259da"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.matrix",
@@ -1106,9 +1106,9 @@
       "clip": "#brief .ou-table-scroll",
       "caption": "The capability matrix: hover a cell, or move the focus to it, to see the sources behind it; ? unknown says the investigation did not find out.",
       "alt": "The capability matrix with the first cell, Helios: partial, focused, showing 2 sources and the markers [25] and [26] under it; the other cells read shipping, partial, none and unknown in their hues, and the Gap column reads HIGH, HIGH, MED, WIP and LEAD.",
-      "capturedAt": "2026-10-10T20:38:25.448Z",
-      "uiVersion": "0.147.0",
-      "seedRef": "890a3fe4096322d1958e55f6c58d864f57e536dc"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.library",
@@ -1118,9 +1118,9 @@
       "clip": "#investigations",
       "caption": "The research library filtered to active investigations: the kind, status and quarter filters, and each row with its kind, question, source count, status pill and contextual link.",
       "alt": "The Research library card: the tag 4 active · 23 this quarter and an Active button in its head; the Kind filter on All kinds, the Status filter on Active and the Quarter filter on All quarters; then four rows — RS-127 Gap analysis, Autonomous docking vs. Skylink / AeroMesh / Novum, 44 sources · deep dive, ✓ brief ready, brief ↑; RS-124 Roadmap & improvements, Q4 product improvements from support tickets + churn interviews, 312 sources · deep dive, ✓ issues filed, to roadmap →; RS-121 Regression forensics, Motor PID overshoot appeared between v2.0.4 → v2.1.0-rc1, 9 sources · standard, queued, evidence →; RS-118 Bug root cause, Root cause: altimeter spikes below −10 °C, 18 sources · standard, ✓ brief ready, brief ↑ — and the closing line Every investigation ends the same way the build loop does: with evidence — and, when you approve, with tickets the loop picks up next.",
-      "capturedAt": "2026-10-10T20:56:26.086Z",
-      "uiVersion": "0.148.0",
-      "seedRef": "22c8967882f59a8815c537c2694a57ae3b254b71"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.research.empty",
@@ -1130,9 +1130,9 @@
       "clip": "#investigations",
       "caption": "A workspace that has asked nothing yet: the Investigations card invites the first question.",
       "alt": "The Investigations card of a workspace that has asked nothing: the tag 0 active · 0 this quarter and the History button in its head, then the heading Ask your first question over the line An investigation reads your code, history, telemetry and the web, and answers with a cited brief. Every one you start is listed here., an Ask a question button, and the closing caption Every investigation ends the same way the build loop does: with evidence — and, when you approve, with tickets the loop picks up next.",
-      "capturedAt": "2026-10-15T01:02:23.653Z",
-      "uiVersion": "0.167.1",
-      "seedRef": "d8f802a31476ed2dc328eff5ca8795f19a11eea1"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.insights",
@@ -1142,9 +1142,9 @@
       "clip": "page",
       "caption": "Insights: what merged untouched, what it cost and where humans still stepped in, over the range you choose.",
       "alt": "The Insights page at 30 days showing its demo data: the note This page is showing demo data. No real loop has run in this workspace yet. with Check readiness → above the headline 21 PRs merged this week. 15 needed a human.; the Time range control on 30d and the Data origin control on Demo data; the ✦ Build Analyzer, Email weekly digest and Weekly digest in Slack buttons; five cards, each labelled Demo data — Autonomous merge rate 92% ▲ 3pts vs prior 30d, Merged w/o human edits 78% of all merged PRs, Median cycle 14m 20s ▼ 2m faster, Cost per merged PR $1.87 ▼ $0.41 vs prior 30d, and Human interventions 5/wk ▼ 0.9/wk vs prior 30d; a line of merged PRs per day over the last 30 days; Where loops still need humans, 30d · 21 total, led by Flaky env / rig, with Fix the top row and interventions drop ~38%. and Re-categorize…; and the tops of Cycle time by stage · median and Model scoreboard, all labelled Demo data.",
-      "capturedAt": "2026-10-23T06:05:36.316Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.insights.range",
@@ -1154,9 +1154,9 @@
       "clip": "page",
       "caption": "The same page over 90 days: every card and its comparison follow the range; the headline stays on this week.",
       "alt": "The same page with 90d chosen and Demo data shown: the demo-data note stays at the top; the headline still reads 21 PRs merged this week. 15 needed a human.; Autonomous merge rate 89%, Median cycle 16m 20s and Cost per merged PR $2.19 each say No prior 90d to compare.; Human interventions 6/wk is marked ▲ 6/wk vs prior 90d in red; the merged-PRs chart covers the last 90 days; Where loops still need humans reads 90d · 73 total; and every card is labelled Demo data.",
-      "capturedAt": "2026-10-23T06:05:38.974Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.analyzer",
@@ -1177,9 +1177,9 @@
       "clip": "page",
       "caption": "The Build Analyzer: build duration with the shifts it detected, its suggestions, and the tickets it drafted.",
       "alt": "The Build Analyzer for helios-firmware, headed Your last 1,284 builds have opinions., with Schedule: weekly + every 50 builds and Run analysis now; the summary strip — corpus 1,284 builds, 312 loops, 90 days, 4.1M log lines and 62 HIL sessions with a sampled tag, analyzed by deterministic analyzers v1, last run 1h ago taking 41 min, confidence high; the build-duration chart with three change-point chips; the first suggested build-process change; and the drafted-tickets card with BA-1 to BA-4 ticked.",
-      "capturedAt": "2026-10-09T01:05:53.938Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "4d6781653dff112f4cfea1e9869a4e670463b9f3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.analyzer.duration",
@@ -1200,9 +1200,9 @@
       "clip": ".analyzer-duration",
       "caption": "Build duration over the analysis window, with a chip for each detected shift and what it is attributed to.",
       "alt": "Build duration · 90 days, with detected change-points, median per build from Jul 12 to Oct 8: the line jumps from about 4m to 5m 45s at Jul 19 · Zephyr 4.1 migration +1m 30s, drops to about 3m 30s at Aug 23 · ccache enabled −2m 10s (green), and rises to 4m 05s at Sep 30 · twister suite growth +40s; under it, The analyzer attributes every shift in the curve to a merge, a config change, or infrastructure drift.",
-      "capturedAt": "2026-10-09T01:05:53.938Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "4d6781653dff112f4cfea1e9869a4e670463b9f3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.analyzer.suggestion",
@@ -1223,9 +1223,9 @@
       "clip": ".analyzer-sugg__row >> nth=0",
       "caption": "A suggestion: what to change, its predicted impact, how confident the analyzer is, and the evidence behind it.",
       "alt": "The suggestion Split the test gate: native_sim every build, QEMU + HIL only before merge, with the evidence qemu_cortex_m3 caught 0 unique failures in 214 builds; HIL caught 9 — all at merge gates, a −3m 40s per loop impact pill and conf 91%, each with an info button, and the Apply, Details and Dismiss buttons.",
-      "capturedAt": "2026-10-09T01:05:53.938Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "4d6781653dff112f4cfea1e9869a4e670463b9f3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.analyzer.predicted-vs-measured",
@@ -1246,9 +1246,9 @@
       "clip": ".analyzer-pv",
       "caption": "Predicted vs measured: each applied suggestion re-measured against what the analyzer predicted.",
       "alt": "Predicted vs measured, applied earlier: Test-suite split (applied Sep 2) predicted −3m 40s and measured −3m 55s with a check mark; ccache warm-up (applied Sep 9) predicted −1m 50s and measured −1m 12s in amber, under-delivered — analyzer revised its cache model; and Every applied suggestion is re-measured for 14 days. The analyzer's model retrains on its own misses.",
-      "capturedAt": "2026-10-09T01:05:53.938Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "4d6781653dff112f4cfea1e9869a4e670463b9f3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.analyzer.tickets",
@@ -1269,9 +1269,9 @@
       "clip": ".analyzer-tix",
       "caption": "Drafted tickets: the analyzer's findings as a planning batch, ready to push to your tracker.",
       "alt": "Drafted tickets — from patterns, not people, with All drafts ticked and four ticked drafts — BA-1 Refactor tests/ota fixtures (M), BA-2 Bump ccache 4.9 → 4.11 (XS), BA-3 Add thermal chamber to rig helios-rig-02 (L) and BA-4 Delete 12 dead Kconfig options (S) — each with its evidence line; est. total ~1.5 days of loop time; and the Push 4 tickets to backlog and Edit drafts buttons.",
-      "capturedAt": "2026-10-09T01:05:53.938Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "4d6781653dff112f4cfea1e9869a4e670463b9f3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.analyzer.gated",
@@ -1292,9 +1292,9 @@
       "clip": "page",
       "caption": "A repository with too little build history: the analyzer says what it needs before it shows a chart or suggestions.",
       "alt": "The Build Analyzer for helios-telemetry, headed The analyzer needs more history., with Schedule: manual only and Run analysis now; the strip says No analysis yet — the corpus, provenance and confidence appear after the first run.; the card The analyzer needs more history reads 3 builds on 3 days in the last 90. It needs builds on at least 10 days before it can tell a shift from noise., and lists what it reads; beside it, How it works with its ingest, correlate and synthesize steps and Runs on your build farm's data. Nothing leaves the tenant.",
-      "capturedAt": "2026-10-09T01:05:53.938Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "4d6781653dff112f4cfea1e9869a4e670463b9f3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.knowledge",
@@ -1304,9 +1304,9 @@
       "clip": "page",
       "caption": "Knowledge: the skills you write, the facts the loop learns and you approve, and playbooks you can aim at any issue.",
       "alt": "The Knowledge page headed Teach the loop once. Every run remembers., with Import CLAUDE.md / .cursorrules and + New skill: the Skills table, 7 active, listing commit-style, create-issues, create-roadmap, hil-safety (required — cannot disable), power-budget-checks (draft, tinted), pr-etiquette, repo-map (auto-generated nightly, with its regenerate control) and zephyr-conventions with their scope, used by and updated columns; beside it, Playbooks with 3 recipes — CVE bump, Flaky test hunt and New driver bring-up, each with Run on issue… — and + New playbook from a past run…; and the top of the Repo profile card.",
-      "capturedAt": "2026-10-10T18:13:46.296Z",
-      "uiVersion": "0.145.4",
-      "seedRef": "ac8390e4f6e2d914308120448466976225ec9e40"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.knowledge.fact",
@@ -1316,9 +1316,9 @@
       "clip": "section[aria-labelledby='facts-awaiting-title']",
       "caption": "Learned by the loop: each fact with where it came from, how often it was used, and what you can do with it.",
       "alt": "Learned by the loop, 2 awaiting review, with + Add fact and Review all: two facts awaiting review with Confirm and Reject — Team prefers k_msgq over k_fifo in ISR paths, from correction note (run #1847), and PID gains live in config/control.yaml, not in headers; two confirmed facts used 12× and 48×, each naming who confirmed it; and an expired fact, struck through — Zephyr 4.0 needs CONFIG_LEGACY_TIMER, expired on Zephyr 4.1 migration, was used 31×, from CLAUDE.md § Kconfig — with Re-learn; under them, Confirmed facts are injected into every run's context. Facts expire when the code that taught them changes.",
-      "capturedAt": "2026-10-09T01:14:05.426Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "fecea49993b29fc637ae1a8a2e6ee68e0ef0c345"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.knowledge.repo-profile",
@@ -1328,9 +1328,9 @@
       "clip": "section[aria-labelledby='repo-profile-title']",
       "caption": "The repository profile: what detection found, the protected paths, and the environment recipe the farm runs.",
       "alt": "Repo profile — helios-firmware, not scanned, with the Repository select: Not scanned yet. with the note that detection runs from the Get Started wizard; Protected paths none with an edit control; Environment v3, edited by Ken Suenobu, with Edit and four commands — west init, west update, zephyr-sdk-install and ccache — each with a comment; the note on the order they run in; and Warm snapshot, not available yet.",
-      "capturedAt": "2026-10-09T01:14:19.121Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "fecea49993b29fc637ae1a8a2e6ee68e0ef0c345"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.dashboard",
@@ -1340,9 +1340,9 @@
       "clip": "page",
       "caption": "Mission Control: what the loops are doing now, what is waiting, and how the week is going.",
       "alt": "Mission Control for acme-robotics, headed Good morning, Ken — the loop is turning., with 3 issues in flight, 12 queued behind them. Nothing has merged since midnight UTC., the Edit workflows and Pull next issue buttons, and the Data origin control on Demo data; the note This page is showing demo data. No real loop has run in this workspace yet. with Check readiness →; the figures Loops live 3, Queued issues 12, PRs merged · 7d 21 (▼ 4 vs last week) and Token spend · today 4.2M (≈ $18.60 across 4 providers), all but the queue labelled Demo data; Active loops with three running loops, each labelled Demo data; and Loop pulse, labelled Demo data, with its three bars and the auto-merge switch on.",
-      "capturedAt": "2026-10-23T06:08:08.799Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01",
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "masks": [
         ".dash-runs tbody tr td:nth-child(5)"
       ]
@@ -1355,9 +1355,9 @@
       "clip": ".dash-col--8:has(.dash-runs)",
       "caption": "Active loops: each running loop, the stage it is in and how long it has been going.",
       "alt": "Active loops, live, with Open run console: #482 Fix flaky CAN-bus telemetry test on standard-fix, Implementing · 4/6, claude-fable-5, coding; #479 Add OTA rollback on failed checksum on feature-loop, Build farm · 5/7, claude-sonnet-5, building; and #476 Bump MQTT client, migrate deprecated API on deps-refresh, Self-review · 6/6, ollama/qwen3-coder, review — each labelled Demo data under its title. The elapsed column is masked.",
-      "capturedAt": "2026-10-23T06:08:11.223Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01",
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "masks": [
         ".dash-runs tbody tr td:nth-child(5)"
       ]
@@ -1370,9 +1370,9 @@
       "clip": ".dash-col--4:has(.dash-pulse)",
       "caption": "The week's pulse, with the workspace's auto-merge switch.",
       "alt": "Loop pulse over 7 days, labelled Demo data: Autonomous merge rate 95%, Median cycle time 12m 40s and Human interventions 15 this week, each with a bar, and Auto-merge when checks pass switched on.",
-      "capturedAt": "2026-10-23T06:05:28.717Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.dashboard.system",
@@ -1382,9 +1382,9 @@
       "clip": ".dash-col--4:has(.dash-system)",
       "caption": "System: whether the services behind the loops are reachable.",
       "alt": "System, operational: REST API up, Serving requests.; Database up, Accepting queries.; Engine up, Build 0.7.17.",
-      "capturedAt": "2026-10-09T01:23:03.050Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "2631a297583496a87a0ddace271b0fb29777909f"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.dashboard.closed",
@@ -1394,9 +1394,9 @@
       "clip": ".dash-col--7:has(.dash-closed)",
       "caption": "Recently closed: the loops that finished, and what became of them.",
       "alt": "Recently closed by the loop, with All issues: #474 → PR #512 Debounce e-stop interrupt handler, claude-fable-5, 11m, 14/14, merged; #471 → PR #509 Unit tests for motor PID edge cases, 19m, 14/14, merged; #468 → PR #507 i18n strings for pairing screen, 6m, 12/12, merged; and #465 → PR #504 Refactor telemetry buffer allocation, claude-sonnet-5, 42m, 13/14 tinted, needs human — each labelled Demo data under its title.",
-      "capturedAt": "2026-10-23T06:08:13.701Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.dashboard.queue",
@@ -1406,9 +1406,9 @@
       "clip": ".dash-col--5:has(.dash-queue)",
       "caption": "The queue: issues waiting for a loop, in the order they will be picked.",
       "alt": "Up next in queue, with Manage queue: #485 Watchdog reset on I²C bus lockup (M, standard-fix), #486 Expose battery health over BLE GATT (L, feature-loop), #488 Typo sweep in operator manual (XS, docs-loop), #490 Migrate build to Zephyr 4.2 (XL, deps-refresh) and #491 Add CRC to config persistence layer (S, standard-fix), then +7 queued. Above the rows, a warning says live execution is off for this deployment, with a How to enable link.",
-      "capturedAt": "2026-10-15T21:12:59.705Z",
-      "uiVersion": "0.169.5",
-      "seedRef": "dafe18ef42843e60fa92fd9ca610a83d80607303"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.dashboard.empty",
@@ -1430,9 +1430,9 @@
       "clip": "page",
       "caption": "Model routing: each task kind's route, the provider health strip, and the escalation rules.",
       "alt": "The Models routing page, headed Route every kind of work to the model that earns it., with Simulate routing and Save routes, and the Routing, Model registry, Providers & keys and Spend (soon) tabs; the provider health strip with Anthropic Claude, Cursor, GitHub Copilot in error with elevated latency, Ollama · workstation and OpenAI-compatible · local vLLM; the Routing matrix of 11 task kinds — analyze, estimate, plan and implement in view — each with its primary and fallback alias and the model behind it; and beside it the empty Route card and Escalation rules, 3 active.",
-      "capturedAt": "2026-10-15T04:20:46.836Z",
-      "uiVersion": "0.169.0",
-      "seedRef": "3a8a2cf7159af7061cc845744cea7bc29431a2b3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.models.routing.escalation",
@@ -1442,9 +1442,9 @@
       "clip": "section:has(h2:has-text('Escalation rules'))",
       "caption": "Escalation rules: when a task kind is sent to a stronger model, given a second opinion, or kept local.",
       "alt": "Escalation rules, 3 active: effort ≥ L → implement uses coder-max (max thinking); security label → review adds second-opinion vote; docs-only diff → everything routes local; each switched on with a Delete button, and + Add rule.",
-      "capturedAt": "2026-10-09T01:28:46.437Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "5ad618f6e116449565b5c52cf181a9f18d4fa0b1"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.models.registry",
@@ -1454,9 +1454,9 @@
       "clip": "page",
       "caption": "The model registry: every alias, the provider and model it resolves to, its price, and whether it is on.",
       "alt": "The Model registry, headed Every model gets a name. Every route points at the name., with Import from provider and + New alias: Allowed models, 9 aliases, with Manage providers — coder-fallback on GitHub Copilot gpt-5-codex, degraded; coder-max and coder-std on Anthropic Claude; gpt5-experiments with no provider and no key, with Fix in Providers; local-docs on Ollama and local-free on local vLLM; researcher-long-ctx with model missing; second-opinion on Cursor composer-2, review vote only; and sizer on claude-haiku-4-5 — each with its params and health.",
-      "capturedAt": "2026-10-15T04:20:57.525Z",
-      "uiVersion": "0.169.0",
-      "seedRef": "3a8a2cf7159af7061cc845744cea7bc29431a2b3"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "user-guide.models.registry.detail",
@@ -1471,9 +1471,9 @@
       "clip": "section:has(.registry-chain__hop)",
       "caption": "An alias selected: the resolution chain a route through it follows, hop by hop.",
       "alt": "The Resolution chain for coder-max, from run #482: route.task(\"implement\") → route implement-primary → alias coder-max → provider Anthropic (key …Xq4A) → model claude-fable-5, resolved in 42ms; and Every hop is inspectable in the run console transcript.",
-      "capturedAt": "2026-10-09T01:29:46.972Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "5ad618f6e116449565b5c52cf181a9f18d4fa0b1"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.accounts",
@@ -1501,9 +1501,9 @@
       ],
       "caption": "Workspace settings: the tab row across the top, then one card per part of the workspace you administer.",
       "alt": "The Workspace settings page for Acme Robotics, headed Who can do what, what merges on its own, and where the record lives., with Export audit CSV and Save changes, and the tab row Workspace, Members, Policies, Integrations, Audit and Danger zone, then Sources, Providers, Farm tokens and Knowledge / env. Below it the Workspace card shows the workspace name, the tenant domain acme-robotics.dev, the self-hosted data region, 30 days of data retention and training switched off; the Members & roles card, marked applies instantly, lists Ken Suenobu as Owner and Maya Chen as Maintainer, both able to approve loops, Jorge Reyes as Viewer, the devops-bot service account and a pending Maintainer invitation for priya@acme.dev, above the footer Owner > Maintainer (approve/merge) > Viewer (read-only); the Appearance card begins underneath.",
-      "capturedAt": "2026-10-09T01:42:15.394Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "e9976688c49b506701552d03639742160357173c"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.workspace",
@@ -1516,9 +1516,9 @@
       ],
       "caption": "The Workspace card: the name and tenant domain you can change, and the data region and training row this deployment sets.",
       "alt": "The Workspace card for Acme Robotics: the Workspace name field, the Tenant domain field holding acme-robotics.dev with the note that changing it changes how sign-in finds this workspace for everyone who uses it, the Data region self-hosted with the sentence that the operator has not named it (OURO_DATA_REGION) and a Data residency link, Data retention set to 30 days for transcripts, logs and artifacts with Advanced: set each class, and Training on this workspace's data reading Off — this deployment never trains on your data.",
-      "capturedAt": "2026-10-09T02:27:29.127Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "caed2437bc4861981f5ff9edb2b7d157f38127fb"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.workspace.domain",
@@ -1537,9 +1537,9 @@
       ],
       "caption": "Editing the tenant domain: before you save, the card says what moves.",
       "alt": "The Workspace card marked 1 unsaved, with the Tenant domain field changed to acme.example.com and a warning under it: Changing the tenant domain changes how sign-in finds this workspace for everyone who uses it. After saving, sign-in finds this workspace at acme.example.com instead of acme-robotics.dev.",
-      "capturedAt": "2026-10-09T02:27:29.127Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "caed2437bc4861981f5ff9edb2b7d157f38127fb"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.members",
@@ -1554,9 +1554,9 @@
       ],
       "caption": "The Members & roles card: everyone in the workspace, their role and approval capability, service accounts and pending invitations.",
       "alt": "The Members & roles card for Acme Robotics, marked applies instantly, with + Invite member. Its table lists Ken Suenobu (you) as Owner and Maya Chen as Maintainer, both with Can approve loops ticked, Jorge Reyes as Viewer with the box unticked, the devops-bot service account as Service, and a pending Maintainer invitation for priya@acme.dev; the Last active column is masked. Below, the Service accounts section with + Create service account lists devops-bot with the scopes api.read and farm.submit, its masked token hint and Rotate and Revoke buttons, above the footer Owner > Maintainer (approve/merge) > Viewer (read-only).",
-      "capturedAt": "2026-10-09T02:42:19.056Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "749c1f6c1a354ac94511f4bbb0c5ea1e50626d2d"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.members.invite",
@@ -1575,9 +1575,9 @@
       ],
       "caption": "Inviting a member: an email address and the role they will join with.",
       "alt": "The Invite a member dialog with sam@acme-robotics.dev in the Email field and the Role choices Owner — everything, including deleting the workspace, Maintainer — approve/merge, and every setting but deletion, and Viewer — read-only, which is selected; the note They join with this role when they accept. Until then the invitation is a dimmed row you can resend or revoke., and Cancel and Send invitation buttons.",
-      "capturedAt": "2026-10-09T02:42:19.056Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "749c1f6c1a354ac94511f4bbb0c5ea1e50626d2d"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.api-tokens.create",
@@ -1611,9 +1611,9 @@
       "clip": "page",
       "caption": "Ticket sources: each connected tracker, its status and last sync, and the controls an owner or admin uses on it.",
       "alt": "The Ticket sources settings page for Acme Robotics, headed Where this workspace's tickets come from. Connect a tracker, test it before trusting it, and see honestly why syncing has stopped., with + Add source and the settings tab row with Sources selected. Three rows follow: GitHub · acme-robotics, tagged GitHub and active, watching acme-robotics · 4 repositories, never synced; Jira · PROJ, tagged Jira and active, never synced; and Support, tagged Custom and paused. Each row has Test connection, Sync now, Pause or Resume, Configure and Remove. Under the rows is the Backlog token card, reading No token is stored, so the Issues backlog is paused., with a GitHub token field and a Save token button.",
-      "capturedAt": "2026-10-14T03:26:37.463Z",
-      "uiVersion": "0.164.0",
-      "seedRef": "5b5e835621adabbab1ef7d1828ff8c9f5a17e5ec"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.sources.connect",
@@ -1643,9 +1643,9 @@
       ],
       "caption": "Connecting GitHub: a name, the account, its repositories and a token.",
       "alt": "The Connect a GitHub account form: Name filled with GitHub · acme-labs and the hint How this source is listed — GitHub · acme-robotics, say.; GitHub account filled with acme-labs, the organization or user whose repositories to watch; Repositories listing lab-firmware and lab-console, one repository name per line without the account; an empty Personal access token field noting read access to issues, sealed in the vault the moment it is stored and never shown again; and Add source, Back to catalog and Cancel buttons.",
-      "capturedAt": "2026-10-09T02:52:55.889Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "10a8a54f42dc08ac9603b7e56168560c3dc26b84"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.sources.error",
@@ -1677,9 +1677,9 @@
           "click": "li.sources-row:has-text('Support') >> role=button[name='Remove']"
         }
       ],
-      "capturedAt": "2026-10-14T03:26:34.191Z",
-      "uiVersion": "0.164.0",
-      "seedRef": "5b5e835621adabbab1ef7d1828ff8c9f5a17e5ec"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.sources.backlog-token",
@@ -1689,9 +1689,9 @@
       "clip": "#backlog-token",
       "caption": "The Backlog token card, before a token is saved: what the token is for, its state, and the field an owner or admin pastes it into.",
       "alt": "The Backlog token card on the Ticket sources settings page. Under the title it reads The Issues backlog reads GitHub with this token. It is separate from a source's credential: a token stored on a source above does not start the backlog. The state line reads No token is stored, so the Issues backlog is paused. Below it is an empty GitHub token field with the hint Starts with github_pat_, ghp_, gho_, ghu_, ghs_ or ghr_. It needs read access to issues on every repository enabled for this workspace., and a Save token button.",
-      "capturedAt": "2026-10-14T03:01:10.838Z",
-      "uiVersion": "0.163.1",
-      "seedRef": "69c4cbcffc1fcc5c4b9189cde2fcf4d694181687"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.providers",
@@ -1701,9 +1701,9 @@
       "clip": "page",
       "caption": "Providers & keys: one card per connected provider, with its key, health, whether it can run a loop, models, spend and cap.",
       "alt": "The Providers & keys page for Acme Robotics, headed Credentials live in Acme Robotics's encrypted vault, scoped to this workspace. Keys never leave the control plane — workers never receive them at all., with Audit log and + Add provider, and the tabs Routing, Model registry, Providers & keys and Spend marked soon. Cards follow: Anthropic Claude, connected and switched on, with an empty key field and Save, Models available claude-fable-5, claude-haiku-4-5, claude-opus-5 and claude-sonnet-5 with a priority tier and claude-sonnet-4-6 flagged not listed upstream, This month $412.80 of $600 cap, a Monthly cap of $600 and Test connection; Cursor, connected, $64.10 of a $120 cap; GitHub Copilot in error; and Ollama · workstation, in error, with its Host field http://ken-station.local:11434. Under the added-by line each card says whether it can run a loop: Can run a loop on Anthropic Claude, and Cannot run a loop with the reason on Cursor and GitHub Copilot. The added-by lines are masked.",
-      "capturedAt": "2026-10-14T19:08:31.342Z",
-      "uiVersion": "0.167.0",
-      "seedRef": "5a9533879c6ba68e32ea1f189722117bc8d8e929",
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "masks": [
         ".providers-card__meta"
       ]
@@ -1728,9 +1728,9 @@
       ],
       "caption": "Connecting Anthropic: a name and the API key, checked with Anthropic before anything is stored.",
       "alt": "The Connect Anthropic form with Name filled as Anthropic · platform team and the hint How this connection is listed. Two hosts on two machines are two names., an empty API key field, and Connect, Back to catalog and Cancel buttons.",
-      "capturedAt": "2026-10-09T03:00:17.303Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "1ee435039da79c08e6262beac270c640ae935a99"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.providers.discovery",
@@ -1740,9 +1740,9 @@
       "clip": ".providers-card__models",
       "caption": "Discovered models: what the provider reports it serves, with any model it no longer lists flagged.",
       "alt": "The Models available region of the Anthropic Claude card with Refresh models: chips for claude-fable-5, claude-haiku-4-5, claude-opus-5 and claude-sonnet-5, a priority tier pill, and claude-sonnet-4-6 flagged not listed upstream — alias researcher-long-ctx still points here.",
-      "capturedAt": "2026-10-09T03:00:17.303Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "1ee435039da79c08e6262beac270c640ae935a99"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.build-farm",
@@ -1752,9 +1752,9 @@
       "clip": "page",
       "caption": "The build farm: the fleet's figures, the live build, the runners table, the pools and the enroll card.",
       "alt": "The Build Farm page for Acme Robotics, headed 5 runners. 2 pools. 78% cache hits., with Submit build, Build Analyzer, Pool settings and + Enroll runner. Four figures read Runners online 4/5 with forge-03 offline · 2h, Builds today 25, Avg build time 4m 00s and Cache hit rate 78%. The Runners table lists forge-01 building #479 zephyr build, forge-02 idle, forge-03 offline last seen 2h ago, anvil-mac idle with a shield mark, and bigiron draining #472 HIL test rig · finishing, each job labelled Demo data, with their pools and CPU. Beside it the Enroll a runner card shows the pool picker set to pool-a, the enroll command with a masked token, Copy command and Manage tokens, and the Pools card begins below.",
-      "capturedAt": "2026-10-23T06:05:59.128Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.build-farm.pools-default",
@@ -1764,9 +1764,9 @@
       "clip": "section:has(.farm-pools__list)",
       "caption": "The Pools card: the workspace default pool carries the Default tag, and every other pool offers Make default.",
       "alt": "The Pools card of the Build Farm page with two pools. pool-a, firmware builds on the zephyr-sdk 0.17 image with three runners, carries a Default tag beside its name; pool-b, HIL & macOS jobs, offers Make default beside Submit build. Each pool has its enable switch on the right.",
-      "capturedAt": "2026-11-18T21:39:27.219Z",
-      "uiVersion": "0.173.0",
-      "seedRef": "771041ccc93cef6306d0480dcc3d34927bb9901c"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.build-farm.runner-detail",
@@ -1784,9 +1784,9 @@
       ],
       "caption": "A runner's details: the machine, how it authenticates, and its last telemetry.",
       "alt": "The details of runner anvil-mac. Machine: pool-b, idle, darwin/arm64, agent version 1.0.0, enrolled Sep 19, 2026, last seen 0s ago. Security: Bearer-token fallback — this runner connected without a client certificate, which is less secure than mTLS; certificate None — a runner on the bearer-token fallback holds no certificate. Telemetry snapshot: CPU 6%, RAM 5.0/64 GB, queues 0 and uptime 12d. A Close button.",
-      "capturedAt": "2026-10-23T06:06:02.930Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.build-farm.runner-outdated",
@@ -1796,9 +1796,9 @@
       "clip": ".farm-runners",
       "caption": "An Outdated badge in the Status cell: the runner's agent is older than the newest release the deployment serves.",
       "alt": "The Runners table of the Build Farm page: forge-01 building #479 zephyr build, forge-02 idle, forge-03 offline with an Outdated badge beside its status and the time it was last seen, anvil-mac idle with a shield mark, and bigiron draining #472 HIL test rig · finishing, each with its pool and CPU.",
-      "capturedAt": "2026-12-03T18:49:15.273Z",
-      "uiVersion": "0.174.4",
-      "seedRef": "f91d7da3005fb84f710ca5aea755f41323af9990"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.farm-tokens",
@@ -1808,9 +1808,9 @@
       "clip": "page",
       "caption": "Farm tokens: every enrollment token, its pool, window, uses and who minted it.",
       "alt": "The Enrollment tokens settings page, headed Every token minted to enrol a runner — which pool it admits into, how long it stays good, how many machines it has let in, and who minted it. Values are never shown again., with Open Build Farm and the Farm tokens tab selected. Two tokens are listed: orb_enroll_••••0002 for pool-b, revoked, minted by Maya Chen; and orb_enroll_••••0001 for pool-a, expires in 6d, 2 of 5 uses left, minted by Ken Suenobu, with Revoke. A note says revoking stops a token enrolling anything further, and machines it already enrolled keep their certificates.",
-      "capturedAt": "2026-10-09T03:06:10.845Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "7203ed53486e6e861a848b47897eb8cab75dd082"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.farm-tokens.mint",
@@ -1825,9 +1825,9 @@
       ],
       "caption": "Minting a token: Copy command puts the whole enroll command, with a fresh single-use token, on your clipboard.",
       "alt": "The Enroll a runner card after Copy command: Run this on any machine that can reach ouroboros.acme.dev:443, pool-a chosen, the command curl -fsSL 'https://ouroboros.acme.dev/install.sh?version=0.5.0' | sh -s -- with --tenant 'acme-robotics', --pool 'pool-a' and a masked --token, the line Token orb_enroll_••••0909: expires in 24h · 1 of 1 use left, and the notice Copied — treat this as a secret.",
-      "capturedAt": "2026-10-09T03:07:16.109Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "7203ed53486e6e861a848b47897eb8cab75dd082"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.policies",
@@ -1837,9 +1837,9 @@
       "clip": "section:has(> .policy-card__rules)",
       "caption": "Autonomy policies: the five rules, the dry-run override, and the published version.",
       "alt": "The Autonomy policies card at policy v7, with five rules switched on: Auto-merge when all gates green (effort ≤ M, non-refactor), Human review required (label:refactor OR effort ≥ L), Protected paths need allow-once (boot/, keys/, .github/), Spend guard (pause loop at $2.50/run, monthly cap $600/provider) and Dry-run mode for new repos (first 10 loops open draft PRs). Below, the workspace-wide override Dry-run reads Off — never set. Completing the Get Started wizard turns it on., with Turn dry-run on, and the footer Policies are versioned — changes appear in the audit log. with Edit as code marked soon.",
-      "capturedAt": "2026-10-09T03:15:45.868Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "8f2b92e2906c78cf7f816d4c6f73d1bc7fe0889c"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.policies.protected-paths",
@@ -1861,9 +1861,9 @@
       ],
       "caption": "Editing protected paths: the patterns this policy protects in every repository, with a new one added.",
       "alt": "The Protected paths need allow-once rule marked edited, its editor open: the patterns boot/**, keys/**, .github/** and the newly added firmware/secure/**, each with Edit and Remove, the Add a path pattern field with the hint Relative to the repository root — drivers/can/** covers everything under drivers/can., a masked match preview and Done.",
-      "capturedAt": "2026-10-09T03:27:06.330Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "8f2b92e2906c78cf7f816d4c6f73d1bc7fe0889c",
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23",
       "masks": [
         ".glob-editor__preview"
       ]
@@ -1891,9 +1891,9 @@
       ],
       "caption": "Publishing a policy change: what changes, whether it tightens or loosens, and an optional note.",
       "alt": "The Publish policy v8? dialog listing Tightens — Protected paths need allow-once — changed protected paths, the line Tightening: more work waits for a person, or less may run without one., an empty Change note (optional) field with the hint Why — shown in the policy history beside this version., and Publish policy v8 and Keep editing buttons.",
-      "capturedAt": "2026-10-09T03:26:33.682Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "8f2b92e2906c78cf7f816d4c6f73d1bc7fe0889c"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.policies.dry-run",
@@ -1925,9 +1925,9 @@
       ],
       "caption": "Webhook endpoints: each endpoint, its event families and health, and its controls.",
       "alt": "The Webhook endpoints sheet, headed Where this workspace's events are delivered, signed with a per-endpoint secret. Every control here acts at once., with 2 active and + Add endpoint. Two endpoints, both switched on: SIEM · Splunk HEC, tagged SIEM, at siem.acme-robotics.dev with audit.*, active and healthy; and Release notes bot at hooks.acme-robotics.dev with pr.* and run.*, active and healthy. Each shows its secret masked and the buttons Test ping, Deliveries, Edit, Rotate secret and Delete.",
-      "capturedAt": "2026-10-09T03:32:21.211Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "e924ed75bd6fe6b994e5995e5381615aede01064"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.webhooks.create",
@@ -1956,9 +1956,9 @@
       ],
       "caption": "Adding an endpoint: a name, an https URL and the event families it receives. The signing secret is shown once, after it is created.",
       "alt": "The Add endpoint form in the Webhook endpoints sheet: Name Deploy tracker, URL https://hooks.example.com/ouroboros with the hint https only. The host must resolve to an external address — internal targets are refused., Event families audit.*, decision.*, run.* (ticked) and pr.*, an unticked Use as the SIEM stream with its note that at most one endpoint is the SIEM stream and it must subscribe to audit.*, an empty Description, the note that the signing secret is minted by the service and shown once, and Cancel and Create endpoint. The two existing endpoints are listed below, the SIEM one now retrying.",
-      "capturedAt": "2026-10-09T03:34:44.332Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "e924ed75bd6fe6b994e5995e5381615aede01064"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.chatops.install",
@@ -1968,9 +1968,9 @@
       "clip": "page",
       "caption": "Chat Ops before Slack is connected: what installing involves, and the Install action.",
       "alt": "The Chat Ops page before Slack is connected: a card titled Install the Slack app into your workspace, explaining that Ouroboros does not ship a shared Slack app and each deployment registers its own, that this deployment's app is registered and this workspace has not installed it yet, with an Install button and a Read the setup guide link; then Manage in Settings.",
-      "capturedAt": "2026-10-13T02:08:58.726Z",
-      "uiVersion": "0.157.0",
-      "seedRef": "c6994c0a81655b77a6c4ba67b509d3d367379838"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.notifications",
@@ -1980,9 +1980,9 @@
       "clip": "section[aria-labelledby='settings-notifications-title']",
       "caption": "Notifications: the workspace's notification routes, where each one goes and when.",
       "alt": "The Notifications section: Needs-you decisions → Slack DM, switched off, approvals, waivers, allow-once requests; Daily digest 09:00 UTC → email, switched on, merges, spend, interventions since yesterday, with Daily digest time (UTC) set to 09:00; Loop failures → PagerDuty, locked — connect PagerDuty first, with See PagerDuty in Integrations; Weekly insights report → email, switched on, Mondays, from the Insights screen, to eng-leads@acme-robotics.dev, with Weekly insights recipients; then five Slack routes — custom:loop-finished, custom:blocking-questions, custom:build-failures and custom:weekly-insights switched on, and custom:stage-transitions switched off.",
-      "capturedAt": "2026-10-13T04:35:05.094Z",
-      "uiVersion": "0.159.0",
-      "seedRef": "5f173b1ea15e6858e9fc639f74e2e0048959526a"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.retention",
@@ -2000,9 +2000,9 @@
       ],
       "caption": "Data retention on the Workspace card: one tier for loop data, or each class set on its own, within its floor and ceiling.",
       "alt": "The Data retention area of the Workspace card: the Data retention select at 30 days for transcripts, logs and artifacts, a masked sweep note, and Advanced: set each class opened with Transcripts, Build logs and Artifacts at 30 days, each 7–365 days with its next sweep, and Audit log at 400 days, 90–3650 days, with the note that the audit log is kept at least 90 days, so the record a quarterly review reads cannot be configured away.",
-      "capturedAt": "2026-10-09T03:44:50.848Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "f0958cecb36fb44f6f43cb8f073b9996bd988ed8"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.lifecycle.disconnect",
@@ -2017,9 +2017,9 @@
       ],
       "caption": "Disconnecting GitHub: what it does, read from the workspace as it stands, before you confirm.",
       "alt": "The Disconnect GitHub? dialog: As of now, disconnecting GitHub from this workspace means: 2 open pull requests remain on GitHub, untouched; 3 running loops finish their current stage, then stop; 0 GitHub sources and 4 repositories stop syncing; no GitHub token is stored, nothing to delete; all loops are paused until you resume them. Below, the field Type Acme Robotics to confirm, and Cancel and a disabled Disconnect GitHub.",
-      "capturedAt": "2026-10-09T03:44:53.531Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "f0958cecb36fb44f6f43cb8f073b9996bd988ed8"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     },
     {
       "id": "administration.lifecycle.purge-confirm",
@@ -2038,9 +2038,9 @@
       ],
       "caption": "Deleting a workspace: typed confirmation, a 30-day recovery window, then an irreversible purge.",
       "alt": "The Delete Acme Robotics? dialog: Deleting this workspace freezes every page of it behind a recovery screen, at once; signs out everyone in it who is not an owner; stops all dispatch; can be undone by an owner for 30 days — Restore on the recovery screen; and after 30 days destroys the workspace's encryption key, then deletes its data, which cannot be undone. The confirmation field holds Acme Robotics, with Cancel and Delete workspace.",
-      "capturedAt": "2026-10-09T03:44:55.828Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "f0958cecb36fb44f6f43cb8f073b9996bd988ed8"
+      "capturedAt": "2026-12-04T20:43:59.521Z",
+      "uiVersion": "0.177.0",
+      "seedRef": "6ed8f6f799856c2987d79d783dc1565a8ed0db23"
     }
   ]
 }

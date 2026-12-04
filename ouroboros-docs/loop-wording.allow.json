@@ -9,6 +9,7 @@
         "user-guide/dashboard.mdx",
         "user-guide/runs/console.mdx",
         "user-guide/glossary.mdx",
+        "user-guide/finding-your-way.mdx",
         "administration/deploy/containers.mdx"
       ],
       "reason": "The data-origin label the UI shows on a run from the run simulator (DJ.3, #1316)."

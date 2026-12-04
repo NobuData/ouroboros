@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Button } from "@/app/ui";
+import { Button, SOON_LABEL } from "@/app/ui";
 
 import { PALETTES, renderInBothPalettes, renderInPalette } from "../helpers/palettes";
 
@@ -164,5 +164,76 @@ describe("both palettes", () => {
     );
 
     expect(light).toBe(dark);
+  });
+});
+
+describe("the Soon presentation (FM.3, #2035)", () => {
+  const WHY = "Pulling the next issue arrives with the loop scheduler.";
+
+  it("shows its tag without a hover, inside the button", () => {
+    render(
+      <Button soon reason={WHY}>
+        Pull next issue
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: /Pull next issue/ });
+
+    expect(button).toHaveClass("ou-btn--soon");
+    expect(button.querySelector(".ou-btn__soon")).toHaveTextContent(SOON_LABEL);
+  });
+
+  it("stays in the tab order and announces its reason with its name", () => {
+    render(
+      <Button soon reason={WHY}>
+        Pull next issue
+      </Button>,
+    );
+
+    const button = screen.getByRole("button", { name: `Pull next issue ${SOON_LABEL} — ${WHY}` });
+
+    expect(button).not.toBeDisabled();
+    expect(button).not.toHaveAttribute("tabindex", "-1");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("title", WHY);
+  });
+
+  it("is never the page's primary, whatever tone it was given", () => {
+    render(
+      <Button soon tone="primary" reason={WHY}>
+        Pull next issue
+      </Button>,
+    );
+
+    expect(screen.getByRole("button", { name: /Pull next issue/ })).not.toHaveClass("ou-btn--primary");
+  });
+
+  it("cannot act", () => {
+    const onClick = vi.fn();
+
+    render(
+      <Button soon reason={WHY} onClick={onClick}>
+        Pull next issue
+      </Button>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Pull next issue/ }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("needs a reason: without one it is an ordinary button with no tag", () => {
+    render(<Button soon>Pull next issue</Button>);
+
+    const button = screen.getByRole("button", { name: "Pull next issue" });
+
+    expect(button).not.toHaveClass("ou-btn--soon");
+    expect(button).not.toHaveAttribute("aria-disabled");
+    expect(button.querySelector(".ou-btn__soon")).toBeNull();
+  });
+
+  it("leaves an inert button that is not Soon without the tag", () => {
+    render(<Button reason="Nothing to save.">Save</Button>);
+
+    expect(screen.getByRole("button", { name: "Save" }).querySelector(".ou-btn__soon")).toBeNull();
   });
 });

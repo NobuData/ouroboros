@@ -1,23 +1,26 @@
 "use client";
 
-import { cx } from "@/app/ui";
+import type { InsightsRange } from "@/app/api/insights";
+import { SegmentedControl } from "@/app/ui";
 
 import { useInsights } from "./insights-store";
 import { CUSTOM_LABEL, CUSTOM_REASON, RANGES, RANGE_GROUP_LABEL } from "./range";
+
+/** The value of the `custom` option — never selected, so never a range. */
+const CUSTOM_VALUE = "custom";
 
 /**
  * The insights range segment — mockup 15's `.seg`: `7d` / **`30d`** / `90d` / `custom`
  * (BK.2, [#443](https://github.com/NobuData/ouroboros/issues/443)).
  *
- * A group of pressed-state buttons, as the mockup draws it and as the planning tracker segment
- * keeps it (`app/planning/tracker-segment.tsx`): each is a tab stop and `aria-pressed` says which
- * is chosen. A press is `useInsights().select`, which re-reads the page for every region and
- * writes the address — the store says how.
+ * The shared `SegmentedControl` (FM.3, [#2035](https://github.com/NobuData/ouroboros/issues/2035)),
+ * in its mono face: `aria-pressed` says which range is chosen and the arrow keys move between
+ * them. A press is `useInsights().select`, which re-reads the page for every region and writes
+ * the address — the store says how.
  *
  * **`custom` is present and honestly unavailable**: custom ranges are BL.3's
- * ([#450](https://github.com/NobuData/ouroboros/issues/450)), so the option is `aria-disabled`
- * with no handler, its reason is the tooltip and is read with its name, and it is drawn in the
- * faint ink rather than looking like a button that failed.
+ * ([#450](https://github.com/NobuData/ouroboros/issues/450)), so the option carries its reason —
+ * `aria-disabled`, the tooltip, read with its name, and never selectable.
  *
  * @returns The segment.
  */
@@ -25,33 +28,19 @@ export function RangeSegment() {
   const { range, select } = useInsights();
 
   return (
-    <div aria-label={RANGE_GROUP_LABEL} className="insights-seg" role="group">
-      {RANGES.map((option) => {
-        const selected = option === range;
-
-        return (
-          <button
-            aria-pressed={selected}
-            className={cx("insights-seg__option", selected && "insights-seg__option--selected")}
-            key={option}
-            onClick={() => select(option)}
-            type="button"
-          >
-            {option}
-          </button>
-        );
-      })}
-      <button
-        aria-disabled
-        aria-pressed={false}
-        className="insights-seg__option"
-        title={CUSTOM_REASON}
-        type="button"
-      >
-        {CUSTOM_LABEL}
-        {/* The space keeps the reason a separate phrase in the accessible name. */}{" "}
-        <span className="sr-only">{`— ${CUSTOM_REASON}`}</span>
-      </button>
-    </div>
+    <SegmentedControl<InsightsRange | typeof CUSTOM_VALUE>
+      label={RANGE_GROUP_LABEL}
+      mono
+      onSelect={(option) => {
+        if (option !== CUSTOM_VALUE) {
+          select(option);
+        }
+      }}
+      options={[
+        ...RANGES.map((option) => ({ value: option, label: option })),
+        { value: CUSTOM_VALUE, label: CUSTOM_LABEL, reason: CUSTOM_REASON },
+      ]}
+      value={range}
+    />
   );
 }

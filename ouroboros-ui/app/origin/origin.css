@@ -1,6 +1,6 @@
 /*
- * Data origin (DJ.3, #1316): the badge on a non-live row, the page strip, and the filter.
- * Every value is a design token; the badge's tint repeats its words and never replaces them.
+ * Data origin (DJ.3, #1316): the badge on a non-live row and the page strip. The filter is the
+ * shared `SegmentedControl` (FM.3, #2035). Every value is a design token; the badge's tint repeats its words and never replaces them.
  */
 
 .origin-badge {
@@ -43,40 +43,4 @@
   flex: none;
   color: var(--accent);
   font-weight: 500;
-}
-
-.origin-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-1);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-
-.origin-seg__option {
-  padding: var(--sp-2) var(--sp-6);
-  border: none;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink-mut);
-  font-size: var(--t-xs);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.origin-seg__option:hover {
-  color: var(--ink);
-}
-
-.origin-seg__option--selected {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 500;
-}
-
-.origin-seg__option--selected:hover {
-  color: var(--accent-ink);
 }
