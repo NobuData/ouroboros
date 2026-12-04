@@ -27,7 +27,7 @@
  * |---|---|---|
  * | {@link SEEDED_STATS} | `runs`, `queue_items`, `token_usage_daily` | `view.ts` `statRow` |
  * | {@link SEEDED_ACTIVE_LOOPS} | the three non-terminal `runs` | `active-loops-card.tsx` |
- * | {@link SEEDED_PULSE} | rates over `runs` | `view.ts` `pulseMeters` |
+ * | {@link expectedMergedStat}, {@link expectedPulse} | the payload's windowed metrics | `view.ts` `mergedStat`, `pulseMeters` |
  * | {@link SEEDED_QUEUE} | `queue_items` positions 1–5 | `queue-card.tsx` |
  * | {@link EMPTY_STATES} | *no rows at all* | every card's zero state (#86) |
  *
@@ -40,11 +40,24 @@
  *   * the *Elapsed* column, which counts from `started_at` and is a second older by the time
  *     it is read;
  *   * the subline's *"merged N since midnight UTC"*, whose N depends on the hour the stack
- *     came up — the seed's own header says the same of the mockup's "this morning".
+ *     came up — the seed's own header says the same of the mockup's "this morning";
+ *   * the **windowed metrics** — *PRs merged · 7d* with its delta, and all three pulse meters.
+ *     Since [#437](https://github.com/NobuData/ouroboros/issues/437) they are
+ *     `MetricsService` windows of **whole UTC days**, while the seed's timestamps are seconds
+ *     before `now()`; how many seeded runs fall inside *the last seven UTC days* therefore
+ *     moves with the hour the stack came up (#2025 saw `21` and `95%` at 11:00 UTC where the
+ *     mockup draws `27` and `92%`).
  *
- * The leg asserts the *shape* of each of those instead, which is the honest assertion: see
- * `specs/dashboard.spec.ts`.
+ * The leg asserts the *shape* of the first three instead, which is the honest assertion: see
+ * `specs/dashboard.spec.ts`. The windowed metrics are asserted against the **payload** the
+ * page was drawn from ({@link dashboardPayload}), exactly as `support/insights.ts` does for the
+ * same service — PostgreSQL to payload is `ouroboros-rest`'s `dashboard.integration-spec.ts`,
+ * which pins the dashboard to the Insights page's figures; payload to page is this leg.
  */
+
+import type { BrowserContext } from "@playwright/test";
+
+import { requestAs } from "./rest";
 
 /** One tile of the stat row, as {@link SEEDED_STATS} names it. */
 interface SeededStat {
@@ -57,11 +70,13 @@ interface SeededStat {
 }
 
 /**
- * The four tiles of the stat row, in the order the mockup's columns take them.
+ * The three stat tiles whose figures the seed fixes, in the order the mockup's columns take
+ * them.
  *
  * The captions are the mockup's copy and the figures are the seed's; the pairing is what a
  * reader actually sees, so it is written as one table rather than as two lists that have to
- * be zipped by eye.
+ * be zipped by eye. The fourth tile, {@link MERGED_STAT_LABEL}, is a windowed metric and is
+ * read from the payload instead — see this file's header.
  */
 export const SEEDED_STATS: readonly SeededStat[] = [
   {
@@ -82,13 +97,6 @@ export const SEEDED_STATS: readonly SeededStat[] = [
     detail: "est. 9h 40m of autonomous work",
   },
   {
-    label: "PRs merged · 7d",
-    // 27 in the trailing week against 19 in the one before it — the seed writes both windows
-    // precisely so this delta is a comparison rather than a constant.
-    value: "27",
-    detail: "▲ 8 vs last week",
-  },
-  {
     label: "Token spend · today",
     // 4.2M tokens over eighteen events and four providers, of which three (the local `ollama`
     // ones) carry no price — which is what the `≈` means and why the cost is a floor. Sixteen
@@ -101,6 +109,77 @@ export const SEEDED_STATS: readonly SeededStat[] = [
     detail: "≈ $18.60 across 4 providers",
   },
 ];
+
+/** The caption of the stat row's windowed tile — read from the payload, not the seed. */
+export const MERGED_STAT_LABEL = "PRs merged · 7d";
+
+/** How many tiles the stat row draws: the fixed three, and {@link MERGED_STAT_LABEL}. */
+export const STAT_TILE_COUNT = SEEDED_STATS.length + 1;
+
+/**
+ * The parts of `GET /api/v1/dashboard` this leg compares the page with.
+ *
+ * Only the windowed metrics: everything else on the page is fixed by the seed and written
+ * down above. A figure is `null` when the window holds no row of the asked origin (DJ.2).
+ */
+export interface DashboardPayload {
+  readonly stats: {
+    readonly merged7d: { readonly count: number | null; readonly deltaVsPrior: number | null };
+  };
+  readonly pulse: {
+    /** A fraction, `0`–`1`. */
+    readonly mergeRate: number | null;
+    /** The median cycle, in seconds. */
+    readonly avgCycleSeconds: number | null;
+    readonly interventions7d: number | null;
+  };
+}
+
+/**
+ * The dashboard's payload, read as the signed-in person in their selected workspace.
+ *
+ * @param context - The browser context whose session reads it.
+ * @param origin - The data origin the page was asked for — the leg reads `seeded`.
+ * @returns The payload.
+ * @throws {Error} If the service answered no body.
+ */
+export async function dashboardPayload(
+  context: BrowserContext,
+  origin: string,
+): Promise<DashboardPayload> {
+  const payload = await requestAs<DashboardPayload>(
+    context,
+    "GET",
+    `/api/v1/dashboard?origin=${origin}`,
+    null,
+    "reading the dashboard",
+  );
+
+  if (payload === null) throw new Error("GET /api/v1/dashboard answered no body");
+  return payload;
+}
+
+/**
+ * What the *PRs merged · 7d* tile draws for a week that merged something.
+ *
+ * `mergedStat` in `app/dashboard/view.ts`: the count, over the signed delta — an arrow that
+ * points the way the week moved, or *Level with last week* when it did not.
+ *
+ * @param merged - The payload's `stats.merged7d`, with a count.
+ * @returns The figure and the line under it.
+ */
+export function expectedMergedStat(merged: { count: number; deltaVsPrior: number | null }): {
+  readonly value: string;
+  readonly detail: string;
+} {
+  const change = merged.deltaVsPrior ?? 0;
+  const detail =
+    change === 0
+      ? "Level with last week"
+      : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)} vs last week`;
+
+  return { value: String(merged.count), detail };
+}
 
 /** One row of the *Active loops* table, as {@link SEEDED_ACTIVE_LOOPS} names it. */
 interface SeededLoop {
@@ -164,12 +243,23 @@ export const SEEDED_ACTIVE_LOOPS: readonly SeededLoop[] = [
   },
 ];
 
-/** One meter of the *Loop pulse* card, as {@link SEEDED_PULSE} names it. */
-interface SeededPulseMeter {
+/** The window every pulse meter is measured over, printed beside each caption (#437). */
+export const PULSE_WINDOW = "7 days";
+
+/**
+ * The cycle time a full bar stands for, in seconds — `CYCLE_TIME_TARGET_SECONDS` in
+ * `app/dashboard/view.ts`, a denominator **this product chose** rather than one the service
+ * reports.
+ */
+const CYCLE_TIME_TARGET_SECONDS = 30 * 60;
+
+/** The interventions a full bar stands for — `INTERVENTION_BUDGET_7D` in `view.ts`. */
+const INTERVENTION_BUDGET_7D = 25;
+
+/** One meter of the *Loop pulse* card, as {@link expectedPulse} describes it. */
+export interface PulseExpectation {
   /** The row's caption, which is also the bar's accessible name. */
   readonly label: string;
-  /** The window it was measured over, printed beside the caption. */
-  readonly window: string;
   /** The figure, as the mono treatment draws it. */
   readonly value: string;
   /** How full the bar is, as `aria-valuenow` reports it — a whole percentage of the track. */
@@ -177,23 +267,66 @@ interface SeededPulseMeter {
 }
 
 /**
- * The three pulse meters, in the mockup's order.
+ * A ratio as the whole percentage a pulse bar is drawn to, clamped to its track.
  *
- * **Two windows, and only one of them is the card's head tag.** The merge rate is published
- * over fourteen days because the mockup's own figures cannot all be true of one seven-day
- * window; over fourteen the seed gives 46 merged of 50 closed, which is `0.92` exactly. The
- * other two are the seven-day window the tag names.
- *
- * The fills of the second and third are ratios against denominators **this product chose**
- * rather than figures the service reports — `CYCLE_TIME_TARGET_SECONDS` (30 minutes) and
- * `INTERVENTION_BUDGET_7D` (25), both exported from `app/dashboard/view.ts` for exactly this
- * reason. `860 / 1800` is 48% and `2 / 25` is 8%.
+ * @param part - The figure.
+ * @param whole - What a full bar stands for.
+ * @returns `0`–`100`.
  */
-export const SEEDED_PULSE: readonly SeededPulseMeter[] = [
-  { label: "Autonomous merge rate", window: "14 days", value: "92%", fill: 92 },
-  { label: "Avg. cycle time", window: "7 days", value: "14m 20s", fill: 48 },
-  { label: "Human interventions", window: "7 days", value: "2 this week", fill: 8 },
-];
+function percentOf(part: number, whole: number): number {
+  return Math.min(100, Math.max(0, Math.round((part / whole) * 100)));
+}
+
+/**
+ * A span of seconds as the pulse card prints it — `14m 20s`, `1h 02m 05s`.
+ *
+ * `elapsedOfSeconds` in `ouroboros-ui/app/format.ts`.
+ *
+ * @param seconds - The span; rounded down to a whole second.
+ * @returns The span.
+ */
+function elapsed(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const pad = (n: number): string => String(n).padStart(2, "0");
+
+  return hours === 0
+    ? `${minutes}m ${pad(total % 60)}s`
+    : `${hours}h ${pad(minutes)}m ${pad(total % 60)}s`;
+}
+
+/**
+ * The three pulse meters, in the mockup's order, as the page must draw the payload's figures.
+ *
+ * **One window for all three** since #437: the merge rate is the Insights page's `merge_rate`
+ * over the last seven UTC days, as the other two are. The fills of the second and third are
+ * ratios against {@link CYCLE_TIME_TARGET_SECONDS} and {@link INTERVENTION_BUDGET_7D}.
+ *
+ * @param pulse - The payload's `pulse`, every figure measured (the seeded workspace's).
+ * @returns The three rows.
+ */
+export function expectedPulse(pulse: {
+  readonly mergeRate: number;
+  readonly avgCycleSeconds: number;
+  readonly interventions7d: number;
+}): readonly PulseExpectation[] {
+  const rate = Math.round(pulse.mergeRate * 100);
+
+  return [
+    { label: "Autonomous merge rate", value: `${rate}%`, fill: percentOf(rate, 100) },
+    {
+      label: "Median cycle time",
+      value: elapsed(pulse.avgCycleSeconds),
+      fill: percentOf(pulse.avgCycleSeconds, CYCLE_TIME_TARGET_SECONDS),
+    },
+    {
+      label: "Human interventions",
+      value: `${pulse.interventions7d} this week`,
+      fill: percentOf(pulse.interventions7d, INTERVENTION_BUDGET_7D),
+    },
+  ];
+}
 
 /** One row of the *Up next in queue* card, as {@link SEEDED_QUEUE} names it. */
 interface SeededQueueRow {
@@ -295,22 +428,27 @@ export const SEEDED_AUTO_MERGE = true;
  * **none of them is a zero standing in for an absence**, which is the half of the criterion
  * this leg exists to hold.
  *
- * The em dash is the other half, and it is the one string that must *not* appear: `—` is
- * what a tile draws when a figure **could not be read**, and a page that drew it for a
- * workspace that has simply never run anything would be reporting a failure that has not
- * happened. `specs/dashboard.spec.ts` asserts its absence for that reason.
+ * **Counts and windows differ** (DJ.2, [#1316](https://github.com/NobuData/ouroboros/issues/1316)).
+ * A count of what is in flight or queued is a real `0`. A windowed figure with no row of the
+ * asked origin is `null` — *no data*, not a zero floor — so its tile draws an em dash **with
+ * the sentence that says what would fill it**.
+ *
+ * What must *not* appear is a failure: every card says *"… could not be read"* when its read
+ * was refused, and a page that said it for a workspace that has simply never run anything
+ * would be reporting a failure that has not happened. `specs/dashboard.spec.ts` asserts its
+ * absence for that reason.
  */
 export const EMPTY_STATES = {
   /** The page head, when nothing has run, nothing is queued and nothing has merged. */
   subline: "Nothing is running yet — the loop starts when an issue reaches the queue.",
   /** The greeting's closing clause — a fact about the loop, not a flourish. */
   greetingClause: "the loop is idle",
-  /** The four tiles: a real zero, and a sentence rather than an em dash under it. */
+  /** The four tiles: a real zero for the counts, an em dash for no data — each with its why. */
   stats: [
     { label: "Loops live", value: "0", detail: "Nothing is running right now." },
     { label: "Queued issues", value: "0", detail: "Nothing is waiting for a loop." },
-    { label: "PRs merged · 7d", value: "0", detail: "Level with last week" },
-    { label: "Token spend · today", value: "0", detail: "No usage recorded today." },
+    { label: MERGED_STAT_LABEL, value: "—", detail: "Nothing merged in the last 7 days." },
+    { label: "Token spend · today", value: "—", detail: "No usage recorded today." },
   ],
   /** *Active loops*, which has been asked and has an answer. */
   activeLoops: "Nothing is running right now",
@@ -323,10 +461,13 @@ export const EMPTY_STATES = {
 } as const;
 
 /**
- * The em dash a card draws in place of a figure it **could not read**.
+ * What every card says when its figure **could not be read** — `NOT_READ` (*"Could not be
+ * read."*) on a stat tile, *"The pulse could not be read."*, *"The queue could not be read"* and
+ * the rest.
  *
- * `NO_VALUE` in `app/dashboard/view.ts`. Named here because the empty-workspace leg asserts
- * that the page does not contain it: *nothing has happened* and *nobody could ask* are
- * different facts, and the whole of #86's rule is that they must not render alike.
+ * Since DJ.2 the em dash alone no longer means *not read* — it is also *no data of this origin*
+ * — so this phrase is the mark of a failure. The empty-workspace leg asserts the page does not
+ * contain it: *nothing has happened* and *nobody could ask* are different facts, and the whole
+ * of #86's rule is that they must not render alike.
  */
-export const NOT_READ_DASH = "—";
+export const NOT_READ = /could not be read/i;

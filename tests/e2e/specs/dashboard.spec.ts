@@ -61,14 +61,19 @@ import { type BrowserContext, type Locator, type Page, expect, test } from "@pla
 
 import {
   EMPTY_STATES,
-  NOT_READ_DASH,
+  MERGED_STAT_LABEL,
+  NOT_READ,
+  PULSE_WINDOW,
   SEEDED_ACTIVE_LOOPS,
   SEEDED_AUTO_MERGE,
   SEEDED_FLIGHT_SENTENCE,
-  SEEDED_PULSE,
   SEEDED_QUEUE,
   SEEDED_QUEUE_BEYOND_HEAD,
   SEEDED_STATS,
+  STAT_TILE_COUNT,
+  dashboardPayload,
+  expectedMergedStat,
+  expectedPulse,
 } from "../support/dashboard";
 import { SEED_OWNER, SEED_PERSONAL_TENANT, SEED_TENANT } from "../support/seed";
 import { signIn } from "../support/session";
@@ -109,13 +114,16 @@ async function enterDashboard(context: BrowserContext, page: Page, slug: string)
   await selectWorkspace(context, slug);
   // The seed is demo data: the dashboard shows live data by default (DJ.3, #1316), so this leg
   // asks for the seed's origin to read mockup 02 from it.
-  await page.goto("/dashboard?origin=seeded");
+  await page.goto(`/dashboard?origin=${SEEDED_ORIGIN}`);
 
   // The greeting is client-rendered from the reader's own clock, so waiting for it to name
   // somebody is also waiting for hydration — which every interactive assertion below needs
   // and which none of them should have to wait for itself.
   await expect(page.getByRole("heading", { level: 1 })).toContainText(GREETED_NAME);
 }
+
+/** The data origin every leg here asks the dashboard for — the seed's. */
+const SEEDED_ORIGIN = "seeded";
 
 /** The dashboard, as a landmark — everything a test asserts on is inside it. */
 function dashboard(page: Page): Locator {
@@ -199,7 +207,7 @@ test.describe("the dashboard renders the seeded workspace", () => {
     await expect(dashboard(page)).toContainText(/since midnight UTC\./);
   });
 
-  test("the four stat tiles carry the seeded figures", async ({ page }) => {
+  test("the four stat tiles carry the seeded figures", async ({ context, page }) => {
     for (const stat of SEEDED_STATS) {
       const tile = statTile(page, stat.label);
 
@@ -207,9 +215,23 @@ test.describe("the dashboard renders the seeded workspace", () => {
       await expect(tile.locator(".ou-stat__delta"), stat.label).toHaveText(stat.detail);
     }
 
+    // *PRs merged · 7d* is a windowed metric of whole UTC days over a seed timed in seconds
+    // before `now()`, so its figure moves with the hour (#2025) — the page is held to the
+    // payload it was drawn from. That the seed reaches the window at all is asserted too: a
+    // null or a zero here would be the tile drawing a workspace the seed did not write.
+    const { merged7d } = (await dashboardPayload(context, SEEDED_ORIGIN)).stats;
+    const merged = statTile(page, MERGED_STAT_LABEL);
+
+    expect(merged7d.count, "the seed merges runs inside the seven-day window").toBeGreaterThan(0);
+
+    const drawn = expectedMergedStat({ ...merged7d, count: merged7d.count ?? 0 });
+
+    await expect(merged.locator(".ou-stat__value"), MERGED_STAT_LABEL).toHaveText(drawn.value);
+    await expect(merged.locator(".ou-stat__delta"), MERGED_STAT_LABEL).toHaveText(drawn.detail);
+
     // Four tiles and no more: a fifth would be a figure nobody has agreed on, and the row is
     // built from a fixed list precisely so a refused aggregate keeps its shape.
-    await expect(dashboard(page).locator(".ou-stat")).toHaveCount(SEEDED_STATS.length);
+    await expect(dashboard(page).locator(".ou-stat")).toHaveCount(STAT_TILE_COUNT);
   });
 
   test("the active-loops table draws the three runs in lifecycle order", async ({ page }) => {
@@ -276,10 +298,23 @@ test.describe("the dashboard renders the seeded workspace", () => {
     }
   });
 
-  test("the pulse card reports the three seeded rates", async ({ page }) => {
+  test("the pulse card reports the three seeded rates", async ({ context, page }) => {
     const card = page.getByRole("region", { name: "Loop pulse" });
+    // Windowed metrics, like *PRs merged · 7d*: the page is held to its payload, and the
+    // payload to having measured something — the seed closes fifty runs.
+    const { pulse } = await dashboardPayload(context, SEEDED_ORIGIN);
 
-    for (const meter of SEEDED_PULSE) {
+    expect(pulse.mergeRate, "the seed's merge rate").not.toBeNull();
+    expect(pulse.avgCycleSeconds, "the seed's cycle time").not.toBeNull();
+    expect(pulse.interventions7d, "the seed's interventions").not.toBeNull();
+
+    const meters = expectedPulse({
+      mergeRate: pulse.mergeRate ?? 0,
+      avgCycleSeconds: pulse.avgCycleSeconds ?? 0,
+      interventions7d: pulse.interventions7d ?? 0,
+    });
+
+    for (const meter of meters) {
       // The bar is the announced one here — it carries the figure in words for a reader who
       // cannot see the number beside it — so it is addressed by its accessible name.
       const bar = card.getByRole("progressbar", { name: meter.label });
@@ -288,11 +323,10 @@ test.describe("the dashboard renders the seeded workspace", () => {
       await expect(card.getByText(meter.value, { exact: true }), meter.label).toBeVisible();
     }
 
-    // The merge rate is measured over fourteen days and the other two over seven, so each row
-    // prints its own window: the head's `7 days` tag would otherwise speak for a figure it
-    // does not cover, which is the one thing on this card that would be quietly wrong.
-    await expect(card.getByText("14 days")).toBeVisible();
-    await expect(card.getByText("7 days")).toHaveCount(3);
+    // Each row prints its own window rather than leaning on the head's tag (#437 made all
+    // three seven days): the head's tag and one per row, and no other window on the card.
+    await expect(card.getByText(PULSE_WINDOW, { exact: true })).toHaveCount(meters.length + 1);
+    await expect(card).not.toContainText("14 days");
 
     // Nothing is drawn as unmeasured: this workspace has closed fifty runs.
     await expect(card).not.toContainText(EMPTY_STATES.pulse);
@@ -429,11 +463,13 @@ test.describe("the dashboard tells the truth about an empty workspace", () => {
     // whole of `main` would fail on the greeting's grammar and prove nothing about the cards.
     const cards = dashboard(page).locator(".dash-grid");
 
-    // The em dash is what a card draws when a figure **could not be read**. A workspace that
-    // has simply never run anything must not draw it: *nothing has happened* and *nobody
+    // *Could not be read* is what a card says when its figure was refused. A workspace that
+    // has simply never run anything must not say it: *nothing has happened* and *nobody
     // could ask* are different facts, and #86's whole rule is that they may not render
-    // alike. This is the assertion that keeps the two apart end to end.
-    await expect(cards).not.toContainText(NOT_READ_DASH);
+    // alike. This is the assertion that keeps the two apart end to end. (The em dash alone
+    // no longer marks a failure — since DJ.2 it is also *no data*, drawn beside the sentence
+    // the tiles test above asserts.)
+    await expect(cards).not.toContainText(NOT_READ);
 
     // Nor any of the mockup's own issue numbers, which are the fiction this page is drawn
     // from: `#4xx` on an empty workspace would be a card falling back to the artwork.
@@ -540,15 +576,19 @@ test.describe("the dashboard is drawn in both palettes", () => {
   /**
    * What a screenshot must not be taken of.
    *
-   * Two things on this page are honestly different in every render, and masking them is what
+   * Three things on this page are honestly different between renders, and masking them is what
    * makes the rest of it comparable rather than what hides a failure:
    *
    *   * the **greeting**, whose daypart is the reader's own clock — a baseline recorded in
    *     the afternoon would fail every morning;
    *   * the **Elapsed** column, which counts from each run's `started_at` and is a second
-   *     older by the time the shutter closes.
+   *     older by the time the shutter closes;
+   *   * the **windowed metrics** — the subline's *merged since midnight UTC*, the
+   *     *PRs merged · 7d* figure and delta, and the pulse card's figures and bars — which are
+   *     whole UTC days over a seed timed in seconds before `now()`, so they move with the hour
+   *     the stack came up (#2025).
    *
-   * Both are asserted *as text* by the seeded group above, at the precision they can honestly
+   * All are asserted *as text* by the seeded group above, at the precision they can honestly
    * be asserted at. What is left under the mask is what a screenshot is actually for: the
    * grid, the type, the chrome and the palette.
    */
@@ -556,6 +596,9 @@ test.describe("the dashboard is drawn in both palettes", () => {
     return [
       page.getByRole("heading", { level: 1 }),
       page.getByRole("table", { name: "Loops running right now" }).locator(".ou-table__cell--mono"),
+      dashboard(page).locator(".dash__sub"),
+      statTile(page, MERGED_STAT_LABEL).locator(".ou-stat__value, .ou-stat__delta"),
+      page.getByRole("region", { name: "Loop pulse" }).locator(".dash-pulse__value, .ou-meter"),
     ];
   }
 
