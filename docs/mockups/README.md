@@ -47,15 +47,24 @@ Google Fonts when online and fall back to system faces offline.
 
 ## Design system
 
-Everything shares `assets/ouroboros.css`, derived from the brand logo
-(`logo-unsplit.png` in the repo root — electric-cyan circuit snake on charcoal):
+> **Chrome and type follow the spec, not these pages.** The mockups are the design source of
+> truth for page **content**. For the shell, the page head, typography, elevation and glow,
+> the product follows [`../DESIGN_SYSTEM_APP_SHELL.md`](../DESIGN_SYSTEM_APP_SHELL.md), and
+> where a mockup differs the spec wins. The mockups are deliberately not restyled
+> (decision P8 of [`../ROADMAP_UIUX_APP_SHELL.md`](../ROADMAP_UIUX_APP_SHELL.md)); the
+> approved dashboard design is in [`../design/polish/`](../design/polish/README.md).
+
+What the mockup pages themselves are drawn with — everything shares `assets/ouroboros.css`,
+derived from the brand logo (`logo-unsplit.png` in the repo root — electric-cyan circuit snake
+on charcoal):
 
 - **Committed dark identity** — ground `#12181d`, surfaces `#171f26`, ink `#e9f2f6`.
-- **Accent** electric cyan `#3dd6f5`; its glow is reserved for *live* things (running
-  loops, primary actions, the active nav item). Semantic green/amber/red and a violet
-  hue for model/LLM chips stay distinct from the accent.
+- **Accent** electric cyan `#3dd6f5`; the pages also glow on primary actions and the active
+  nav item, which the product does not — there, glow means *live* only. Semantic
+  green/amber/red and a violet hue for model/LLM chips stay distinct from the accent.
 - **Type** — Chakra Petch (display/headings), IBM Plex Sans (UI), IBM Plex Mono (data,
-  code, identifiers).
+  code, identifiers) as drawn here. The product keeps Chakra Petch for the wordmark and the
+  page title alone.
 - **The palette the product uses** — this stylesheet is dark-only and stays that way; it is
   the design source of truth for page anatomy, not for colour. Both palettes as tokens are
   [`../design/tokens.css`](../design/tokens.css), documented with their measured contrast in
