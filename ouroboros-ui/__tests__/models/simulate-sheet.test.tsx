@@ -268,7 +268,7 @@ describe("the answer — the Z.1 story, verbatim", () => {
     expect(hops).toHaveLength(2);
     expect(hops[0]).toHaveTextContent("coder-max");
     expect(hops[0]).toHaveTextContent("→ claude-fable-5 · Anthropic Claude");
-    expect(hops[0]).toHaveTextContent("kept");
+    expect(hops[0]).toHaveTextContent("Kept");
     expect(hops[0]).toHaveTextContent("Primary · healthy · 42ms");
     expect(hops[0]).not.toHaveClass("models-simulate__hop--dropped");
   });
@@ -364,7 +364,7 @@ describe("a fail_run — the dead primary under a floor, as a designed outcome",
     expect(hops).toHaveLength(3);
     for (const hop of hops) {
       expect(hop).toHaveClass("models-simulate__hop--dropped");
-      expect(hop).toHaveTextContent("dropped");
+      expect(hop).toHaveTextContent("Dropped");
     }
     expect(hops[0]).toHaveTextContent("Primary dropped — Anthropic Claude is unreachable (503 upstream).");
     expect(hops[1]).toHaveTextContent("Fallback 1 dropped — this route may not degrade below hop 1.");

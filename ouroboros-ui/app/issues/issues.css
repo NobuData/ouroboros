@@ -570,7 +570,7 @@
 /* The mockup's display-face title under the meta line. */
 .issues-panel__title {
   margin: var(--sp-2) 0 var(--sp-4);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-lg);
   font-weight: 600;
   line-height: var(--lh-snug);
@@ -771,10 +771,8 @@
 
 .issues-panel__trace-head {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
   list-style: none;
   cursor: pointer;
 }

@@ -62,7 +62,7 @@ function live(onConfirm: (id: string) => void = vi.fn()): PresenceSource {
 
 /** The card's region. */
 function card(): HTMLElement {
-  return screen.getByRole("region", { name: "AI PRESENCE" });
+  return screen.getByRole("region", { name: "AI presence" });
 }
 
 describe("the preview", () => {
@@ -83,7 +83,7 @@ describe("the preview", () => {
     expect(within(card()).getByText("arrives with AI presence (#546)")).toBeInTheDocument();
     expect(PRESENCE_ARRIVES).toContain("#546");
     // The region answers to its title alone, whatever state the card is in.
-    expect(document.getElementById("presence")).toHaveTextContent(/^AI PRESENCE$/);
+    expect(document.getElementById("presence")).toHaveTextContent(/^AI presence$/);
   });
 
   it("names the thread a preview to a screen reader, described by its arrival", () => {

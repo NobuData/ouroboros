@@ -108,7 +108,7 @@ export function farmHeadline(page: FarmPage | null): string {
 /* ------------------------------------------------------------------ the head's actions */
 
 /** The mark an unbuilt control carries in its text, as the sidebar's *soon* rows do. */
-export const SOON_MARK = "soon";
+export const SOON_MARK = "Soon";
 
 /** One action in the page head — see {@link FARM_ACTIONS}. */
 export interface FarmAction {

@@ -133,7 +133,7 @@ export function SubnavSoon({ label, note }: SubnavSoonProps) {
   return (
     <span className="ou-subnav__soon" title={`${label} — ${note}`}>
       {label}
-      <span className="ou-subnav__mark">soon</span>
+      <span className="ou-subnav__mark">Soon</span>
     </span>
   );
 }

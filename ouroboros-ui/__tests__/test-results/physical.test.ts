@@ -128,10 +128,10 @@ describe("a breach", () => {
 });
 
 describe("the pill", () => {
-  it("is pass or FAIL, as the mockup writes them", () => {
+  it("is pass or fail, re-cased from the mockup's FAIL (FM.1)", () => {
     expect(verdictPill("passed")).toEqual({ text: "pass", tone: "ok" });
-    expect(verdictPill("failed")).toEqual({ text: "FAIL", tone: "err" });
-    expect(verdictPill("error")).toEqual({ text: "ERROR", tone: "err" });
+    expect(verdictPill("failed")).toEqual({ text: "fail", tone: "err" });
+    expect(verdictPill("error")).toEqual({ text: "error", tone: "err" });
     expect(verdictPill("flaky")).toEqual({ text: "flaky", tone: "warn" });
     expect(verdictPill("skipped")).toEqual({ text: "skipped", tone: "neutral" });
   });
@@ -197,7 +197,7 @@ describe("the card", () => {
     expect(group?.rows.map((row) => [row.name, row.pill.text, row.failing])).toEqual([
       ["Power-loss mid-flash recovery", "pass", false],
       ["CAN bus frame order under 90% load", "pass", false],
-      ["Motor overshoot on e-stop release", "FAIL", true],
+      ["Motor overshoot on e-stop release", "fail", true],
       ["BLE beacon in dual-slot-corrupt state", "pass", false],
     ]);
     expect(group?.rows[2]?.procedure).toBe("dyno bench releases e-stop under 2 Nm load, 3 trials");
@@ -215,7 +215,7 @@ describe("the card", () => {
       expect(row.measured).toEqual([]);
       expect(row.procedure).toBeNull();
     }
-    expect(group?.rows[2]?.pill.text).toBe("FAIL");
+    expect(group?.rows[2]?.pill.text).toBe("fail");
   });
 
   it("draws a case with no measurement plain among measured ones, without calling the suite degraded", () => {

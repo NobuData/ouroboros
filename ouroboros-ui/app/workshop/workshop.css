@@ -21,7 +21,6 @@
 .wk-title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--f-disp);
   font-size: var(--t-2xl);
   font-weight: 700;
   letter-spacing: var(--tr-tight);
@@ -47,7 +46,7 @@
 .wk-heading {
   margin: 0 0 var(--sp-5);
   color: var(--ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xl);
   font-weight: 600;
   line-height: var(--lh-snug);

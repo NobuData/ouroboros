@@ -134,7 +134,7 @@ function DevSignInFields({ onSignedIn = reread }: DevSignInProps) {
 
   return (
     <>
-      <p className="login-or">development sign-in</p>
+      <p className="login-or">Development sign-in</p>
 
       <form onSubmit={(event) => void submit(event)}>
         <TextField

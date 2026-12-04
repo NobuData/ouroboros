@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { request } from "@playwright/test";
 
-import { AUTH_STATE_PATH, BASE_URL, CAPTURE_USER } from "./settings.ts";
+import { AUTH_HEADERS, AUTH_STATE_PATH, BASE_URL, CAPTURE_USER } from "./settings.ts";
 
 /**
  * Signs in once before any capture and saves the session for every one of them (CZ.1, #1170).
@@ -20,7 +20,10 @@ export default async function globalSetup(): Promise<void> {
   try {
     let response;
     try {
-      response = await context.post("/api/auth/sign-in/email", { data: CAPTURE_USER });
+      response = await context.post("/api/auth/sign-in/email", {
+        data: CAPTURE_USER,
+        headers: AUTH_HEADERS,
+      });
     } catch (error) {
       throw new Error(
         `cannot reach the app at ${BASE_URL} — start the seeded stack (yarn dev) or set ` +

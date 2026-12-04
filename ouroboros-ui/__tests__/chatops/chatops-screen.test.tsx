@@ -836,8 +836,8 @@ describe("a revoked or failing connection's history (#545)", () => {
     expect(within(history).queryByRole("button", { name: /^Unbind/ })).toBeNull();
     expect(within(history).queryByRole("region", { name: UNLINKED_LABEL })).toBeNull();
     // The side cards that write — commands, routing, AI presence — are not drawn.
-    expect(screen.queryByRole("region", { name: "COMMANDS" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "WHAT GETS PUBLISHED WHERE" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Commands" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "What gets published where" })).toBeNull();
   });
 
   it("still chooses between the channels that were bound", () => {

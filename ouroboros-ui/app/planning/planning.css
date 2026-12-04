@@ -62,10 +62,8 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* ---------- the grid ---------- */
@@ -287,11 +285,9 @@
 /* The mockup's `card-title` treatment for `DRAFT — 6 TICKETS`. */
 .planning-gen__drafts-title {
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .planning-gen__rows {
@@ -398,10 +394,9 @@
   border-radius: var(--r-sm);
   background: var(--raised);
   color: var(--ink-dim);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 .planning-mgram--gh {
@@ -547,10 +542,8 @@
   align-self: end;
   padding: 0 0 var(--sp-4) var(--sp-5);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -779,9 +772,8 @@
   justify-content: center;
   width: 0;
   color: var(--accent);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
   white-space: nowrap;
 }
 
@@ -881,8 +873,6 @@
 .planning-epic__heading {
   color: var(--ink-dim);
   font-size: var(--t-sm);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .planning-epic__note {

@@ -67,10 +67,8 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* ---------- the range segment ---------- */
@@ -215,7 +213,7 @@
 
 /*
  * Drawn over the cards beside and below, so the row's geometry never moves when it opens. The
- * caption's uppercase mono is reset: the popover is prose.
+ * caption's faint small type is reset: the popover is prose.
  */
 .insights-kpi__popover {
   position: absolute;
@@ -248,10 +246,8 @@
 .insights-kpi__popover-heading {
   margin-top: var(--sp-2);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .insights-kpi__popover-text {
@@ -734,17 +730,15 @@
   min-width: 0;
 }
 
-/* The caption is the stat tile's: uppercase mono, faint. */
+/* The caption is the stat tile's: a sentence-case label, faint (FM.1). */
 .insights-dora__label {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .insights-dora__value {
@@ -852,10 +846,8 @@
 .insights-digest__heading {
   margin: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /*

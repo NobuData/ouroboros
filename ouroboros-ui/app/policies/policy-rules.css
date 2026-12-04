@@ -152,10 +152,9 @@
 .policy-rule__or {
   margin: 0;
   color: var(--ink);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
 }
 
 .policy-rule__group {

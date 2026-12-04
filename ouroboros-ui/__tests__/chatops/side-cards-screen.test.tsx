@@ -86,9 +86,9 @@ describe("where the cards sit", () => {
     const side = document.querySelector(".chatops__side")!;
 
     expect([...side.children].map((card) => card.getAttribute("aria-labelledby")).map((id) => document.getElementById(id!)!.textContent)).toEqual([
-      "COMMANDS",
-      "WHAT GETS PUBLISHED WHERE",
-      "AI PRESENCE",
+      "Commands",
+      "What gets published where",
+      "AI presence",
       BOUND_TITLE,
     ]);
   });
@@ -96,18 +96,18 @@ describe("where the cards sit", () => {
   it("points the AI-presence preview at the commands card that is on the page", () => {
     render(<Screen />);
 
-    const pointer = within(screen.getByRole("region", { name: "AI PRESENCE" })).getByRole("link", {
+    const pointer = within(screen.getByRole("region", { name: "AI presence" })).getByRole("link", {
       name: "today, the /ouro commands do this deterministically →",
     });
     const target = document.getElementById(pointer.getAttribute("href")!.slice(1));
 
-    expect(target).toBe(screen.getByRole("region", { name: "COMMANDS" }));
+    expect(target).toBe(screen.getByRole("region", { name: "Commands" }));
   });
 
   it("keeps the AI-presence preview when no mirror can be shown", () => {
     render(<Screen page={{ ok: true, value: { ...BOUND, grammar: { ok: false, reason: "The grammar could not be loaded." } } }} />);
 
-    expect(screen.getByRole("region", { name: "AI PRESENCE" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "AI presence" })).toBeInTheDocument();
   });
 
   it("shows Manage in Settings once — in the routing card", () => {
@@ -122,9 +122,9 @@ describe("where the cards sit", () => {
   it("is not there at all before a channel is bound", () => {
     render(<Screen page={{ ok: true, value: chatOpsPage() }} />);
 
-    expect(screen.queryByRole("region", { name: "COMMANDS" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "WHAT GETS PUBLISHED WHERE" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "AI PRESENCE" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Commands" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "What gets published where" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "AI presence" })).toBeNull();
     expect(screen.getByRole("link", { name: "Manage in Settings →" }).closest(".chatops__foot")).not.toBeNull();
   });
 
@@ -142,9 +142,9 @@ describe("where the cards sit", () => {
       />,
     );
 
-    expect(within(screen.getByRole("region", { name: "COMMANDS" })).getByText(COMMANDS_UNREAD)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Commands" })).getByText(COMMANDS_UNREAD)).toBeInTheDocument();
     expect(
-      within(screen.getByRole("region", { name: "WHAT GETS PUBLISHED WHERE" })).getByText(ROUTES_UNREAD),
+      within(screen.getByRole("region", { name: "What gets published where" })).getByText(ROUTES_UNREAD),
     ).toBeInTheDocument();
     expect(screen.getByRole("region", { name: BOUND_TITLE })).toBeInTheDocument();
     expect(box()).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("the routing card's writes", () => {
   it("offers a reader who may not edit no control in either card but Try it", () => {
     render(<Screen mayAdminister={false} />);
 
-    const routing = screen.getByRole("region", { name: "WHAT GETS PUBLISHED WHERE" });
+    const routing = screen.getByRole("region", { name: "What gets published where" });
 
     expect(within(routing).queryByRole("switch")).toBeNull();
     expect(within(routing).queryByRole("combobox")).toBeNull();

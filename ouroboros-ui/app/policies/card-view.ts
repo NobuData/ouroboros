@@ -100,7 +100,7 @@ export const FOOTER_LINE = "Policies are versioned — changes appear in the aud
 export const EDIT_AS_CODE = "Edit as code";
 
 /** The marker beside it until policy-as-code exists. */
-export const SOON = "soon";
+export const SOON = "Soon";
 
 /** What stands where the link's destination would be. */
 export const EDIT_AS_CODE_SOON =

@@ -93,8 +93,8 @@ describe("scaling and theming", () => {
 });
 
 describe("the meta strip", () => {
-  it("draws the mockup's faint uppercase mono labels and dim mono values", () => {
-    expect(rule("\\.analyzer-strip__label")).toMatch(/text-transform:\s*uppercase/);
+  it("draws faint sentence-case labels (FM.1) and dim mono values", () => {
+    expect(rule("\\.analyzer-strip__label")).not.toMatch(/text-transform:\s*uppercase/);
     expect(rule("\\.analyzer-strip__label")).toMatch(/color:\s*var\(--ink-faint\)/);
     expect(rule("\\.analyzer-strip__value")).toMatch(/font-family:\s*var\(--f-mono\)/);
     expect(rule("\\.analyzer-strip__value")).toMatch(/color:\s*var\(--ink-dim\)/);
@@ -174,7 +174,7 @@ describe("the suggestion cards (#518)", () => {
     expect(rule("\\.analyzer-sugg__row \\+ \\.analyzer-sugg__row")).toMatch(/border-top:\s*1px solid var\(--line\)/);
     expect(rule("\\.analyzer-sugg__evidence")).toMatch(/font-family:\s*var\(--f-mono\)/);
     expect(rule("\\.analyzer-sugg__evidence")).toMatch(/color:\s*var\(--ink-mut\)/);
-    expect(rule("\\.analyzer-sugg__label")).toMatch(/text-transform:\s*uppercase/);
+    expect(rule("\\.analyzer-sugg__label")).not.toMatch(/text-transform:\s*uppercase/);
     expect(rule("\\.analyzer-sugg__label")).toMatch(/color:\s*var\(--ink-faint\)/);
   });
 
@@ -241,8 +241,8 @@ describe("the consequence preview, the dismissal and the spike draft (#518)", ()
 });
 
 describe("a suggestion's Details sheet (#518)", () => {
-  it("heads each part with the mockup's faint uppercase mono label", () => {
-    expect(rule("\\.analyzer-sd__heading")).toMatch(/text-transform:\s*uppercase/);
+  it("heads each part with a faint sentence-case label (FM.1)", () => {
+    expect(rule("\\.analyzer-sd__heading")).not.toMatch(/text-transform:\s*uppercase/);
     expect(rule("\\.analyzer-sd__heading")).toMatch(/color:\s*var\(--ink-faint\)/);
   });
 
@@ -332,7 +332,7 @@ describe("the predicted-vs-measured card (#520)", () => {
   it("gives a confounded figure neither clean hue, and marks it with an outlined word", () => {
     expect(rule("\\.analyzer-pv__value--confounded")).not.toMatch(/--ok|--warn/);
     expect(rule("\\.analyzer-pv__flag")).toMatch(/border:\s*1px dashed var\(--line-control\)/);
-    expect(rule("\\.analyzer-pv__flag")).toMatch(/text-transform:\s*uppercase/);
+    expect(rule("\\.analyzer-pv__flag")).not.toMatch(/text-transform:\s*uppercase/);
     expect(rule("\\.analyzer-pv__value--pending")).not.toMatch(/--ok|--warn/);
   });
 
@@ -376,9 +376,9 @@ describe("the predicted-vs-measured card (#520)", () => {
 });
 
 describe("the how-it-works card (#520)", () => {
-  it("draws the mockup's step: an accent uppercase mono label, a faint number, a muted line", () => {
-    expect(rule("\\.analyzer-hiw__label")).toMatch(/font-family:\s*var\(--f-mono\)/);
-    expect(rule("\\.analyzer-hiw__label")).toMatch(/text-transform:\s*uppercase/);
+  it("draws the mockup's step: an accent sentence-case label, a faint number, a muted line", () => {
+    expect(rule("\\.analyzer-hiw__label")).toMatch(/font-family:\s*var\(--f-ui\)/);
+    expect(rule("\\.analyzer-hiw__label")).not.toMatch(/text-transform:\s*uppercase/);
     expect(rule("\\.analyzer-hiw__label")).toMatch(/color:\s*var\(--accent\)/);
     expect(rule("\\.analyzer-hiw__number")).toMatch(/color:\s*var\(--ink-faint\)/);
     expect(rule("\\.analyzer-hiw__desc")).toMatch(/color:\s*var\(--ink-mut\)/);
@@ -417,9 +417,9 @@ describe("the cold states and the unread page (#521)", () => {
     expect(rule("\\.analyzer-state__text")).toMatch(/line-height:\s*var\(--lh-body\)/);
   });
 
-  it("rules what the analyzer reads off from what the state says, under a faint uppercase label", () => {
+  it("rules what the analyzer reads off from what the state says, under a faint sentence-case label", () => {
     expect(rule("\\.analyzer-state__reads")).toMatch(/border-top:\s*1px solid var\(--line\)/);
-    expect(rule("\\.analyzer-state__label")).toMatch(/text-transform:\s*uppercase/);
+    expect(rule("\\.analyzer-state__label")).not.toMatch(/text-transform:\s*uppercase/);
     expect(rule("\\.analyzer-state__label")).toMatch(/color:\s*var\(--ink-faint\)/);
   });
 

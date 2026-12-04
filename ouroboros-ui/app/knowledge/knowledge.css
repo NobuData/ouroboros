@@ -760,11 +760,9 @@
 .knowledge-new-playbook__legend {
   margin: 0 0 var(--sp-4);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-new-playbook__list {
@@ -834,10 +832,8 @@
 
 .knowledge-new-playbook__facts dt {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-new-playbook__facts dd {
@@ -921,10 +917,8 @@
   flex: none;
   width: 6.625rem;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-profile__value {
@@ -988,11 +982,9 @@
 .knowledge-profile__env-eyebrow {
   margin: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* `v3 · edited by Ken, 9d ago` — the version in force, beside the eyebrow. */
@@ -1375,11 +1367,9 @@
 
 .knowledge-import__files thead th {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-import__caption {
@@ -1435,11 +1425,9 @@
 .knowledge-import__kind-title {
   margin: 0 0 var(--sp-4);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-import__list {
@@ -1581,10 +1569,8 @@
   flex: none;
   width: 4.625rem;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-scope__step--current .knowledge-scope__level {
@@ -1714,11 +1700,9 @@
 .knowledge-preview__heading {
   margin: 0 0 var(--sp-3);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .knowledge-preview__policy,

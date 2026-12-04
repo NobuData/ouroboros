@@ -61,7 +61,7 @@ describe("the rows", () => {
   it("are the grammar's commands, in the grammar's order, under the mockup's title", () => {
     render(Commands());
 
-    expect(screen.getByRole("region", { name: "COMMANDS" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Commands" })).toBeInTheDocument();
     expect(rows().map((one) => one.querySelector("code")!.textContent)).toEqual(
       commands().map((command) => `/ouro ${command.usage}`),
     );

@@ -167,7 +167,7 @@ export function verdictWord(verdict: Measurement["verdict"]): string {
 export const DELIVERED_MARK = "✓";
 
 /** The mark a confounded measurement carries beside its figure. */
-export const CONFOUNDED_MARK = "confounded";
+export const CONFOUNDED_MARK = "Confounded";
 
 /**
  * A row's measured line.
@@ -493,7 +493,7 @@ export function ingestLine(manifest: AnalysisManifest | null): IngestLine {
 }
 
 /** What precedes each absent source under the ingest step. */
-export const NOT_READ_LABEL = "not read";
+export const NOT_READ_LABEL = "Not read";
 
 /** The tenant-locality footer, verbatim from the mockup. */
 export const LOCALITY_NOTE = "Runs on your build farm's data. Nothing leaves the tenant.";

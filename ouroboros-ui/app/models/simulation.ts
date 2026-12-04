@@ -170,8 +170,8 @@ export function outcomeLabel(outcome: Resolution["outcome"]): string {
 
 /** The word beside each hop, per decision. The contract's own two words. */
 export const DECISION_WORD: Readonly<Record<ResolutionHop["decision"], string>> = {
-  kept: "kept",
-  dropped: "dropped",
+  kept: "Kept",
+  dropped: "Dropped",
 };
 
 /**

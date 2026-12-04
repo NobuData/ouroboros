@@ -294,8 +294,6 @@
 .run-handoff__label {
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
   color: var(--ink-mut);
 }
 
@@ -471,10 +469,9 @@
 }
 
 .run-step__name {
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
   color: var(--ink-mut);
 }
 
@@ -813,7 +810,6 @@
   font-family: var(--f-mono);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wider);
 }
 
 .run-entry__actor--plan {

@@ -11,6 +11,14 @@ import { SCREENSHOTS_DIR } from "./lib/manifest.ts";
 export const BASE_URL = process.env.OURO_DOCS_CAPTURE_BASE_URL || "http://localhost:3000";
 
 /**
+ * Headers for the harness's own API calls (sign-in, workspace switch). A browser sends
+ * `Origin` on every POST; Better Auth refuses a cookie-carrying POST without one
+ * (`MISSING_OR_NULL_ORIGIN`) unless the service runs under `NODE_ENV=test`, as the e2e stack
+ * does. Sending it makes the harness work against `yarn dev` too.
+ */
+export const AUTH_HEADERS: Readonly<Record<string, string>> = { origin: new URL(BASE_URL).origin };
+
+/**
  * The seeded owner the harness signs in as, with the development seed's password
  * (`ouroboros-db/migrations/R__dev_seed.sql`). Email/password sign-in answers only where
  * `ouroboros-rest` is not running in production, which is the point: this is demo data on

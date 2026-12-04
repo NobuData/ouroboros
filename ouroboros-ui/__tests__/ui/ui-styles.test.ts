@@ -396,8 +396,8 @@ describe("the in-pane chrome", () => {
     const mark = rule("\\.ou-subnav__mark");
 
     expect(mark).toMatch(/border:\s*1px solid var\(--line\)/);
-    expect(mark).toMatch(/font-family:\s*var\(--f-mono\)/);
-    expect(mark).toMatch(/text-transform:\s*uppercase/);
+    expect(mark).toMatch(/font-family:\s*var\(--f-ui\)/);
+    expect(mark).not.toMatch(/text-transform:\s*uppercase/);
   });
 
   it("reserves the asking rim for the bar that wants a decision", () => {

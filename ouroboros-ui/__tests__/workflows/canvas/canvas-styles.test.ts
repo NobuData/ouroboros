@@ -162,12 +162,12 @@ describe("the stage node", () => {
     expect(CODE).not.toMatch(/\.selected \.studio-node__port/);
   });
 
-  it("sets the type line in mono small caps in the treatment's hue, and the title in the UI face", () => {
+  it("sets the type line as a sentence-case label in the treatment's hue, and the title in the UI face", () => {
     const typeLine = rule("\\.studio-node__kind");
 
-    expect(typeLine).toMatch(/font-family:\s*var\(--f-mono\)/);
-    expect(typeLine).toMatch(/text-transform:\s*uppercase/);
-    expect(typeLine).toMatch(/letter-spacing:\s*var\(--tr-wider\)/);
+    expect(typeLine).toMatch(/font-family:\s*var\(--f-ui\)/);
+    expect(typeLine).not.toMatch(/text-transform:\s*uppercase/);
+    expect(typeLine).not.toMatch(/letter-spacing/);
     expect(typeLine).toMatch(/color:\s*var\(--studio-node-hue\)/);
     expect(rule("\\.studio-node__glyph")).toMatch(/margin-inline-end:\s*var\(--sp-2\)/);
     expect(rule("\\.studio-node__title")).toMatch(/overflow-wrap:\s*anywhere/);

@@ -116,7 +116,7 @@ export function BriefCard({ featured, mayDraft, onLandPipeline, titleId }: Brief
           <>
             <span className="research__brief-id">{brief.investigation.displayId}</span>
             {" — "}
-            <span className="research__brief-title">{briefTitle(brief)}</span>
+            <span>{briefTitle(brief)}</span>
           </>
         }
         titleId={titleId}

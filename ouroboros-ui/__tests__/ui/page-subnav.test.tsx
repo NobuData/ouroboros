@@ -110,8 +110,8 @@ describe("a tab whose surface is not built yet", () => {
 
     const tab = screen.getByText("Spend", { selector: ".ou-subnav__soon" });
 
-    expect(tab).toHaveTextContent("soon");
-    expect(tab.querySelector(".ou-subnav__mark")).toHaveTextContent("soon");
+    expect(tab).toHaveTextContent("Soon");
+    expect(tab.querySelector(".ou-subnav__mark")).toHaveTextContent("Soon");
   });
 
   it("says which surface owns it, because `soon` on its own answers nothing", () => {

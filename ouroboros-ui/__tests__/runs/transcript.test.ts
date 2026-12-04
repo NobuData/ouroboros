@@ -47,15 +47,15 @@ describe("the seeded nine", () => {
 
   it("draw the mockup's chips, tags and head notes in order", () => {
     expect(views.map((view) => [view.actorLabel, view.tag, view.headNote])).toEqual([
-      ["PLAN", null, null],
-      ["TOOL", "read_file", null],
-      ["CLAUDE-FABLE-5", null, null],
-      ["TOOL", "edit_file", "drivers/can/telemetry_buf.c"],
-      ["TOOL", "run_tests", null],
-      ["GATE", null, null],
-      ["CLAUDE-FABLE-5", null, null],
-      ["TOOL", "edit_file", "drivers/can/isr_fastpath.c"],
-      ["TOOL", "run_tests", "twister -T tests/telemetry --load-profile"],
+      ["Plan", null, null],
+      ["Tool", "read_file", null],
+      ["claude-fable-5", null, null],
+      ["Tool", "edit_file", "drivers/can/telemetry_buf.c"],
+      ["Tool", "run_tests", null],
+      ["Gate", null, null],
+      ["claude-fable-5", null, null],
+      ["Tool", "edit_file", "drivers/can/isr_fastpath.c"],
+      ["Tool", "run_tests", "twister -T tests/telemetry --load-profile"],
     ]);
   });
 
@@ -141,10 +141,10 @@ describe("payload readers", () => {
 
 describe("actorLabel", () => {
   it("names a model entry by its model, and says so plainly without one", () => {
-    expect(actorLabel({ actor: "model", modelId: "claude-fable-5" })).toBe("CLAUDE-FABLE-5");
-    expect(actorLabel({ actor: "model" })).toBe("MODEL");
-    expect(actorLabel({ actor: "user" })).toBe("USER");
-    expect(actorLabel({ actor: "system" })).toBe("SYSTEM");
+    expect(actorLabel({ actor: "model", modelId: "claude-fable-5" })).toBe("claude-fable-5");
+    expect(actorLabel({ actor: "model" })).toBe("Model");
+    expect(actorLabel({ actor: "user" })).toBe("User");
+    expect(actorLabel({ actor: "system" })).toBe("System");
   });
 });
 
@@ -169,7 +169,7 @@ describe("the elision marker", () => {
     });
 
     expect(view.elision).toMatch(/^2 entries \(2\.0 KB\) were not kept/);
-    expect(view.actorLabel).toBe("SYSTEM");
+    expect(view.actorLabel).toBe("System");
   });
 
   it("sizes bytes as a person reads them", () => {
@@ -230,7 +230,7 @@ describe("steering", () => {
     );
   });
 
-  it("draws an unmirrored steer at the end as an optimistic USER entry, chip and all", () => {
+  it("draws an unmirrored steer at the end as an optimistic User entry, chip and all", () => {
     const entries = seededEntries();
     const chips = new Map([[-1, deliveryChip("steer", "sending")]]);
 
@@ -238,7 +238,7 @@ describe("steering", () => {
 
     const last = placed.at(-1)!;
     expect(placed).toHaveLength(10);
-    expect(last).toMatchObject({ key: -1, actorLabel: "USER", body: steer.text });
+    expect(last).toMatchObject({ key: -1, actorLabel: "User", body: steer.text });
     expect(last.chip?.label).toBe("Steer · sending");
   });
 
@@ -252,7 +252,7 @@ describe("steering", () => {
     const placed = placeSteers(entries.map((entry) => entryView(entry)), entries, [steer], chips);
 
     expect(placed).toHaveLength(10);
-    expect(placed.at(-1)).toMatchObject({ key: 10, actorLabel: "USER" });
+    expect(placed.at(-1)).toMatchObject({ key: 10, actorLabel: "User" });
     expect(placed.at(-1)!.chip?.label).toBe("Steer · acknowledged");
   });
 

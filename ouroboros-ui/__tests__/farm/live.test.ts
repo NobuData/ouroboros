@@ -132,11 +132,11 @@ describe("bindJob", () => {
 
 describe("liveTitle", () => {
   it("is the mockup's title", () => {
-    expect(liveTitle(job())).toBe("LIVE — forge-01 · #479 Add OTA rollback on failed checksum");
+    expect(liveTitle(job())).toBe("Live — forge-01 · #479 Add OTA rollback on failed checksum");
   });
 
   it("leaves the runner out when the page named none", () => {
-    expect(liveTitle(job({ runner: null }))).toBe("LIVE — #479 Add OTA rollback on failed checksum");
+    expect(liveTitle(job({ runner: null }))).toBe("Live — #479 Add OTA rollback on failed checksum");
   });
 
   it("is the card's bare name while nothing is bound", () => {

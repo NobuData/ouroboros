@@ -95,17 +95,17 @@ export const STEER_SENDING = "Sending…";
 /** Each actor's treatment. */
 export type ActorTone = RunEventEntry["actor"];
 
-/** Each actor's chip — the model's is its id, uppercased, so these are the other five. */
+/** Each actor's chip — the model's is its id, as written, so these are the other five. */
 export const ACTOR_LABEL: Readonly<Record<Exclude<ActorTone, "model">, string>> = {
-  plan: "PLAN",
-  tool: "TOOL",
-  gate: "GATE",
-  user: "USER",
-  system: "SYSTEM",
+  plan: "Plan",
+  tool: "Tool",
+  gate: "Gate",
+  user: "User",
+  system: "System",
 };
 
 /** A model entry with no id — which the contract forbids, drawn honestly if it ever happens. */
-export const UNNAMED_MODEL = "MODEL";
+export const UNNAMED_MODEL = "Model";
 
 /** How an entry's body line is set. */
 export type BodyStyle = "plain" | "faint" | "reason" | "mono" | "warn";
@@ -159,7 +159,7 @@ export interface EntryView {
   readonly dateTime: string;
   /** Which treatment the chip takes. */
   readonly actor: ActorTone;
-  /** `TOOL`, `CLAUDE-FABLE-5`. */
+  /** `Tool`, `claude-fable-5`. */
   readonly actorLabel: string;
   /** The tool's tag, or `null`. */
   readonly tag: string | null;
@@ -353,10 +353,10 @@ export function droppedText(dropped: number): string {
  * The actor chip's word.
  *
  * @param entry The entry.
- * @returns `CLAUDE-FABLE-5` for a model entry, the actor's word otherwise.
+ * @returns `claude-fable-5` for a model entry, the actor's word otherwise.
  */
 export function actorLabel(entry: Pick<RunEventEntry, "actor" | "modelId">): string {
-  if (entry.actor === "model") return entry.modelId?.toUpperCase() ?? UNNAMED_MODEL;
+  if (entry.actor === "model") return entry.modelId ?? UNNAMED_MODEL;
 
   return ACTOR_LABEL[entry.actor];
 }

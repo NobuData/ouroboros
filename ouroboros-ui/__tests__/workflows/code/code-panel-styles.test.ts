@@ -87,12 +87,12 @@ describe("mockup 05's .rp treatments", () => {
     expect(panel).toContain("overflow-y: auto");
   });
 
-  it("heads each section with a faint mono eyebrow", () => {
+  it("heads each section with a faint sentence-case label (FM.1)", () => {
     const head = rule(PANEL, "\\.code-panel__head");
 
-    expect(head).toContain("font-family: var(--f-mono)");
+    expect(head).toContain("font-family: var(--f-ui)");
     expect(head).toContain("color: var(--ink-faint)");
-    expect(head).toContain("text-transform: uppercase");
+    expect(head).not.toContain("text-transform: uppercase");
   });
 
   it("colours the ok glyph, the warn row and dot, and the error mark by their state tokens", () => {

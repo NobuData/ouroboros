@@ -187,10 +187,9 @@
   flex: 1;
   min-width: 12.5rem;
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: var(--tr-tight);
 }
 
 /* The age ticks: tabular digits keep `9m` → `10m` from nudging the question. */
@@ -537,10 +536,9 @@
 .inbox-zero__line {
   margin: 0;
   color: var(--ink-dim);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
 }
 
 .inbox-zero__note {
@@ -577,10 +575,8 @@
   border: 0;
   background: transparent;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
   cursor: pointer;
   /* The count is live: tabular digits keep `· 9` → `· 10` from nudging the pager. */
   font-variant-numeric: tabular-nums;

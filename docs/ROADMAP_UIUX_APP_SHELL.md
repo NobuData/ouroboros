@@ -947,7 +947,7 @@ moves layout.
 
 | Ref | GitHub | Status | Title | Summary | Labels | Parallel | MVP | Complexity | Affected Modules |
 |-----|:------:|:------:|-------|---------|--------|:--------:|:---:|:----------:|------------------|
-| FM.1 | #2033 | 🟡 Open | ouroboros-ui: [FM.1] Typography roles — display, UI and mono | Display face only on wordmark + page title; sentence-case Plex labels; mono for identifiers and numerals; guard test | mvp, polish, ui, design | N (after FM.5) | Y | M | ouroboros-ui, docs, ouroboros-docs |
+| FM.1 | #2033 | 🟢 Done | ouroboros-ui: [FM.1] Typography roles — display, UI and mono | Display face only on wordmark + page title; sentence-case Plex labels; mono for identifiers and numerals; guard test | mvp, polish, ui, design | N (after FM.5) | Y | M | ouroboros-ui, docs, ouroboros-docs |
 | FM.2 | #2034 | 🟡 Open | ouroboros-ui: [FM.2] Elevation & motion tokens | `--shadow-1/2`, `--dur-*`, `--ease-*` in both sheets and both themes; reduced-motion; verifier and preview updated | mvp, polish, ui, design | Y (with FM.1) | Y | S | ouroboros-ui, docs |
 | FM.3 | #2035 | 🟡 Open | ouroboros-ui: [FM.3] Flat controls — button, chip, segmented control, Soon state | Flat primary; token-driven hover/focus transitions; one SegmentedControl; visible Soon tag on unshipped actions | mvp, polish, ui, design | N (after FM.2) | Y | M | ouroboros-ui, ouroboros-docs |
 | FM.4 | #2036 | 🟡 Open | ouroboros-ui: [FM.4] Glow audit — live indicators only | 43 `--accent-glow` uses reduced to the live set; flat active nav; allowlist guard | mvp, polish, ui, shell | N (after FM.3) | Y | S | ouroboros-ui, ouroboros-docs |
@@ -992,7 +992,7 @@ spec § 2:  eyebrow · h1 · subline · actions
 
 ### Issue FM.1 — ouroboros-ui: [FM.1] Typography roles — display, UI and mono
 
-> **GitHub issue:** #2033 · **Status:** 🟡 Open · **Parent epic:** #2029
+> **GitHub issue:** #2033 · **Status:** 🟢 Done · **Parent epic:** #2029
 
 - **Problem Statement:** Every heading level takes Chakra Petch, labels are
   uppercase tracked mono, and the result reads as a console skin rather than
@@ -1931,7 +1931,7 @@ flowchart TB
 Ordered checklist (⊕ = parallelizable within its phase):
 
 1. **Phase 0:** FM.5 (#2037).
-2. **Phase 1:** { FM.1 (#2033) ⊕ FM.2 (#2034) } → FM.3 (#2035) → FM.4 (#2036).
+2. **Phase 1:** { FM.1 (#2033) ✅ ⊕ FM.2 (#2034) } → FM.3 (#2035) → FM.4 (#2036).
 3. **Phase 2:** FN.1 (#2038) ⊕ FN.2 (#2039) ⊕ FN.3 (#2040) ⊕ FN.5 (#2042) → FN.4 (#2041).
 4. **Phase 3:** { FO.1 (#2043) ⊕ FO.2 (#2044) ⊕ FO.6 (#2048) } → { FO.3 (#2045) ⊕ FO.4 (#2046) ⊕ FO.5 (#2047) } → **FO.7 (#2049)**
    *(MVP gate)*. FO.1 (#2043) lands first among the page work so the approved design

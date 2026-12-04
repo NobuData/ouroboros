@@ -44,7 +44,7 @@ export const PLANNING_SUBLINE =
 export const IMPORT_JIRA_LABEL = "Import from Jira";
 
 /** The mark an unbuilt control carries in its text, as the sidebar's *soon* rows do. */
-export const SOON_MARK = "soon";
+export const SOON_MARK = "Soon";
 
 /**
  * Why **Import from Jira** cannot act — AN.3 ([#291](https://github.com/NobuData/ouroboros/issues/291)),

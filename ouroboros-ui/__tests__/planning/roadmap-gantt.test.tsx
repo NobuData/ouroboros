@@ -209,7 +209,7 @@ describe("the TODAY marker sits at its real fractional position", () => {
     expect(prop(marker, "--planning-gantt-today-column")).toBe("3");
     expect(prop(marker, "--planning-gantt-today-offset")).toBe("22.581%");
     expect(Number(marker.dataset.todayFraction)).toBeCloseTo(7 / 31, 10);
-    expect(within(marker).getByText("TODAY")).toBeInTheDocument();
+    expect(within(marker).getByText("Today")).toBeInTheDocument();
   });
 
   it("moves with the clock — Oct 1 is the fifth column's start", () => {

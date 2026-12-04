@@ -85,7 +85,7 @@ describe("the mockup's four rows", () => {
       "measured: reordered frames 0 vs limit 0 (was 37 in build 1)",
     ]);
     expect(text("Motor overshoot on e-stop release")).toEqual([
-      "Motor overshoot on e-stop releaseFAIL",
+      "Motor overshoot on e-stop releasefail",
       "dyno bench releases e-stop under 2 Nm load, 3 trials",
       "measured: overshoot 2.4% vs limit 2.0%",
     ]);
@@ -210,7 +210,7 @@ describe("a JUnit-only physical suite", () => {
     draw({ page: page({ suites: [mockupRigSuite({ resultsFormat: "junit" })], physical: [] }) });
 
     expect(card().getByText(HIL_SCHEMA_HINT)).toBeInTheDocument();
-    expect(text("Motor overshoot on e-stop release")).toEqual(["Motor overshoot on e-stop releaseFAIL"]);
+    expect(text("Motor overshoot on e-stop release")).toEqual(["Motor overshoot on e-stop releasefail"]);
     expect(text("Power-loss mid-flash recovery")).toEqual(["Power-loss mid-flash recoverypass"]);
     expect(document.querySelector(".tests-physical__measured")).toBeNull();
     expect(screen.getByRole("region", { name: PHYSICAL_TITLE })).not.toHaveTextContent(/limit|measured:/);

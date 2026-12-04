@@ -206,10 +206,8 @@
   padding: 0;
   list-style: none;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 /* Separators between the claims, hidden from the accessibility tree by their own markup. */
@@ -264,7 +262,7 @@
  * pair still one of the published ones.
  *
  * What is below is only the heading type inside a step card. It is not the design system's
- * `.ou-card__title` — that is the uppercase display label a dashboard panel wears — but a
+ * `.ou-card__title` — that is the label a dashboard panel wears — but a
  * page heading that happens to be inside a card, which is what step 1's `h1` is.
  */
 
@@ -331,10 +329,8 @@
   gap: var(--sp-6);
   margin: var(--sp-8) 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -498,7 +494,7 @@ label.login-row__choice:hover {
   border-radius: var(--r-sm);
   background: var(--accent-panel);
   color: var(--accent-panel-ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 700;
 }

@@ -386,7 +386,7 @@ function NavRow({ entry, current, badge, tabStop, onNavigate }: NavRowProps) {
       >
         {icon}
         {label}
-        <span className="shell-nav__soon">soon</span>
+        <span className="shell-nav__soon">Soon</span>
         {count}
       </span>
     );

@@ -140,13 +140,11 @@
   gap: var(--sp-4);
 }
 
-/* The mockup's `.lbl`: faint uppercase mono. */
+/* The mockup's `.lbl`: a faint sentence-case label. */
 .analyzer-strip__label {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 /* The mockup's `.val`: dim mono. */
@@ -265,10 +263,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .analyzer-progress__phase {
@@ -418,15 +414,13 @@
   color: var(--ok);
 }
 
-/* The mockup's `.lbl`: faint uppercase mono, over each part of the finding. */
+/* The mockup's `.lbl`: a faint sentence-case label, over each part of the finding. */
 .analyzer-cp__heading {
   margin: 0 0 var(--sp-3);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 400;
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 .analyzer-cp__top {
@@ -533,10 +527,8 @@
 
 .analyzer-ev__kind {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* A destination, not decoration — and the same on a ranked candidate that cites one. */
@@ -600,7 +592,7 @@
   outline-offset: var(--sp-2);
 }
 
-/* The mockup's `.s-title`: the body face at weight, not the display face a heading defaults to. */
+/* The mockup's `.s-title`: the body face at weight. */
 .analyzer-sugg__title {
   margin: 0;
   font-family: var(--f-ui);
@@ -625,13 +617,11 @@
   overflow-wrap: anywhere;
 }
 
-/* The mockup's `.e-lbl`: the faint uppercase word before the line. */
+/* The mockup's `.e-lbl`: the faint label word before the line. */
 .analyzer-sugg__label {
   margin-right: var(--sp-3);
   color: var(--ink-faint);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 /* The mockup's `.s-foot`: pills on the left, controls pushed right, wrapping when narrow. */
@@ -674,10 +664,8 @@
 /* The mark an unbuilt control carries, as the insights head's does. */
 .analyzer-sugg__soon {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* How a resolved row was resolved, and what follows from it. */
@@ -761,11 +749,9 @@
 .analyzer-apply__label {
   margin: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 400;
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 .analyzer-apply__value {
@@ -882,10 +868,8 @@
 .analyzer-spike__label {
   margin: 0 0 var(--sp-2);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 .analyzer-spike__value {
@@ -943,15 +927,13 @@
   overflow-wrap: anywhere;
 }
 
-/* The mockup's `.lbl`: faint uppercase mono, over each part. */
+/* The mockup's `.lbl`: a faint sentence-case label, over each part. */
 .analyzer-sd__heading {
   margin: 0 0 var(--sp-3);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 400;
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 .analyzer-sd__subheading {
@@ -1107,10 +1089,8 @@
 .analyzer-schedule__legend {
   padding: 0 var(--sp-2);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 .analyzer-schedule__fields {
@@ -1181,16 +1161,14 @@
   gap: var(--sp-3) var(--sp-6);
 }
 
-/* The select-all checkbox and its label: a card label's faint uppercase mono. */
+/* The select-all checkbox and its label: a card label's faint sentence case. */
 .analyzer-tix__all {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-5);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -1540,10 +1518,8 @@
 .analyzer-tixdraft__label {
   margin: 0 0 var(--sp-2);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 .analyzer-tixdraft__note {
@@ -1663,8 +1639,6 @@
   border-radius: var(--r-sm);
   color: var(--ink-dim);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* The mockup's `.pv-note`. */
@@ -1785,14 +1759,12 @@
   min-width: 0;
 }
 
-/* The mockup's `.h-lbl`: uppercase mono in the accent. */
+/* The mockup's `.h-lbl`: a sentence-case label in the accent. */
 .analyzer-hiw__label {
   margin: 0;
   color: var(--accent);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 /* The step's number, faint; a real space parts it from the name, so the two are read as two. */
@@ -1822,10 +1794,8 @@
   border: 1px dashed var(--line-control);
   border-radius: var(--r-sm);
   color: var(--ink-dim);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* The ingest line's place while the page is unread. */
@@ -1896,8 +1866,6 @@
   display: block;
   margin-bottom: var(--sp-2);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }

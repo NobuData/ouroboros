@@ -95,7 +95,7 @@ export const REVIEW_EFFORT_LABEL = "Smallest effort that always waits for a pers
 /** The select's option for no effort condition — offered only while a label is listed. */
 export const NO_EFFORT_THRESHOLD = "No effort threshold";
 /** The word between `human_review`'s two groups. Text, never adjacency. */
-export const OR = "OR";
+export const OR = "or";
 
 /** The add button of a label field. */
 export const ADD = "Add";
@@ -138,10 +138,10 @@ export function removeLabel(verb: string, label: string): string {
 }
 
 /**
- * What `human_review`'s terms mean, as one sentence with its `OR` written out.
+ * What `human_review`'s terms mean, as one sentence with its `or` written out.
  *
  * @param terms The rule's terms.
- * @returns `A person reviews when the ticket is labelled refactor OR its effort is at least L.`
+ * @returns `A person reviews when the ticket is labelled refactor or its effort is at least L.`
  */
 export function reviewSemantics(terms: HumanReviewTerms): string {
   const parts = [

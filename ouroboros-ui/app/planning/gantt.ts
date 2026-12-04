@@ -419,7 +419,7 @@ export function percentOf(fraction: number): string {
 }
 
 /** The marker's label, verbatim from the mockup. */
-export const TODAY_LABEL = "TODAY";
+export const TODAY_LABEL = "Today";
 
 /**
  * What the card says when today is not on the gantt.

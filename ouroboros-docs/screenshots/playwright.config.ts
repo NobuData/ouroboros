@@ -29,6 +29,11 @@ export default defineConfig({
     deviceScaleFactor: 2,
     locale: "en-US",
     timezoneId: "UTC",
+    // A Linux Chrome user agent, whatever the capturing machine runs: the shell reads the
+    // platform from `userAgent` (search-pill.tsx) to print `Ctrl K` or `⌘K`, and the site's
+    // screenshots are one set, so they must not change with whoever recaptured them last.
+    userAgent:
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     // A capture that presses a copy button — the build farm's Copy command — must land as a
     // person sees it. Without the grant Chromium refuses the write, and the page shows its
     // blocked-copy refusal instead (and, for an enroll command, revokes the token it minted).

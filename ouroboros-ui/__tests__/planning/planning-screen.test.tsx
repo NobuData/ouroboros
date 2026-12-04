@@ -195,7 +195,7 @@ describe("the roadmap region", () => {
     render(<PlanningScreen readMonth={SEEDED_READ_MONTH} mayAdminister mayContribute readings={planningReadings()} />);
 
     const region = screen.getByRole("region", { name: "Roadmap — Helios 2.1" });
-    const share = within(region).getByRole("button", { name: `${SHARE_LABEL} soon` });
+    const share = within(region).getByRole("button", { name: `${SHARE_LABEL} Soon` });
 
     expect(share).toHaveAttribute("aria-disabled", "true");
     expect(share).toHaveAttribute("title", SHARE_SOON_NOTE);

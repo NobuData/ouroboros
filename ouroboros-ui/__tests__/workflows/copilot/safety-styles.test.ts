@@ -71,12 +71,12 @@ describe("a column", () => {
     expect(rule("\\.copilot-safety__column")).toMatch(/min-width:\s*0/);
   });
 
-  it("sets the key in mono, wide-tracked capitals in the accent, over a muted sentence", () => {
+  it("sets the key as a sentence-case label in the accent, over a muted sentence", () => {
     const key = rule("\\.copilot-safety__key");
 
-    expect(key).toMatch(/font-family:\s*var\(--f-mono\)/);
-    expect(key).toMatch(/letter-spacing:\s*var\(--tr-wide\)/);
-    expect(key).toMatch(/text-transform:\s*uppercase/);
+    expect(key).toMatch(/font-family:\s*var\(--f-ui\)/);
+    expect(key).not.toMatch(/letter-spacing/);
+    expect(key).not.toMatch(/text-transform:\s*uppercase/);
     expect(key).toMatch(/color:\s*var\(--accent\)/);
     expect(rule("\\.copilot-safety__sentence")).toMatch(/color:\s*var\(--ink-mut\)/);
   });

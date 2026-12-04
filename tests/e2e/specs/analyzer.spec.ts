@@ -1498,7 +1498,7 @@ test.describe("analyzer suggestions — the flows that write (#518)", () => {
     await expect(ingest.locator(".analyzer-hiw__desc")).toContainText("build logs");
     await expect(ingest.locator(".analyzer-hiw__desc")).not.toContainText("rig telemetry");
     await expect(ingest.locator(".analyzer-hiw__absent")).toHaveText(
-      `not read rig telemetry — ${absent[0].reason}`,
+      `Not read rig telemetry — ${absent[0].reason}`,
     );
   });
 
