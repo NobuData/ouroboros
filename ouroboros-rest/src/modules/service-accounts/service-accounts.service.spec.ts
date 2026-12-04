@@ -1,4 +1,5 @@
 import type { AuditService } from "../audit/audit.service";
+import { VaultCryptoError, VaultKeyError } from "../vault/vault.errors";
 import type { VaultService } from "../vault/vault.service";
 import { accountRow, SA_ADMIN, SA_ORG } from "./service-accounts.fixture";
 import type {
@@ -8,7 +9,7 @@ import type {
   ServiceAccountsRepository,
 } from "./service-accounts.repository";
 import { ServiceAccountsService } from "./service-accounts.service";
-import { hashServiceToken } from "./service.tokens";
+import { hashServiceToken, UNREADABLE_SERVICE_TOKEN_HINT } from "./service.tokens";
 
 /**
  * Create, list, rotate and revoke (#485) — on an in-memory store that behaves like V091: one live
@@ -244,5 +245,55 @@ describe("listing", () => {
     expect(list.items[0].token?.hint).toBe(created.account.token?.hint);
     expect(JSON.stringify(list)).not.toContain(created.token.slice(8));
     expect(list.scopes.map((scope) => scope.scope)).toEqual(["api.read", "farm.submit"]);
+  });
+
+  it("serves a hint the vault cannot open masked, and still lists the account and its token", async () => {
+    const { service, sealing } = setup();
+    const created = await service.create(SA_ORG, SA_ADMIN, REQUEST);
+    sealing.decryptText.mockRejectedValueOnce(
+      new VaultCryptoError("vault: a sealed value carries a 12-byte nonce"),
+    );
+
+    const list = await service.list(SA_ORG);
+
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0].id).toBe(created.account.id);
+    expect(list.items[0].token?.hint).toBe(UNREADABLE_SERVICE_TOKEN_HINT);
+    expect(UNREADABLE_SERVICE_TOKEN_HINT).toBe("orb_svc_••••");
+  });
+
+  it("opens the other accounts' hints when one cannot be opened", async () => {
+    const { service, sealing } = setup();
+    await service.create(SA_ORG, SA_ADMIN, REQUEST);
+    const second = await service.create(SA_ORG, SA_ADMIN, { ...REQUEST, name: "release-bot" });
+    sealing.decryptText.mockRejectedValueOnce(
+      new VaultKeyError("vault: no key for this workspace"),
+    );
+
+    const list = await service.list(SA_ORG);
+    const hints = list.items.map((item) => item.token?.hint);
+
+    expect(hints).toContain(UNREADABLE_SERVICE_TOKEN_HINT);
+    expect(hints).toContain(second.account.token?.hint);
+  });
+
+  it("still fails on an error that is not the vault declining", async () => {
+    const { service, sealing } = setup();
+    await service.create(SA_ORG, SA_ADMIN, REQUEST);
+    sealing.decryptText.mockRejectedValueOnce(new Error("connection reset"));
+
+    await expect(service.list(SA_ORG)).rejects.toThrow("connection reset");
+  });
+
+  it("does not ask the vault for an account with no live token", async () => {
+    const { service, sealing } = setup();
+    const created = await service.create(SA_ORG, SA_ADMIN, REQUEST);
+    await service.revoke(SA_ORG, SA_ADMIN, created.account.id);
+    sealing.decryptText.mockClear();
+
+    const list = await service.list(SA_ORG);
+
+    expect(list.items[0].token).toBeNull();
+    expect(sealing.decryptText).not.toHaveBeenCalled();
   });
 });

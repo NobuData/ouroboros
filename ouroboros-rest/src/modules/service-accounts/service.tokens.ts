@@ -70,6 +70,12 @@ export function maskServiceToken(token: string): string {
 }
 
 /**
+ * The display form of a live token whose sealed hint this deployment cannot open: the prefix
+ * and four bullets, with no characters of the token, because none are known.
+ */
+export const UNREADABLE_SERVICE_TOKEN_HINT = `${SERVICE_TOKEN_PREFIX}${MASK_GLYPH.repeat(4)}`;
+
+/**
  * Whether a presented value could be a token at all — checked before any lookup, so a malformed
  * header costs no query.
  *

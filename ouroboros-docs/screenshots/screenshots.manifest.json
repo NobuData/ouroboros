@@ -109,9 +109,9 @@
       "clip": "section.tiles",
       "caption": "Starting workflow templates — pick one, then edit it later in the Workflow Studio.",
       "alt": "The Choose a starting workflow card with four template tiles: Quick fixes, Feature builder, Docs & chores and Deep refactor.",
-      "capturedAt": "2026-10-08T21:13:42.748Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "010fb287e1c459cdc1d703473959cc3bb408a31f"
+      "capturedAt": "2026-12-04T21:51:27.054Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "user-guide.wizard.first-issue",
@@ -232,9 +232,9 @@
       "clip": "section.first-loop",
       "caption": "The guided first review: the diff and checks, why the pull request is a draft, and the review as the decision it is.",
       "alt": "The Your first loop card reading Your first draft pull request is open, with Open the run console; beneath it Review your first pull request — #1488 says it is a draft because dry-run is on, links the dry-run policy, frames the review, and offers Open the diff and checks and I've reviewed it.",
-      "capturedAt": "2026-10-23T23:11:21.256Z",
-      "uiVersion": "0.172.0",
-      "seedRef": "085eafb7041b11415e01c3ea1437389ea52e7586"
+      "capturedAt": "2026-12-04T22:05:49.049Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "user-guide.dashboard-banner",
@@ -363,10 +363,10 @@
       "ready": "section .queue-waiting",
       "clip": "page",
       "caption": "Why the queue is waiting: a reason every queued issue shares, said once above the backlog.",
-      "alt": "The Issues screen for Acme Robotics with, above the backlog table, a warning reading Live execution is off for this deployment — nothing in the queue starts until it is on, with a How to enable link, and the backlog rows below it.",
-      "capturedAt": "2026-10-15T21:12:26.680Z",
-      "uiVersion": "0.169.5",
-      "seedRef": "dafe18ef42843e60fa92fd9ca610a83d80607303"
+      "alt": "The Issues screen for Acme Robotics headed 9 open issues. 7 already sized. In the backlog card, below the Sync paused notice, a warning reads Live execution is off for this deployment — nothing in the queue starts until it is on, with a How to enable link, and the backlog rows below it.",
+      "capturedAt": "2026-12-04T22:05:33.311Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "user-guide.planning",
@@ -1413,14 +1413,14 @@
     {
       "id": "user-guide.dashboard.empty",
       "route": "/dashboard",
-      "workspace": "ken-suenobu",
+      "workspace": "kensuenobu",
       "ready": "section.offer-banner",
       "clip": "page",
       "caption": "A fresh workspace: every card says what will fill it, and the banner offers the Get Started wizard.",
-      "alt": "Mission Control for a new workspace on a deployment with no demo data, headed Good morning, Ken — the loop is idle., with the Data origin control on Live and the banner New workspace — your first loop in about 4 minutes. with Get started and Dismiss; Loops live and Queued issues read 0, PRs merged · 7d reads — with No live loop has merged yet., Token spend · today reads — with No live usage today.; Active loops reads No live loops are running; and Loop pulse shows — for all three with No live loop has finished yet, so these three have nothing to measure.",
-      "capturedAt": "2026-10-23T06:06:09.024Z",
-      "uiVersion": "0.170.0",
-      "seedRef": "234018288c3d12c5a11ae8c561e34af11a259b01"
+      "alt": "Mission Control for a new workspace, headed Good evening, Ken — the loop is idle. with the subline Nothing is running yet — the loop starts when an issue reaches the queue., the Data origin control on Live and the banner New workspace — your first loop in about 4 minutes. with Get started and Dismiss; Loops live and Queued issues read 0, PRs merged · 7d reads — with No live loop has merged yet., Token spend · today reads — with No live usage today.; Active loops reads No live loops are running; and Loop pulse shows — for all three with No live loop has finished yet, so these three have nothing to measure.",
+      "capturedAt": "2026-12-04T21:57:37.271Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "user-guide.models.routing",
@@ -1483,9 +1483,9 @@
       "clip": "main.accounts-admin",
       "caption": "The Accounts page: accounts waiting for approval, denied accounts and pre-approved emails.",
       "alt": "The Accounts page, headed People who sign in without an invitation wait here until an administrator approves them. Waiting for approval lists Priya Raman, priya@contractor.dev, @priyaraman, signed in 3d ago, with Approve and Deny. Denied lists Sam, sam@unknown.example, denied 1w ago by ken@acme-robotics.dev, with Approve. Pre-approved emails, under the hint An email listed here is approved the moment it first signs in, lists lee@acme-robotics.dev with the note starts Monday, added by ken@acme-robotics.dev 1d ago, with Remove, above a form with Email, Note (optional) and Pre-approve.",
-      "capturedAt": "2026-10-16T04:03:18.404Z",
-      "uiVersion": "0.169.7",
-      "seedRef": "62ed2c4e78c1b031bfe91529323eecc67d7ddfb5"
+      "capturedAt": "2026-12-04T22:05:29.977Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "administration.settings",
@@ -1599,9 +1599,9 @@
       ],
       "caption": "Creating a service account: a name and the scopes its token will carry.",
       "alt": "The Create a service account dialog with release-bot in the Name field and its hint 3–40 lower-case letters, digits or hyphens, starting with a letter.; under Scopes, api.read — Read any workspace resource a viewer may read (GET requests). is ticked and farm.submit — Submit and cancel build-farm jobs (POST /farm/jobs). is not; Cancel and Create and show token buttons.",
-      "capturedAt": "2026-10-09T02:42:22.773Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "749c1f6c1a354ac94511f4bbb0c5ea1e50626d2d"
+      "capturedAt": "2026-12-04T22:05:26.786Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "administration.sources",
@@ -1898,7 +1898,7 @@
     {
       "id": "administration.policies.dry-run",
       "route": "/settings",
-      "workspace": "acme-robotics",
+      "workspace": "acme-onboarding",
       "ready": "text=Turn dry-run off?",
       "clip": ".shell-overlay__panel",
       "actions": [
@@ -1908,9 +1908,9 @@
       ],
       "caption": "Leaving dry-run: the confirmation says what changes the moment it is off.",
       "alt": "The Turn dry-run off? confirmation listing: pull requests open ready for review, not as drafts; armed merges, and workflows whose last stage auto-merges, will merge code without a person in the loop; every surface lifts its dry-run refusal at once; the change is recorded in the audit log under your name, with the value it replaced. Buttons Turn dry-run off and Keep it as it is.",
-      "capturedAt": "2026-10-09T03:27:14.646Z",
-      "uiVersion": "0.144.1",
-      "seedRef": "8f2b92e2906c78cf7f816d4c6f73d1bc7fe0889c"
+      "capturedAt": "2026-12-04T22:04:40.581Z",
+      "uiVersion": "0.178.1",
+      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
     },
     {
       "id": "administration.webhooks",
