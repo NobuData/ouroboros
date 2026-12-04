@@ -18,7 +18,16 @@
 #      incomparably better one than a sleep. Nothing in the suite retries, so this is
 #      where the waiting belongs.
 #   2. `playwright test` — the suite, under its own ten-minute budget.
-#   3. `docker compose down` — unless --keep was passed.
+#   3. `docker compose down` — unless --keep was passed. With --keep, the stack is *settled*
+#      instead (#2092), because the next command may be another leg against it (`yarn farm`,
+#      `yarn readability` in CI). A leg that recreates `rest` (`setDeploymentSwitch`,
+#      support/live-loop.ts) does it through a `docker compose` child, and when the suite
+#      runs out of budget Playwright stops the worker but not that child: it goes on
+#      recreating `rest` after this script has returned, and the next leg's first requests
+#      meet a socket closed under them. Settling waits for any such call to finish, puts the
+#      stack back to the configuration it came up in (`up --wait`), and recreates `ui` so it
+#      is in `rest`'s current network namespace rather than a stranded one
+#      (docker-compose.yml, above `ui:`, says why a plain `up` cannot see that).
 #
 # The stack is torn down but the volume is not: `down` rather than `down -v`, so a
 # developer who ran this against their own database still has it afterwards. CI runs on a
@@ -39,7 +48,7 @@
 # Exit status:
 #   0  the suite passed
 #   1  the suite failed
-#   2  the stack did not come up, or the arguments were wrong
+#   2  the stack did not come up (or, with --keep, did not settle), or the arguments were wrong
 
 set -eu
 
@@ -60,7 +69,7 @@ while [ $# -gt 0 ]; do
     --unseeded) UNSEEDED=1; shift ;;
     --production) PRODUCTION=1; shift ;;
     --) shift; break ;;
-    -h | --help) sed -n '2,30p' "$0" | cut -c 3-; exit 0 ;;
+    -h | --help) sed -n '2,/^$/p' "$0" | cut -c 3-; exit 0 ;;
     *) printf 'run.sh: unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
@@ -105,6 +114,42 @@ teardown() {
 }
 trap teardown EXIT INT TERM
 
+# How long a `docker compose` call the suite left running may take to finish before settling
+# goes ahead without it. Recreating `rest` and waiting on its healthcheck is well inside it.
+SETTLE_TIMEOUT_S=120
+
+# compose_in_flight — whether a `docker compose` call on this suite's files is still running.
+#
+# Matched on the e2e override's file name, which every call the suite or this script makes
+# carries (support/compose.ts composes the same files) and which nothing else on the machine
+# would name. Nothing of this script's own is running when it is asked.
+compose_in_flight() {
+  pgrep -f 'docker-compose\.e2e\.yml' > /dev/null 2>&1
+}
+
+# settle — leave a kept stack as it came up, and answering, for whatever runs next.
+#
+# Returns non-zero when the stack does not become healthy again.
+settle() {
+  printf '\n--- settling the stack for the next leg\n'
+
+  waited=0
+  while compose_in_flight; do
+    if [ "$waited" -ge "$SETTLE_TIMEOUT_S" ]; then
+      printf 'run.sh: a docker compose call is still running after %ss; settling anyway\n' \
+        "$SETTLE_TIMEOUT_S" >&2
+      break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+
+  # No --build: the images are the ones the suite ran against. A service a leg recreated
+  # with other settings is recreated with these; one a leg stopped is started.
+  compose --profile full up --no-build --wait --wait-timeout 300 -d || return 1
+  compose --profile full up --no-build --wait --wait-timeout 300 -d --force-recreate --no-deps ui
+}
+
 printf -- '--- bringing the stack up\n'
 # shellcheck disable=SC2086 # BUILD is deliberately unquoted: it is a flag or nothing.
 if ! compose --profile full up $BUILD --wait --wait-timeout 300 -d; then
@@ -127,6 +172,15 @@ elif [ "$UNSEEDED" -eq 1 ]; then
   yarn playwright test --config playwright.unseeded.config.ts "$@" || status=$?
 else
   yarn playwright test "$@" || status=$?
+fi
+
+if [ "$KEEP" -eq 1 ]; then
+  cd "$ROOT"
+  if ! settle; then
+    printf '\nrun.sh: the kept stack did not become healthy again. What each service reported:\n\n' >&2
+    compose --profile full ps >&2
+    exit 2
+  fi
 fi
 
 exit "$status"

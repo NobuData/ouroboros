@@ -818,7 +818,7 @@ yarn install
 yarn browsers            # once: downloads Chromium and its system libraries
 
 scripts/run.sh           # cold build → up --wait → suite → down
-scripts/run.sh --keep    # …and leave the stack up to poke at
+scripts/run.sh --keep    # …and leave the stack up, settled for the next leg (#2092)
 scripts/run.sh --no-build   # reuse the images already built
 ```
 
