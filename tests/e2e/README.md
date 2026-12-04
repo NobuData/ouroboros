@@ -1109,6 +1109,18 @@ Leg 8 adds twelve more under `specs/__screenshots__/readability/`, named
 `<page>-<scale>-<theme>-chromium-linux.png`. Same rules, one more axis. Since #496 the settings hub
 is the matrix's third page — six more, `settings-<scale>-<theme>`, masked where leg 26's own pair is.
 
+In CI the matrix runs only after the smoke suite passes, so while the smoke suite is red its
+baselines can be neither checked nor re-recorded from CI's own renders. Since #2108 a dispatch can
+run the matrix alone against a freshly built stack, skipping every other leg:
+
+```bash
+gh workflow run e2e.yml --ref <branch> -f readability-only=true
+```
+
+Take the `*-actual.png` files from the run's `e2e-report` artefact
+(`test-results/readability/`) as the new baselines. The dark expectation of each pair runs only
+once the light one passes, so a full re-record takes two dispatches.
+
 Legs 9, 10 and 11 add pairs, taken through a **larger window** than the suite's Desktop
 Chrome: `PARITY_WINDOW` in [`specs/routing.spec.ts`](specs/routing.spec.ts) is 1920 × 2200,
 [`specs/providers.spec.ts`](specs/providers.spec.ts)'s is 1920 × 1800 and
