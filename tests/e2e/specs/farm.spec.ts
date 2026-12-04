@@ -81,7 +81,7 @@ import {
   SEEDED_RUNNERS,
   SEEDED_STATS,
   BUILD_REPOSITORY,
-  GIT_STUB_INTERNAL_URL,
+  CLONE_BASE_URL,
   createFreshWorkspace,
   enrollCommandStatusFor,
   enterFreshWorkspace,
@@ -605,7 +605,7 @@ test.describe("a fresh workspace, and a real machine", () => {
       log,
       "the log streamed from the agent should begin with its checkout",
     ).toContainText(
-      `checking out ${GIT_STUB_INTERNAL_URL}/${BUILD_REPOSITORY.owner}/${BUILD_REPOSITORY.name}.git at ${commit}`,
+      `checking out ${CLONE_BASE_URL}/${BUILD_REPOSITORY.owner}/${BUILD_REPOSITORY.name}.git at ${commit}`,
       { timeout: HEARTBEAT_MS },
     );
     await expect(

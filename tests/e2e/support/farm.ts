@@ -168,8 +168,12 @@ export interface CreatedOrganization {
  */
 export const GIT_STUB_URL = "http://127.0.0.1:4500";
 
-/** The same host as the compose network names it — `OURO_GITHUB_CLONE_BASE_URL`, what an offer's URL starts with. */
-export const GIT_STUB_INTERNAL_URL = "http://git-stub:8080";
+/**
+ * The clone base the e2e stack configures — `OURO_GITHUB_CLONE_BASE_URL` in
+ * `docker-compose.e2e.yml`, what an offer's URL (and so the agent's checkout line) starts with.
+ * Since #1321 it is the farm gateway's TLS route to the git host, not the git host itself.
+ */
+export const CLONE_BASE_URL = "https://farm-gateway/git";
 
 /** The repository the build test checks out: the git host's **private** one, behind basic auth. */
 export const BUILD_REPOSITORY = { owner: "acme-robotics", name: "helios-console" } as const;
