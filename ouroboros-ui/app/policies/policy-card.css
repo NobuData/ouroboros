@@ -93,6 +93,7 @@
   color: var(--ink);
   font-size: var(--t-xs);
   line-height: var(--lh-body);
+  box-shadow: var(--shadow-2);
 }
 
 .policy-card__toast-text {

@@ -8,7 +8,7 @@
 
      :root                                  the light palette + everything
                                             theme-independent (type, spacing,
-                                            shape). The base.
+                                            shape, motion). The base.
      :root[data-theme="dark"]               the dark palette. An explicit
                                             choice, so it wins over the OS.
      @media (prefers-color-scheme: dark)
@@ -85,6 +85,10 @@
   /* texture */
   --grid-dot: rgba(78, 98, 109, 0.05);  /* the page's dot grid */
 
+  /* elevation (#2034) — themed, because a shadow is a colour literal */
+  --shadow-1: 0 1px 2px rgba(22, 35, 43, 0.08), 0 2px 8px rgba(22, 35, 43, 0.06);     /* cards, raised controls */
+  --shadow-2: 0 4px 12px rgba(22, 35, 43, 0.12), 0 12px 32px rgba(22, 35, 43, 0.14);  /* menus, dialogs, toasts */
+
   /* --------------------------------------------------------
      Type — families, then a rem scale. Sizes are rem so the
      five-step font-size preference (DESIGN_SYSTEM_APP_SHELL.md
@@ -145,11 +149,22 @@
   --r-lg: 0.875rem;    /* 14px — cards */
   --r-pill: 999px;     /* fully rounded ends */
   --r-round: 50%;      /* circles: dots, avatars */
+
+  /* --------------------------------------------------------
+     Motion (#2034) — theme-independent. A reader who asks for
+     reduced motion gets zero durations, set once by the
+     application (ouroboros-ui/app/globals.css): this sheet may
+     carry no @media but the dark palette's.
+     -------------------------------------------------------- */
+
+  --dur-fast: 120ms;   /* hover, focus */
+  --dur-base: 200ms;   /* open and close, a value moving */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* The dark palette, chosen explicitly. Committed identity, extracted from
-   docs/mockups/assets/ouroboros.css. Only colour is redefined — type, spacing
-   and shape are theme-independent and stay on :root. */
+   docs/mockups/assets/ouroboros.css. Only colour and the shadows drawn from it are
+   redefined — type, spacing, shape and motion are theme-independent and stay on :root. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
@@ -195,6 +210,9 @@
   --model-tint: rgba(167, 139, 250, 0.12);
 
   --grid-dot: rgba(139, 157, 169, 0.055);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45), 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
 /* The same dark palette for the unset case: no data-theme stamped yet and the
@@ -247,5 +265,8 @@
     --model-tint: rgba(167, 139, 250, 0.12);
 
     --grid-dot: rgba(139, 157, 169, 0.055);
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.28);
+    --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45), 0 16px 40px rgba(0, 0, 0, 0.55);
   }
 }

@@ -126,8 +126,24 @@ h2 {
 .card {
   background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r-lg); padding: var(--sp-9);
+  box-shadow: var(--shadow-1);
 }
-.card.inset { background: var(--inset); }
+.card.inset { background: var(--inset); box-shadow: none; }
+
+/* ---------- elevation and motion (FM.2) ---------- */
+
+.elevation { display: flex; flex-wrap: wrap; gap: var(--sp-10); align-items: center; }
+.plane {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-md); padding: var(--sp-7) var(--sp-9);
+  font-family: var(--f-mono); font-size: var(--t-xs); color: var(--ink-dim);
+}
+.plane.one { box-shadow: var(--shadow-1); }
+.plane.two { box-shadow: var(--shadow-2); }
+/* Hover them: one moves on each duration. */
+.plane.moves { transition: transform var(--dur-fast) var(--ease-standard); }
+.plane.moves.slow { transition-duration: var(--dur-base); }
+.plane.moves:hover { transform: translateY(calc(-1 * var(--sp-3))); }
 .card-title {
   font-family: var(--f-disp); font-size: var(--t-sm); font-weight: 600;
   letter-spacing: var(--tr-wide); margin-bottom: var(--sp-6);
@@ -359,6 +375,14 @@ td.mono { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--ink-d
         <span class="swatch sw-err"><i></i><b>err</b></span>
         <span class="swatch sw-model"><i></i><b>model</b></span>
       </div>
+    </div>
+
+    <h2>Elevation and motion</h2>
+    <div class="elevation">
+      <span class="plane one">--shadow-1 · cards, raised controls</span>
+      <span class="plane two">--shadow-2 · menus, dialogs, toasts</span>
+      <span class="plane one moves">hover · --dur-fast</span>
+      <span class="plane one moves slow">hover · --dur-base</span>
     </div>
 
     <h2>Chrome</h2>

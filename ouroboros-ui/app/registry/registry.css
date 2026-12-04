@@ -21,9 +21,7 @@
  *
  * The mockup draws neither. It shows a ghost button with a caret and stops there, so the
  * panel below is drawn to the shell's own menu (app/shell/shell.css .shell-menu__panel) —
- * same hairline, same raised surface, same absence of a drop shadow, because the token sheet
- * publishes no shadow and a shadow drawn from an opaque surface token is a block rather than
- * a shadow. Two menus in one product that look different are two menus a reader has to learn.
+ * same hairline, same raised surface, same overlay elevation (`--shadow-2`). Two menus in one product that look different are two menus a reader has to learn.
  *
  * The classes are not shared with the shell's, deliberately: .shell-menu is the header's
  * chrome and this is a page composition (app/ui/index.ts § What belongs here). Promoting a
@@ -81,6 +79,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
 
 /*

@@ -102,6 +102,7 @@
   font-size: var(--t-xs);
   line-height: var(--lh-body);
   white-space: normal;
+  box-shadow: var(--shadow-2);
 }
 
 .members__cap:hover .members__tip,
@@ -150,6 +151,7 @@
   background: var(--raised);
   color: var(--ink);
   font-size: var(--t-xs);
+  box-shadow: var(--shadow-2);
 }
 
 .members__toast--error {

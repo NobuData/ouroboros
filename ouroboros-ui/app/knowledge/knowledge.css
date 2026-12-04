@@ -92,6 +92,7 @@
   background: var(--accent-tint);
   font-size: var(--t-sm);
   line-height: var(--lh-body);
+  box-shadow: var(--shadow-2);
 }
 
 .knowledge-toast__text {

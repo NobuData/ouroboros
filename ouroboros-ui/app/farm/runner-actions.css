@@ -48,6 +48,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
 
 /* One action. A reset button, the shape the providers' and the registry's menu items take. */

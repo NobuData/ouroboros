@@ -446,7 +446,7 @@ describe("the table's scroll wrapper (#257)", () => {
 
 describe("the meter over live data (#257)", () => {
   it("eases its fill to a new width, only for a reader who has not asked for less motion", () => {
-    const guarded = /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.ou-meter__fill\s*\{\s*transition:\s*width [\d.]+ms/;
+    const guarded = /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.ou-meter__fill\s*\{\s*transition:\s*width var\(--dur-base\)/;
 
     expect(CODE).toMatch(guarded);
   });

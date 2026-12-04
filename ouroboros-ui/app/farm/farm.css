@@ -696,6 +696,7 @@
   background: var(--accent-tint);
   font-size: var(--t-sm);
   line-height: var(--lh-body);
+  box-shadow: var(--shadow-2);
 }
 
 .farm-submit-toast__text {
@@ -819,6 +820,7 @@
   background: var(--accent-tint);
   font-size: var(--t-xs);
   line-height: var(--lh-body);
+  box-shadow: var(--shadow-2);
 }
 
 .farm-enroll__toast-text {

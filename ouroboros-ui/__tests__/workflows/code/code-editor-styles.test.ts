@@ -411,6 +411,8 @@ describe("both themes", () => {
     "--raised",
     "--warn-tint",
     "--accent-ink",
+    // The hover card's elevation (#2034), themed like a colour.
+    "--shadow-2",
   ];
 
   it("names no colour literal — every hue is a token", () => {

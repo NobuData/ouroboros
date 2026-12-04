@@ -76,7 +76,12 @@ make_fixture() {
   --ground: #f5f8fa;
   --ink: #16232b;
   --line: #d4dee5;
+  --shadow-1: 0 1px 2px rgba(22, 35, 43, 0.08);
+  --shadow-2: 0 8px 24px rgba(22, 35, 43, 0.16);
   --sp-4: 0.5rem;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root[data-theme="dark"] {
@@ -84,6 +89,8 @@ make_fixture() {
   --ground: #12181d;
   --ink: #e9f2f6;
   --line: #253039;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -92,6 +99,8 @@ make_fixture() {
     --ground: #12181d;
     --ink: #e9f2f6;
     --line: #253039;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
 }
 SHEET
@@ -105,6 +114,13 @@ SHEET
 @import "./tokens.css";
 
 body { background: var(--ground); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
+}
 GLOBALS
 
   cat > "$fixture/docs/design/tokens-preview.html" <<'PREVIEW'
@@ -179,12 +195,17 @@ Three blocks.
 | `--ground` | `#f5f8fa` | `#12181d` | The page |
 | `--ink` | `#16232b` | `#e9f2f6` | Body text |
 | `--line` | `#d4dee5` | `#253039` | Separators |
+| `--shadow-1` | `0 1px 2px rgba(22, 35, 43, 0.08)` | `0 1px 2px rgba(0, 0, 0, 0.4)` | Cards |
+| `--shadow-2` | `0 8px 24px rgba(22, 35, 43, 0.16)` | `0 8px 24px rgba(0, 0, 0, 0.5)` | Menus |
 
 ## Type
 
 | Token | Value | Dark override | What it is |
 |---|---|---|---|
 | `--sp-4` | `0.5rem` | — | 8px |
+| `--dur-fast` | `120ms` | — | Hover |
+| `--dur-base` | `200ms` | — | Open |
+| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | — | Easing |
 
 ## Spacing
 
@@ -315,6 +336,33 @@ check_break 'a theme-independent token redefined in dark is reported' \
 check_break 'a dark-only token is reported' \
   'is defined on :root' \
   'sed -i "s/^  --line: #253039;$/  --line: #253039; --shadow: #000000;/" "$root/docs/design/tokens.css"'
+
+printf '\nElevation and motion violations\n'
+
+# Each one broken in the dark blocks or on :root, where only these checks and parity look.
+check_break 'a shadow the dark palette forgets is reported' \
+  '\-\-shadow-2 is themed' \
+  'sed -i "/--shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);/d" "$root/docs/design/tokens.css"'
+
+check_break 'a sheet that has lost a shadow is reported' \
+  'the light palette defines --shadow-1' \
+  'sed -i "/--shadow-1:/d" "$root/docs/design/tokens.css"'
+
+check_break 'a sheet that has lost a motion token is reported' \
+  ':root defines --ease-standard' \
+  'sed -i "/--ease-standard:/d" "$root/docs/design/tokens.css"'
+
+check_break 'a duration redefined per theme is reported' \
+  '\-\-dur-fast is theme-independent' \
+  'sed -i "s/^  --ink: #e9f2f6;$/  --ink: #e9f2f6; --dur-fast: 80ms;/" "$root/docs/design/tokens.css"'
+
+check_break 'an application that ignores reduced motion is reported' \
+  'honours reduced motion' \
+  'sed -i "s/prefers-reduced-motion: reduce/prefers-reduced-motion: no-preference/" "$root/ouroboros-ui/app/globals.css"'
+
+check_break 'a duration left running under reduced motion is reported' \
+  'zeroes --dur-base' \
+  'sed -i "s/--dur-base: 0ms;/--dur-base: 200ms;/" "$root/ouroboros-ui/app/globals.css"'
 
 printf '\nProvenance violations\n'
 

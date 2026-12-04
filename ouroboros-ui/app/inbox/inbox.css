@@ -358,7 +358,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .inbox-card {
-    transition: opacity 0.2s ease;
+    transition: opacity var(--dur-base) var(--ease-standard);
   }
 }
 
@@ -382,7 +382,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .inbox-snoozed {
-    transition: opacity 0.2s ease;
+    transition: opacity var(--dur-base) var(--ease-standard);
   }
 }
 
@@ -698,6 +698,7 @@
   background: var(--raised);
   color: var(--ink-dim);
   font-size: var(--t-xs);
+  box-shadow: var(--shadow-2);
 }
 
 .inbox-tip:not(.inbox-tip--framed):hover .inbox-tip__note,

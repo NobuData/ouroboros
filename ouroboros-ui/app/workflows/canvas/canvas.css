@@ -234,7 +234,7 @@
 /*
  * The mockup's `.node`: a 204×104 box on the surface with a hairline rim, a 3px rail on its
  * left edge (px on purpose — it is a rule, as the rail's item rail is), the medium radius and
- * a soft drop shadow in the scrim. Width in rem so the title never clips at the 150% step;
+ * the card elevation (`--shadow-1`, #2034). Width in rem so the title never clips at the 150% step;
  * the floor is the mockup's height and the box grows past it for a long title or a second row
  * of chips. `--studio-node-hue` is the treatment: the rail and the type line are drawn in it,
  * each type below sets it, and hover and selection change the rim without restating five hues.
@@ -251,7 +251,7 @@
   border-left: 3px solid var(--studio-node-hue);
   border-radius: var(--r-md);
   background: var(--surface);
-  box-shadow: 0 var(--sp-3) var(--sp-9) calc(var(--sp-3) * -1) var(--scrim);
+  box-shadow: var(--shadow-1);
   color: var(--ink);
 }
 
@@ -577,7 +577,7 @@
   z-index: 20;
   bottom: calc(100% + var(--sp-4));
   left: 0;
-  box-shadow: 0 var(--sp-3) var(--sp-9) calc(var(--sp-3) * -1) var(--scrim);
+  box-shadow: var(--shadow-2);
 }
 
 .studio-stage-menu__panel--inline {

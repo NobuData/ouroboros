@@ -7,8 +7,8 @@
  * editor's hover tooltip, both from the classes in `hover-doc-classes.ts`.
  *
  * Every colour is a token, so the light and dark renderings are the token sheet's, and every size
- * is rem so the font-size preference scales the card. The mockup's shadow is drawn in `--scrim`,
- * the one token that is the ground's own colour at depth.
+ * is rem so the font-size preference scales the card. It floats over the editor, so it takes the
+ * overlay elevation, `--shadow-2`.
  */
 
 .code-hover-doc {
@@ -17,7 +17,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   background: var(--surface);
-  box-shadow: 0 var(--sp-3) var(--sp-9) calc(var(--sp-3) * -1) var(--scrim);
+  box-shadow: var(--shadow-2);
   color: var(--ink-dim);
   font-family: var(--f-mono);
   font-size: var(--t-xs);

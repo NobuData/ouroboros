@@ -219,10 +219,23 @@ a {
  */
 
 :root {
-  /* Not a design token: motion is not in the sheet's vocabulary (docs/DESIGN_TOKENS.md),
-     and inventing one here would fork it. app/theme.ts holds THEME_FADE_MS to the same
+  /* Not one of the sheet's motion tokens: the length of a palette swap is a contract with
+     one piece of JavaScript rather than a step of the scale. app/theme.ts holds THEME_FADE_MS to the same
      number, and __tests__/styles.test.ts fails the build if the two drift apart. */
   --theme-fade: 180ms;
+}
+
+/*
+ * Reduced motion (#2034). Every transition in the product takes its duration from the two
+ * motion tokens (`__tests__/elevation-motion.test.ts` fails on a literal one), so zeroing
+ * them here — once — is what makes all of them land at once. It lives here rather than in
+ * tokens.css because that sheet carries no @media but the dark palette's.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

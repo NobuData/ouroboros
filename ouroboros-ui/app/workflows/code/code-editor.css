@@ -260,6 +260,7 @@
   background: var(--raised);
   color: var(--ink);
   font-family: var(--f-ui);
+  box-shadow: var(--shadow-2);
 }
 
 .code-editor .cm-editor .cm-tooltip-section:not(:first-child) {
