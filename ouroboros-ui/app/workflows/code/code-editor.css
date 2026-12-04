@@ -118,9 +118,17 @@
   background: var(--accent-tint);
 }
 
-/* … and its number in the accent, with the accent-deep inset at the row's start. */
+/* … across every gutter's cell on that row … */
 .code-editor .cm-editor .cm-activeLineGutter {
   background: var(--accent-tint);
+}
+
+/*
+ * … and its number in the accent, with the accent-deep inset at the row's start. Only the line
+ * numbers' cell: the lint gutter beside them is marked current too, and an inset there would draw a
+ * second bar between the number and the text.
+ */
+.code-editor .cm-editor .cm-lineNumbers .cm-activeLineGutter {
   box-shadow: inset 2px 0 0 var(--accent-deep);
   color: var(--accent);
 }

@@ -124,11 +124,23 @@ import { selectWorkspace } from "../support/workspace";
 const WINDOW = { width: 1440, height: 1000 };
 
 /**
- * The window V.8's whole-file cases run in. CodeMirror draws only the lines near its viewport, and
- * the editor is bounded at 70vh, so a window this tall is what puts all 161 lines of the seeded file
- * — the layout block at its foot included — in the DOM at once, with no scrolling to arrange it.
+ * The window V.8's whole-file cases run in. CodeMirror draws only the lines inside its scroller,
+ * and the editor is bounded at 70vh, so the editor itself must be taller than the file for all
+ * 161 lines of the seeded file — the layout block at its foot included — to be in the DOM at once,
+ * with no scrolling to arrange it. The file is 161 × 19.8px (12px type at 1.65) plus 64px of
+ * padding, about 3,252px; 70vh of 5,000 is 3,500. At 4,200 (2,940px) the editor stopped at line
+ * 148, which dropped the layout block's edges.
  */
-const WHOLE_FILE_WINDOW = { width: 1440, height: 4200 };
+const WHOLE_FILE_WINDOW = { width: 1440, height: 5000 };
+
+/**
+ * The current line's number. CodeMirror marks the current row's cell in every gutter, the lint
+ * gutter's empty one included, so the line numbers' column is named to find exactly one.
+ */
+const CURRENT_LINE_NUMBER = ".cm-lineNumbers .cm-activeLineGutter";
+
+/** The lint gutter's cell on the current row: tinted with the row, but never given the inset bar. */
+const CURRENT_LINT_CELL = ".cm-gutter-lint .cm-activeLineGutter";
 
 /**
  * The window the workbench pair is photographed through: tall enough that the head, the editor at
@@ -219,7 +231,7 @@ async function caretOn(page: Page, file: Locator, line: number): Promise<void> {
   for (let step = 1; step < line; step += 1) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("End");
   await page.mouse.move(0, 0);
-  await expect(file.locator(".cm-activeLineGutter")).toHaveText(String(line));
+  await expect(file.locator(CURRENT_LINE_NUMBER)).toHaveText(String(line));
 }
 
 /**
@@ -313,12 +325,17 @@ test.describe("the code editor is drawn in both palettes", () => {
         EDITOR_COLOURS.accentTint[theme],
       );
 
-      const current = file.locator(".cm-activeLineGutter");
+      const current = file.locator(CURRENT_LINE_NUMBER);
       await expect(current).toHaveCSS("color", EDITOR_COLOURS.accent[theme]);
       await expect(current).toHaveCSS(
         "box-shadow",
         `${EDITOR_COLOURS.accentDeep[theme]} 2px 0px 0px 0px inset`,
       );
+
+      // One bar at the row's start, not a second between the number and the text.
+      const lintCell = file.locator(CURRENT_LINT_CELL);
+      await expect(lintCell).toHaveCSS("background-color", EDITOR_COLOURS.accentTint[theme]);
+      await expect(lintCell).toHaveCSS("box-shadow", "none");
 
       const caret = file.locator(".cm-cursor").first();
       await expect(caret).toHaveCSS("border-left-color", EDITOR_COLOURS.accent[theme]);

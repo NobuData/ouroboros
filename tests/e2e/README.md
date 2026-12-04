@@ -193,8 +193,8 @@ line typed back and published, and the version moving by exactly one in the code
 reload, and on the Visual tab; the seeded member served the read-only note, no **Publish**, a file
 nobody can type into and the service's `403`; the whole workbench diffed in both palettes, with the
 status bar's `vN draft` masked because every green publish moves it; and the shell's fixed chrome,
-lit entries and 125% font scale. The whole-file cases run in a 4200px-tall window, because CodeMirror
-draws only the lines near its viewport. It writes `standard-fix`'s draft and restores it in teardown;
+lit entries and 125% font scale. The whole-file cases run in a 5000px-tall window, because CodeMirror
+draws only the lines inside its 70vh scroller and the file is about 3,250px tall. It writes `standard-fix`'s draft and restores it in teardown;
 the publish is append-only and needs no undoing, for S.8's reason. `verify-failure-modes.sh` registers
 an `engine` pair for it beside the `db` one. `openPublish` and `expectPublished` moved to
 `support/studio.ts` so both editors' legs drive the one dialog the same way.
