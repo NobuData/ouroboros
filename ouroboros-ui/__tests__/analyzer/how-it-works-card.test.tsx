@@ -162,8 +162,8 @@ describe("the ingest line reflects the corpus the run read", () => {
 
     expect(ingest.lines[0]).toBe("build logs, test results, loop transcripts");
     expect(ingest.lines[0]).not.toContain("rig telemetry");
-    expect(ingest.lines[1]).toBe(`not read rig telemetry — ${NO_RIG_EXPORT}`);
-    expect(steps()[0]!.querySelector(".analyzer-hiw__flag")).toHaveTextContent(/^not read$/);
+    expect(ingest.lines[1]).toBe(`Not read rig telemetry — ${NO_RIG_EXPORT}`);
+    expect(steps()[0]!.querySelector(".analyzer-hiw__flag")).toHaveTextContent(/^Not read$/);
   });
 
   it("says a class was present and empty, which is not the same as absent", async () => {
@@ -185,7 +185,7 @@ describe("the ingest line reflects the corpus the run read", () => {
     fireEvent.click(screen.getByRole("button", { name: /Run analysis now/ }));
 
     await waitFor(() => expect(step(0).lines).toHaveLength(2));
-    expect(step(0).lines).toEqual(["build logs, test results, loop transcripts", `not read rig telemetry — ${NO_RIG_EXPORT}`]);
+    expect(step(0).lines).toEqual(["build logs, test results, loop transcripts", `Not read rig telemetry — ${NO_RIG_EXPORT}`]);
   });
 
   it("claims nothing was read where no analysis has run", async () => {

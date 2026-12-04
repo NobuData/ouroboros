@@ -653,7 +653,7 @@ describe("Draft as vN →", () => {
     await draw();
     const simulate = control(TITLES.review, /Simulate on last 50 loops/);
 
-    expect(simulate).toHaveTextContent("soon");
+    expect(simulate).toHaveTextContent("Soon");
     expect(simulate).toHaveAttribute("aria-disabled", "true");
     expect(simulate).toHaveAttribute("title", SIMULATE_SOON);
     expect(SIMULATE_SOON).toMatch(/BX\.2/);

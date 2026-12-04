@@ -252,7 +252,7 @@ describe("what the sidebar links to", () => {
     for (const row of soon) {
       // The chip is what a sighted reader sees and a screen reader announces; the tooltip
       // carries the reason.
-      expect(row).toHaveTextContent("soon");
+      expect(row).toHaveTextContent("Soon");
       expect(row.getAttribute("title")).toMatch(/arrives? with/);
     }
   });

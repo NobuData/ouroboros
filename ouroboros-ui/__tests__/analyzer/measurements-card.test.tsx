@@ -313,11 +313,11 @@ describe("a confounded measurement", () => {
     const confounded = row("Pin the Zephyr SDK image");
     const figure = measured(confounded);
 
-    expect(lines(confounded)[1]).toEqual(["measured", "−1m 36s confounded"]);
+    expect(lines(confounded)[1]).toEqual(["measured", "−1m 36s Confounded"]);
     expect(figure).toHaveClass("analyzer-pv__value--confounded");
     expect(figure).not.toHaveClass("analyzer-pv__value--ok");
     expect(figure).not.toHaveClass("analyzer-pv__value--warn");
-    expect(figure.querySelector(".analyzer-pv__flag")).toHaveTextContent(/^confounded$/);
+    expect(figure.querySelector(".analyzer-pv__flag")).toHaveTextContent(/^Confounded$/);
     expect(confounded).not.toHaveTextContent("✓");
     expect(confounded.querySelector(".analyzer-pv__note")).toHaveTextContent(CONFOUNDED_NOTE);
   });
