@@ -471,8 +471,14 @@ test.describe("S.8: the studio's rail and inspector draw the seeded workspace", 
     await expect(panel.getByRole("heading", { name: expected.title })).toBeVisible();
     await expect(panel.locator(".studio-inspector__description")).toHaveText(expected.description);
 
-    // Mode and skill, then the template — each a value R.3's schema says how to draw.
-    await expect(panel.getByRole("radio", { name: "Skill", exact: true })).toBeChecked();
+    // Mode and skill, then the template — each a value R.3's schema says how to draw. The Mode
+    // switch is the shared SegmentedControl (FM.3, #2035): pressed buttons in a group its heading
+    // names, not radios.
+    const mode = panel.getByRole("group", { name: "Mode", exact: true });
+    await expect(mode.getByRole("button", { name: "Skill", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await expect(skillField(panel)).toHaveValue(expected.skill);
     await expect(panel.getByLabel("Prompt template", { exact: true })).toHaveValue(
       startingWith(expected.promptStart),

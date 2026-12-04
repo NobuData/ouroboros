@@ -55,6 +55,14 @@ on:
         description: Also verify each leg fails when its service is stopped
         type: boolean
         default: false
+      # #2108: the readability matrix alone, against a freshly built stack — the smoke suite,
+      # the farm leg, the digest email and the reference run are skipped. The matrix step runs
+      # only when the smoke step passes, so while the smoke suite is red its baselines can be
+      # neither checked nor re-recorded from CI's own renders; this is how they are.
+      readability-only:
+        description: Run only the readability matrix (skip the smoke suite and the other legs)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -107,6 +115,7 @@ jobs:
       # renders ouroboros-rest's golden HTML and needs no stack, so it runs before one is built:
       # a mail that no longer fits a phone should not cost ten minutes to hear about.
       - name: Render the digest email under client profiles
+        if: ${{ !inputs.readability-only }}
         working-directory: tests/e2e
         run: yarn email
 
@@ -124,8 +133,16 @@ jobs:
       # scripts/run.sh owns what "run the e2e suite" means, so this workflow and a
       # developer's laptop cannot drift into two slightly different definitions of it.
       - name: Run the suite against a cold stack
+        if: ${{ !inputs.readability-only }}
         working-directory: tests/e2e
         run: scripts/run.sh --keep
+
+      # #2108: with readability-only the suite above is skipped, so this brings the stack up in
+      # its place — the same files and the same healthcheck wait as run.sh, and no leg has run
+      # against it, so there is nothing to settle.
+      - name: Bring the stack up for the readability matrix alone
+        if: ${{ inputs.readability-only }}
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml --profile full up --build --wait --wait-timeout 300 -d
 
       # #2020: the farm leg (leg 16), against the same kept stack, under its own config and its
       # own five-minute globalTimeout. `!cancelled()` rather than the default `success()`, unlike
@@ -133,7 +150,7 @@ jobs:
       # suite spent its ten minutes before it reported, so the farm has to answer for itself
       # whatever the other legs did. A stack that never came up fails this step too, honestly.
       - name: Run the farm leg
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.readability-only }}
         working-directory: tests/e2e
         run: yarn farm
 
@@ -179,6 +196,7 @@ jobs:
   reference-run:
     name: e2e/reference-run
     runs-on: ubuntu-latest
+    if: ${{ !inputs.readability-only }}
     timeout-minutes: 40
 
     steps:

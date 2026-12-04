@@ -110,12 +110,54 @@ export async function scrollPaneTo(page: Page, distance: number): Promise<void> 
  */
 export async function expectNoPaneHorizontalScroll(page: Page): Promise<void> {
   const pane = page.locator(PANE_SELECTOR);
+  const { overflow, culprit } = await pane.evaluate(widestOverflow);
 
   expect(
-    await pane.evaluate((el) => el.scrollWidth - el.clientWidth),
+    overflow,
     "pane-level horizontal scroll: something inside the pane is wider than the pane and " +
-      "carries no overflow wrapper of its own",
+      `carries no overflow wrapper of its own — the furthest right edge is ${culprit}`,
   ).toBe(0);
+}
+
+/**
+ * How far the pane scrolls sideways, and which element reaches furthest past its right edge
+ * (#2108) — so a red containment check names what to fix instead of only a pixel count.
+ *
+ * Runs in the page. Elements inside a wrapper that scrolls or clips horizontally are skipped:
+ * that wrapper is the containment the shell asks for, and only the wrapper's own box counts.
+ *
+ * @param pane - The shell's scrolling pane.
+ * @returns `overflow`, the pane's sideways scroll in pixels, and `culprit`, a short description
+ *   of the element whose right edge is furthest past the pane's (`"none"` when nothing is).
+ */
+function widestOverflow(pane: Element): { overflow: number; culprit: string } {
+  const right = pane.getBoundingClientRect().right;
+  let culprit = "none";
+  let furthest = 0;
+
+  for (const el of Array.from(pane.querySelectorAll("*"))) {
+    let wrapped = false;
+
+    for (let up = el.parentElement; up !== null && up !== pane; up = up.parentElement) {
+      if (getComputedStyle(up).overflowX !== "visible") {
+        wrapped = true;
+        break;
+      }
+    }
+
+    const past = el.getBoundingClientRect().right - right;
+
+    if (!wrapped && past > furthest) {
+      furthest = past;
+      const classes =
+        typeof el.className === "string" && el.className !== ""
+          ? `.${el.className.trim().split(/\s+/).join(".")}`
+          : "";
+      culprit = `<${el.tagName.toLowerCase()}${el.id === "" ? "" : `#${el.id}`}${classes}> by ${Math.round(past)}px`;
+    }
+  }
+
+  return { overflow: pane.scrollWidth - pane.clientWidth, culprit };
 }
 
 /**

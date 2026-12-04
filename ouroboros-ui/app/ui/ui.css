@@ -250,8 +250,14 @@
   flex-direction: column;
 }
 
+/*
+ * Wraps (#2108): a narrow card at the 150% font scale — the dashboard's Loop pulse, with its
+ * title, origin badge and window tag — has more head than width, and every chip and tag in it is
+ * `nowrap`, so an unwrapped head pushed the trailing tag past the pane and scrolled it sideways.
+ */
 .ou-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-5);
   margin-bottom: var(--sp-7);
