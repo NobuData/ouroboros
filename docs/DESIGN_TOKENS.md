@@ -164,7 +164,13 @@ fifth, fainter step: the mockups' `--faint` was one, and it does not pass — se
 | `--accent-tint` | `rgba(7, 112, 142, 0.10)` | `rgba(61, 214, 245, 0.12)` | The fill of an accent chip, and the focus halo |
 | `--accent-wash` | `rgba(7, 112, 142, 0.05)` | `rgba(61, 214, 245, 0.04)` | Row hover |
 | `--accent-select` | `rgba(7, 112, 142, 0.18)` | `rgba(61, 214, 245, 0.25)` | `::selection` |
-| `--accent-glow` | `rgba(7, 112, 142, 0.28)` | `rgba(61, 214, 245, 0.45)` | The glow, reserved for live things: running loops, the active nav item. Never a button (P3, #2035) |
+| `--accent-glow` | `rgba(7, 112, 142, 0.28)` | `rgba(61, 214, 245, 0.45)` | The glow, reserved for live things: a live dot, the live-loops pill, a running stage, a streaming indicator. Nothing else — no button (#2035), nav item, card or panel (#2036) |
+
+`--accent-glow` has an allowlist: `ouroboros-ui/__tests__/glow-allowlist.test.ts` names every
+selector that may read it and the live thing each one marks, and a use anywhere else fails
+(FM.4, #2036). The active nav item is flat: a `--raised` fill, an `--ink` label, an accent icon
+and a 2px accent bar. The bar is what carries the state at 3:1 against the idle items, since
+`--raised` is close to `--surface`.
 
 `--accent-ink` inverts between the palettes because the fill does: a bright cyan button
 takes near-black text, a deep cyan button takes near-white. `--accent-panel` exists for the
@@ -364,7 +370,7 @@ definition (18.66px bold / 24px regular), so the 3:1 large-text allowance is nev
 | `--ink` | `--ground-deep` | body text on the deep ground | 4.5:1 | 13.55 | 16.59 |
 | `--ink` | `--surface` | body text on a card | 4.5:1 | 16.04 | 14.67 |
 | `--ink` | `--inset` | input value, code in a well | 4.5:1 | 14.47 | 16.20 |
-| `--ink` | `--raised` | button label | 4.5:1 | 14.03 | 13.18 |
+| `--ink` | `--raised` | button label, active nav label | 4.5:1 | 14.03 | 13.18 |
 | `--ink` | `--scrim` over `--ground` | title in the sticky header | 4.5:1 | 15.04 | 16.49 |
 | `--ink-dim` | `--ground` | secondary text on the page | 4.5:1 | 9.35 | 10.44 |
 | `--ink-dim` | `--surface` | field labels, code body | 4.5:1 | 9.98 | 9.72 |
@@ -377,7 +383,7 @@ definition (18.66px bold / 24px regular), so the 3:1 large-text allowance is nev
 | `--ink-faint` | `--raised` | faint text on a chip | 4.5:1 | 4.58 | 4.52 |
 | `--accent` | `--ground` | links and eyebrows on the page | 4.5:1 | 5.30 | 10.34 |
 | `--accent` | `--surface` | card links | 4.5:1 | 5.65 | 9.63 |
-| `--accent` | `--accent-tint` over `--surface` | live pill, active nav item | 4.5:1 | 4.90 | 7.45 |
+| `--accent` | `--accent-tint` over `--surface` | live pill | 4.5:1 | 4.90 | 7.45 |
 | `--accent-ink` | `--accent` | label on the flat primary fill, chosen segment | 4.5:1 | 5.40 | 9.53 |
 | `--accent-ink` | `--accent-lift` | label on the primary fill on hover | 4.5:1 | 4.99 | 10.10 |
 | `--accent-ink` | `--accent-deep` | label on a deep accent fill | 4.5:1 | 7.58 | 4.72 |
@@ -399,7 +405,7 @@ WCAG 1.4.11: the parts of the chrome a user has to see in order to operate the i
 |---|---|---|---|---|---|
 | `--accent` | `--surface` | active indicator, status dot | 3.0:1 | 5.65 | 9.63 |
 | `--accent` | `--inset` | focus ring on a well | 3.0:1 | 5.10 | 10.63 |
-| `--accent` | `--raised` | accent icon on a chip | 3.0:1 | 4.94 | 8.65 |
+| `--accent` | `--raised` | accent icon on a chip; the active nav item's icon and leading bar | 3.0:1 | 4.94 | 8.65 |
 | `--accent-deep` | `--surface` | meter fill, switch on-track | 3.0:1 | 7.94 | 4.77 |
 | `--accent-panel-ink` | `--accent-deep` | switch knob on its on-track | 3.0:1 | 7.27 | 3.14 |
 | `--line-control` | `--surface` | control boundary on a card | 3.0:1 | 3.65 | 3.35 |

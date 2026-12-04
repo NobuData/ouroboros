@@ -271,3 +271,10 @@ describe("the type scale", () => {
     }
   });
 });
+
+describe("the selected workflow (FM.4, #2036)", () => {
+  it("has a rail twice an idle one's width, so the selection is not colour alone", () => {
+    expect(rule("\\.studio-rail__item--active")).toMatch(/box-shadow:\s*inset 3px 0 0 var\(--accent\)/);
+    expect(rule("\\.studio-rail__item")).not.toMatch(/box-shadow/);
+  });
+});

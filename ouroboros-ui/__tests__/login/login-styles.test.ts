@@ -198,8 +198,8 @@ describe("the mockup's three brand lines", () => {
 
   it("keeps the mockup's halo on the payoff line, in the tint and not the reserved glow", () => {
     // `--accent-tint` is the rename of the `--glow-soft` the mockup reaches for here.
-    // docs/BRAND.md reserves `--accent-glow` for live things — running loops, the primary
-    // action, the active nav item — and a tagline is none of them. The token also settles
+    // docs/BRAND.md reserves `--accent-glow` for live things — a live dot, a
+    // running stage, a streaming indicator (FM.4) — and a tagline is none of them. The token also settles
     // the light palette without a second rule: 10% of a deep teal, blurred, behind dark
     // text on a light ground comes to nothing, which is what a glow should come to where
     // there is no dark for it to sit in.

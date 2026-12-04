@@ -18,7 +18,7 @@ import "./planning.css";
 
 /**
  * The gantt's TODAY marker (AM.4, [#286](https://github.com/NobuData/ouroboros/issues/286)) — the
- * mockup's glowing line, placed from the reader's real clock.
+ * mockup's accent line, placed from the reader's real clock.
  *
  * ### Only in the browser, and always from the clock
  *

@@ -58,7 +58,7 @@ import "./dry-run.css";
  * The dry-run card's suggestion callouts and the two dialogs behind them (CE.4,
  * [#568](https://github.com/NobuData/ouroboros/issues/568)) — mockup 20's `.suggest`.
  *
- * The callout is the only accent glow on the page besides the primary buttons, and it modifies a
+ * The callout modifies a
  * workflow — so each of its three ways of asking for trust shows its work first:
  *
  * - the **confidence** is a control that opens its scoring basis, the service's method and

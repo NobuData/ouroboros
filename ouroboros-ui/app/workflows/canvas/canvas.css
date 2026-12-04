@@ -1,7 +1,7 @@
 /*
  * The workflow canvas (#148): mockup 04's `.canvas-card` — the `.stage` dot grid over the
  * inset well, the nodes on it, and the `.canvas-toolbar` beneath — drawn on React Flow; and its
- * visual language (#149): the five node treatments, the chip row, the `.sel` glow, the three
+ * visual language (#149): the five node treatments, the chip row, the `.sel` ring, the three
  * edge treatments with their arrowheads, and the label pills.
  *
  * React Flow ships two sheets. `style.css` is its default look: grey nodes, blue selection,
@@ -148,12 +148,12 @@
 
 /*
  * The plain `.edge` is the library's own path on --xy-edge-stroke above. The mockup's
- * `.edge.active` is an execution path: the accent, with the accent's glow — the glow the token
- * sheet reserves for live things, which a walk being shown is.
+ * `.edge.active` is an execution path: the accent, and heavier than the plain line so the path
+ * does not rest on colour. A dry run's walk is not a running thing, so it has no glow (FM.4).
  */
 .studio-canvas .studio-edge--active {
   stroke: var(--accent);
-  filter: drop-shadow(0 0 5px var(--accent-glow));
+  stroke-width: 3;
 }
 
 /*
@@ -169,11 +169,12 @@
   filter: drop-shadow(0 0 4px var(--accent-tint));
 }
 
-/* A loop the execution path takes: still dashed, and in the path's accent and glow. */
+/* A loop the execution path takes: still dashed, and in the path's accent and weight. */
 .studio-canvas .studio-edge--loop.studio-edge--active {
   stroke: var(--accent);
   opacity: 1;
-  filter: drop-shadow(0 0 5px var(--accent-glow));
+  stroke-width: 3;
+  filter: none;
 }
 
 /*
@@ -266,23 +267,23 @@
 }
 
 /*
- * The mockup's `.node.sel`: the accent rim all round, a 3px ring in the accent tint and the
- * accent's glow beyond it. After the hover rule, so a hovered selection keeps its accent.
+ * The mockup's `.node.sel`, flat (FM.4): the accent rim all round and a 3px ring in the accent's
+ * line. The ring is a shape an unselected node lacks, so selection does not rest on colour.
+ * After the hover rule, so a hovered selection keeps its accent.
  */
 .studio-canvas .react-flow__node.selected .studio-node {
   border-color: var(--accent);
-  box-shadow:
-    0 0 0 3px var(--accent-tint),
-    0 0 26px -4px var(--accent-glow);
+  box-shadow: 0 0 0 3px var(--accent-line);
 }
 
 /*
  * The octagon clips its own box-shadow, so a selected flow node would lose its ring. React
- * Flow's wrapper is not clipped: the glow is drawn there, as drop-shadows that follow the
- * octagon's outline.
+ * Flow's wrapper is not clipped: the ring is drawn there, as unblurred drop-shadows on four
+ * sides, which follow the octagon's outline.
  */
 .studio-canvas .react-flow__node.selected:has(> .studio-node--flow) {
-  filter: drop-shadow(0 0 3px var(--accent-tint)) drop-shadow(0 0 12px var(--accent-glow));
+  filter: drop-shadow(3px 0 0 var(--accent-line)) drop-shadow(-3px 0 0 var(--accent-line))
+    drop-shadow(0 3px 0 var(--accent-line)) drop-shadow(0 -3px 0 var(--accent-line));
 }
 
 /* The mockup's `.ntype`: a sentence-case label in the treatment's hue. */

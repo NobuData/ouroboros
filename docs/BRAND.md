@@ -92,7 +92,7 @@ surface that needs more can simply give more.
 - Serve a derivative — a resized WebP or AVIF — from these masters. They are lossless
   full-colour PNGs, sized for quality rather than for the wire.
 - Put the mark's glow to work for *live* things; the accent's glow is reserved for
-  running loops, primary actions and the active nav item.
+  what is live: live dots, the live-loops pill, a running stage and a streaming indicator.
 
 **Do not**
 

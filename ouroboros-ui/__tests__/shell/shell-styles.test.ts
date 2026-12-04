@@ -588,3 +588,28 @@ describe("the account menu's own rules", () => {
     expect(SHEET).toMatch(/\.shell-avatar__image\s*\{[^}]*object-fit:\s*cover/);
   });
 });
+
+describe("the active sidebar item (FM.4, #2036)", () => {
+  const SHEET = readFileSync(join(import.meta.dirname, "..", "..", "app", "shell", "shell.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    " ",
+  );
+  const rule = (selector: string): string =>
+    SHEET.match(new RegExp(`(?:^|\\})\\s*\\${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+  const active = (): string => rule(".shell-nav__item--active,\na.shell-nav__item--active:hover");
+
+  it("is a flat raised fill with the label in ink, and does not glow", () => {
+    expect(active()).toMatch(/background:\s*var\(--raised\)/);
+    expect(active()).toMatch(/color:\s*var\(--ink\);/);
+    expect(active()).not.toMatch(/--accent-glow|gradient/);
+  });
+
+  it("keeps an accent bar, the 3:1 mark the idle rows do not have", () => {
+    expect(active()).toMatch(/box-shadow:\s*inset 2px 0 0 var\(--accent\);/);
+    expect(rule(".shell-nav__item")).not.toMatch(/box-shadow/);
+  });
+
+  it("colours its icon in the accent", () => {
+    expect(rule(".shell-nav__item--active .shell-nav__icon")).toMatch(/color:\s*var\(--accent\)/);
+  });
+});

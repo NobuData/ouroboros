@@ -950,7 +950,7 @@ moves layout.
 | FM.1 | #2033 | 🟢 Done | ouroboros-ui: [FM.1] Typography roles — display, UI and mono | Display face only on wordmark + page title; sentence-case Plex labels; mono for identifiers and numerals; guard test | mvp, polish, ui, design | N (after FM.5) | Y | M | ouroboros-ui, docs, ouroboros-docs |
 | FM.2 | #2034 | 🟢 Done | ouroboros-ui: [FM.2] Elevation & motion tokens | `--shadow-1/2`, `--dur-*`, `--ease-*` in both sheets and both themes; reduced-motion; verifier and preview updated | mvp, polish, ui, design | Y (with FM.1) | Y | S | ouroboros-ui, docs |
 | FM.3 | #2035 | 🟢 Done | ouroboros-ui: [FM.3] Flat controls — button, chip, segmented control, Soon state | Flat primary; token-driven hover/focus transitions; one SegmentedControl; visible Soon tag on unshipped actions | mvp, polish, ui, design | N (after FM.2) | Y | M | ouroboros-ui, ouroboros-docs |
-| FM.4 | #2036 | 🟡 Open | ouroboros-ui: [FM.4] Glow audit — live indicators only | 43 `--accent-glow` uses reduced to the live set; flat active nav; allowlist guard | mvp, polish, ui, shell | N (after FM.3) | Y | S | ouroboros-ui, ouroboros-docs |
+| FM.4 | #2036 | 🟢 Done | ouroboros-ui: [FM.4] Glow audit — live indicators only | 43 `--accent-glow` uses reduced to the live set; flat active nav; allowlist guard | mvp, polish, ui, shell | N (after FM.3) | Y | S | ouroboros-ui, ouroboros-docs |
 | FM.5 | #2037 | 🟡 Open | docs: [FM.5] Design-system spec amendments & approved board | Spec § 2/§ 3 and token doc amended for P1–P6; approved board captured into `docs/design/`; mockups README note | mvp, polish, design | N (first) | Y | S | docs |
 | FM.V | #2056 | 🟡 Open | ouroboros: [FM.V] Validate Epic FM — Visual Foundations | Validation gate: the epic's criteria, suites and docs hold together on one `main` commit | mvp, polish, validation | N (after every work ticket) | Y | S | ouroboros-ui |
 
@@ -1114,7 +1114,7 @@ hover/focus: --dur-fast · open/close: --dur-base · reduced-motion ⇒ 0ms
 
 ### Issue FM.4 — ouroboros-ui: [FM.4] Glow audit — live indicators only
 
-> **GitHub issue:** #2036 · **Status:** 🟡 Open · **Parent epic:** #2029
+> **GitHub issue:** #2036 · **Status:** 🟢 Done · **Parent epic:** #2029
 
 - **Problem Statement:** The token sheet calls `--accent-glow` "the glow
   reserved for live things", and it is used 43 times — on the active nav
@@ -1931,7 +1931,7 @@ flowchart TB
 Ordered checklist (⊕ = parallelizable within its phase):
 
 1. **Phase 0:** FM.5 (#2037).
-2. **Phase 1:** { FM.1 (#2033) ✅ ⊕ FM.2 (#2034) ✅ } → FM.3 (#2035) ✅ → FM.4 (#2036).
+2. **Phase 1:** { FM.1 (#2033) ✅ ⊕ FM.2 (#2034) ✅ } → FM.3 (#2035) ✅ → FM.4 (#2036) ✅.
 3. **Phase 2:** FN.1 (#2038) ⊕ FN.2 (#2039) ⊕ FN.3 (#2040) ⊕ FN.5 (#2042) → FN.4 (#2041).
 4. **Phase 3:** { FO.1 (#2043) ⊕ FO.2 (#2044) ⊕ FO.6 (#2048) } → { FO.3 (#2045) ⊕ FO.4 (#2046) ⊕ FO.5 (#2047) } → **FO.7 (#2049)**
    *(MVP gate)*. FO.1 (#2043) lands first among the page work so the approved design

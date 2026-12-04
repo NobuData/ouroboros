@@ -125,19 +125,16 @@ describe("a result row", () => {
 });
 
 describe("the suggestion callout", () => {
-  it("is mockup 20's `.suggest`: an accent rim, an accent wash and the accent's glow — all tokens", () => {
+  it("is mockup 20's `.suggest`, flat: an accent rim and an accent wash — all tokens", () => {
     const suggest = rule("\\.copilot-dry__suggest");
 
     expect(suggest).toMatch(/border:\s*1px solid var\(--accent-line\)/);
     expect(suggest).toMatch(/background:\s*linear-gradient\(180deg, var\(--accent-tint\), var\(--accent-wash\)\)/);
-    expect(suggest).toMatch(/box-shadow:\s*0 0 [\d.]+rem -[\d.]+rem var\(--accent-glow\)/);
     expect(rule("\\.copilot-dry__spark")).toMatch(/color:\s*var\(--accent\)/);
-    expect(rule("\\.copilot-dry__spark")).toMatch(/text-shadow:[^;]*var\(--accent-glow\)/);
   });
 
-  it("is the only thing in the sheet that glows", () => {
-    expect([...CODE.matchAll(/box-shadow:/g)]).toHaveLength(1);
-    expect([...CODE.matchAll(/--accent-glow/g)]).toHaveLength(2);
+  it("does not glow, because advice is not a live thing (FM.4)", () => {
+    expect(CODE).not.toMatch(/box-shadow:|text-shadow:|--accent-glow/);
   });
 
   it("draws the confidence as a control in the accent, and the model's label dashed in the model's hue", () => {

@@ -228,12 +228,12 @@ describe("the five treatments", () => {
   });
 });
 
-describe("the selection glow", () => {
-  it("is the mockup's .sel: the accent rim, a 3px ring in the accent tint, and the accent's glow", () => {
+describe("the selection ring", () => {
+  it("is the mockup's .sel, flat: the accent rim and a 3px ring in the accent's line, no glow", () => {
     const selected = rule("\\.studio-canvas \\.react-flow__node\\.selected \\.studio-node");
 
     expect(selected).toMatch(/border-color:\s*var\(--accent\)/);
-    expect(selected).toMatch(/box-shadow:\s*0 0 0 3px var\(--accent-tint\),\s*0 0 26px -4px var\(--accent-glow\)/);
+    expect(selected).toMatch(/box-shadow:\s*0 0 0 3px var\(--accent-line\);/);
   });
 
   it("comes after the hover rule, so a hovered selection keeps its accent", () => {
@@ -244,7 +244,7 @@ describe("the selection glow", () => {
 
   it("follows the octagon, which clips a box-shadow, from the unclipped wrapper", () => {
     expect(rule("\\.studio-canvas \\.react-flow__node\\.selected:has\\(> \\.studio-node--flow\\)")).toMatch(
-      /filter:\s*drop-shadow\(0 0 3px var\(--accent-tint\)\) drop-shadow\(0 0 12px var\(--accent-glow\)\)/,
+      /filter:\s*drop-shadow\(3px 0 0 var\(--accent-line\)\) drop-shadow\(-3px 0 0 var\(--accent-line\)\)/,
     );
   });
 });
@@ -293,11 +293,12 @@ describe("the edges", () => {
     expect(markers).toMatch(/height:\s*0/);
   });
 
-  it("draws the active path in the accent, with the accent's glow", () => {
+  it("draws the active path in the accent and heavier than a plain one, with no glow", () => {
     const active = rule("\\.studio-canvas \\.studio-edge--active");
 
     expect(active).toMatch(/stroke:\s*var\(--accent\)/);
-    expect(active).toMatch(/filter:\s*drop-shadow\(0 0 5px var\(--accent-glow\)\)/);
+    expect(active).toMatch(/stroke-width:\s*3;/);
+    expect(active).not.toMatch(/filter:/);
   });
 
   it("draws the loop dashed in accent-deep under a glow of its own", () => {

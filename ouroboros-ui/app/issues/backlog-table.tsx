@@ -96,7 +96,7 @@ import type { HeadOutcome } from "./view";
  * A row's click, or `Enter` on it, is the other state: it opens the issue's detail, which is
  * `inspect` on the same store and N.5's panel ([#119](https://github.com/NobuData/ouroboros/issues/119))
  * to draw. The row whose detail is open lights its number in the accent — a quiet mark, distinct
- * from the check glow, since the mockup's `#485` is both and nothing in it draws the second
+ * from the check mark, since the mockup's `#485` is both and nothing in it draws the second
  * state alone. `Space` checks. The primitive's `TableMultiSelection` is where the three verbs
  * are kept apart.
  *

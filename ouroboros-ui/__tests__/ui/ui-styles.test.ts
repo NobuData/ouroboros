@@ -419,7 +419,7 @@ describe("the in-pane chrome", () => {
 
   it("keeps the underline the design system's gesture, and the hue a tone", () => {
     // The invariant the mockups share at every level: a 2px bar under the active tab,
-    // inset from its edges, overlapping the row's hairline, glowing. What varies — 06's
+    // inset from its edges, overlapping the row's hairline — flat since FM.4 (#2036). What varies — 06's
     // model purple against 07/21's accent — is a pair of custom properties the modifier
     // redefines, so preserving a mockup's hue never means redrawing the gesture.
     const underline = CODE.match(
@@ -428,7 +428,7 @@ describe("the in-pane chrome", () => {
 
     expect(underline).toMatch(/height:\s*var\(--sp-1\)/);
     expect(underline).toMatch(/background:\s*var\(--ou-subnav-hue\)/);
-    expect(underline).toMatch(/box-shadow:[^;]*var\(--ou-subnav-halo\)/);
+    expect(underline).not.toContain("box-shadow");
 
     expect(rule("\\.ou-subnav")).toMatch(/--ou-subnav-hue:\s*var\(--accent\)/);
     expect(rule("\\.ou-subnav--model")).toMatch(/--ou-subnav-hue:\s*var\(--model\)/);
@@ -466,7 +466,7 @@ describe("the in-pane chrome", () => {
 
   it("reserves the asking rim for the bar that wants a decision", () => {
     expect(rule("\\.ou-sticky-bar--asking")).toMatch(/border-color:\s*var\(--accent-line\)/);
-    expect(rule("\\.ou-sticky-bar--asking")).toMatch(/box-shadow:[^;]*var\(--accent-glow\)/);
+    expect(rule("\\.ou-sticky-bar--asking")).toMatch(/box-shadow:\s*var\(--shadow-1\)/);
   });
 });
 

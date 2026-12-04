@@ -42,7 +42,7 @@ import { WorkflowMenu } from "./workflow-menu";
  * the page, and the head's **Queue N selected ⟳** already says where a selection is made. With
  * one row ticked the bar mounts below the table, as the mockup draws it, in the #46 `StickyBar`
  * — the one such slot the chrome contract gives a page (`app/ui/chrome.ts`), reserved for this
- * bar since the page head shipped — wearing the `asking` rim, which is the mockup's glow.
+ * bar since the page head shipped — wearing the `asking` rim: an accent hairline and a shadow.
  *
  * ### The number is a preview, and the service's is the truth
  *

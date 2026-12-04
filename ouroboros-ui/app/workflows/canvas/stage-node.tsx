@@ -21,7 +21,7 @@ import { STAGE_GLYPHS } from "./view";
  * render (`stageChips`) — never stored, so an edit to a stage's skill is an edit to its chip with
  * nothing else to write. The runner chip carries the mockup's dot, in the infra hue. Which
  * treatment a node takes is its type's class; the octagon, the rails, the hues and the `.sel`
- * glow on the selected node are all `canvas.css`'s, on tokens, so both palettes are the sheet's.
+ * ring on the selected node are all `canvas.css`'s, on tokens, so both palettes are the sheet's.
  *
  * ### Eight handles, four sides
  *
