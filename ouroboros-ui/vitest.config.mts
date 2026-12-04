@@ -20,5 +20,8 @@ export default defineConfig({
     // Tests live in __tests__/, mirroring the app/ tree. Keeping them out of app/
     // means no test file can ever be mistaken for a route segment.
     include: ["__tests__/**/*.test.{ts,tsx}"],
+    // Half the host's CPU threads at most, so a test run never takes the whole machine. A
+    // `--maxWorkers` on the command line still overrides it.
+    maxWorkers: "50%",
   },
 });

@@ -338,10 +338,19 @@ describe("mockup 05's .ed skin", () => {
   it("marks the current line per .ln.cur: tinted, its number in the accent, the accent-deep inset", () => {
     expect(declarations(".code-editor .cm-editor .cm-activeLine")).toContain("background: var(--accent-tint)");
 
+    // Every gutter's cell on the row takes the tint …
     const gutter = declarations(".code-editor .cm-editor .cm-activeLineGutter");
     expect(gutter).toContain("background: var(--accent-tint)");
-    expect(gutter).toContain("color: var(--accent)");
-    expect(gutter).toContain("box-shadow: inset 2px 0 0 var(--accent-deep)");
+
+    // … but only the number takes the accent and the inset, so the row has one bar at its start.
+    const number = declarations(".code-editor .cm-editor .cm-lineNumbers .cm-activeLineGutter");
+    expect(number).toContain("color: var(--accent)");
+    expect(number).toContain("box-shadow: inset 2px 0 0 var(--accent-deep)");
+  });
+
+  it("draws no second bar on the lint gutter's current cell (#2023)", () => {
+    const gutter = declarations(".code-editor .cm-editor .cm-activeLineGutter");
+    expect(gutter).not.toMatch(/box-shadow/);
   });
 
   it("draws .caret-i: two pixels of accent under the accent's glow", () => {
