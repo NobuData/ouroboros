@@ -99,7 +99,7 @@ export function SignInCard({ user }: Readonly<{ user: SessionUser | null }>) {
         Continue with GitHub
       </SignInButton>
 
-      <p className="login-or">or enterprise SSO</p>
+      <p className="login-or">Or enterprise SSO</p>
 
       <SsoForm describedBy={SSO_EXPLAINER_ID} />
 

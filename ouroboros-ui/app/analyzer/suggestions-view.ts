@@ -421,7 +421,7 @@ export const DISMISS_LABEL = "Dismiss";
 export const SIMULATE_LABEL = "Simulate on last 50 loops";
 
 /** The mark an unbuilt control carries in its text, as the insights head's *soon* actions do. */
-export const SOON_MARK = "soon";
+export const SOON_MARK = "Soon";
 
 /** Why **Simulate on last 50 loops** is inert: it does not exist until BX.2. */
 export const SIMULATE_SOON = "Simulating a workflow change on past loops arrives with BX.2 (#523).";

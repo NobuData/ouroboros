@@ -367,7 +367,7 @@ test.describe("the agent transcript (#312)", () => {
     const card = transcript(page);
     const entries = card.getByRole("region", { name: "Transcript entries" }).getByRole("article");
     await expect(entries).toHaveCount(9);
-    await expect(entries.nth(2)).toContainText("CLAUDE-FABLE-5");
+    await expect(entries.nth(2)).toContainText("claude-fable-5");
     await expect(entries.nth(4)).toContainText("2 passed, 1 flaked → retrying under load profile");
     await expect(entries.nth(8)).toContainText("running… 47/63 cases");
     await expect(card).not.toContainText(/slack/i);

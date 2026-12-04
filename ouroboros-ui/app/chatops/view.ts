@@ -711,7 +711,7 @@ export function channelName(channel: Pick<SlackChannel, "name">): string {
 }
 
 /** The mark a private channel wears. */
-export const PRIVATE_MARK = "private";
+export const PRIVATE_MARK = "Private";
 
 /**
  * How many people are in a channel.
@@ -1469,7 +1469,7 @@ export function showMirrorName(channel: Pick<SlackChannel, "name">): string {
  */
 
 /** The card's title, as mockup 19 prints it. */
-export const COMMANDS_TITLE = "COMMANDS";
+export const COMMANDS_TITLE = "Commands";
 
 /** The scrolling list's accessible name. */
 export const COMMANDS_LIST_LABEL = "Command list";
@@ -1624,7 +1624,7 @@ export function stageTipName(command: Pick<ConsoleCommand, "id">): string {
  */
 
 /** The card's title, as mockup 19 prints it. */
-export const ROUTING_TITLE = "WHAT GETS PUBLISHED WHERE";
+export const ROUTING_TITLE = "What gets published where";
 
 /** What stands in for the rows when the routes could not be read. */
 export const ROUTES_UNREAD = "The routes could not be read.";

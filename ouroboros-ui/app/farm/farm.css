@@ -87,10 +87,8 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* ---------- the stale-data banner ---------- */
@@ -504,10 +502,8 @@
   flex: none;
   width: 7rem;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .farm-job__value {
@@ -646,10 +642,8 @@
 
 .farm-submit__argv-lead {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .farm-submit__word {

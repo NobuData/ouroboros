@@ -33,17 +33,15 @@
   min-width: 0;
 }
 
-/* The claim's key: mono, wide-tracked capitals in the accent, with its ⓘ beside it. */
+/* The claim's key: a sentence-case label in the accent, with its ⓘ beside it. */
 .copilot-safety__key {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   margin: 0 0 var(--sp-2);
   color: var(--accent);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .copilot-safety__sentence {

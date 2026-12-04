@@ -112,7 +112,7 @@ describe("the rows", () => {
   it("are the routes that post to a chat channel, in the served order, under the mockup's title", () => {
     render(Routing());
 
-    expect(screen.getByRole("region", { name: "WHAT GETS PUBLISHED WHERE" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "What gets published where" })).toBeInTheDocument();
     expect(rows().map((one) => one.querySelector(".chatops-side__evt")!.textContent)).toEqual([
       "Loop finished (merged)",
       "Blocking questions",

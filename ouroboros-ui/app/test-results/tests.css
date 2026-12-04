@@ -460,17 +460,14 @@
 
 .tests-timeline__label {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .tests-timeline__result {
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-tight);
 }
 
 .tests-timeline__meta {
@@ -866,11 +863,9 @@
 .tests-physical__rig-name {
   margin: 0;
   color: var(--ink-dim);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .tests-physical__spacer {

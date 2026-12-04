@@ -195,7 +195,7 @@ describe("the tab set", () => {
     const tab = within(tabs).getByText("Spend", { selector: ".ou-subnav__soon" });
 
     expect(tab.tagName).toBe("SPAN");
-    expect(tab).toHaveTextContent("soon");
+    expect(tab).toHaveTextContent("Soon");
     expect(tab.getAttribute("title")).toMatch(/arrives with/);
   });
 

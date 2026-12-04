@@ -252,7 +252,7 @@ describe("todayPosition — the marker is placed from the real date, not eyeball
   });
 
   it("labels the marker as the mockup does, and describes the date", () => {
-    expect(TODAY_LABEL).toBe("TODAY");
+    expect(TODAY_LABEL).toBe("Today");
     expect(todayDescription(new Date(2026, 7, 8))).toBe("Today, 8 August 2026");
   });
 });

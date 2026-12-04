@@ -102,7 +102,7 @@ export function insightsHeadline(head: InsightsHead | null, origin: OriginFilter
 /* ------------------------------------------------------------------ the head's actions */
 
 /** The mark an unbuilt control carries in its text, as the sidebar's *soon* rows do. */
-export const SOON_MARK = "soon";
+export const SOON_MARK = "Soon";
 
 /** One of the head's actions. */
 export interface InsightsAction {

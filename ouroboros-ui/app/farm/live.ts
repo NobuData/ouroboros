@@ -170,7 +170,7 @@ function sameJob(a: LiveJob, b: LiveJob): boolean {
 /* ------------------------------------------------------------------ the header */
 
 /** The card's name — the mockup's `LIVE`, and all of the title while nothing is bound. */
-export const LIVE_TITLE = "LIVE";
+export const LIVE_TITLE = "Live";
 
 /**
  * The card's title — the mockup's `LIVE — forge-01 · #479 Add OTA rollback on failed checksum`.

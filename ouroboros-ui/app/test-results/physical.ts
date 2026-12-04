@@ -272,11 +272,11 @@ export function measuredLine(measurement: Measurement): MeasuredLineView {
 
 // --- a row --------------------------------------------------------------------------------------
 
-/** The pill each case status takes — the mockup's `pass` and `FAIL`. */
+/** The pill each case status takes — the mockup's `pass` and `FAIL`, re-cased to match (FM.1). */
 const PILL: Readonly<Record<TestCaseResult["status"], VerdictPillView>> = {
   passed: { text: "pass", tone: "ok" },
-  failed: { text: "FAIL", tone: "err" },
-  error: { text: "ERROR", tone: "err" },
+  failed: { text: "fail", tone: "err" },
+  error: { text: "error", tone: "err" },
   flaky: { text: "flaky", tone: "warn" },
   skipped: { text: "skipped", tone: "neutral" },
 };

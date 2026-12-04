@@ -676,11 +676,9 @@
   margin-bottom: var(--sp-4);
   padding: 0;
   color: var(--ink-dim);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /*
@@ -1388,11 +1386,9 @@
 .models-simulate__heading {
   margin: var(--sp-4) 0 0;
   color: var(--ink-dim);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /*
@@ -1460,8 +1456,6 @@
   color: var(--ink-mut);
   font-size: var(--t-2xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tr-wide);
 }
 
 /*

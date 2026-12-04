@@ -76,11 +76,11 @@ describe("the bubbles", () => {
     expect(rule("\\.copilot-chat__bubble--bot")).toMatch(/border-bottom-left-radius:\s*var\(--r-xs\)/);
   });
 
-  it("sets the meta line in mono, uppercase and spaced — the copilot's in the accent", () => {
+  it("sets the meta line as a sentence-case label — the copilot's in the accent", () => {
     const meta = rule("\\.copilot-chat__meta");
 
-    expect(meta).toMatch(/font-family:\s*var\(--f-mono\)/);
-    expect(meta).toMatch(/text-transform:\s*uppercase/);
+    expect(meta).toMatch(/font-family:\s*var\(--f-ui\)/);
+    expect(meta).not.toMatch(/text-transform:\s*uppercase/);
     expect(meta).toMatch(/color:\s*var\(--ink-faint\)/);
     expect(rule("\\.copilot-chat__meta--bot")).toMatch(/color:\s*var\(--accent\)/);
   });

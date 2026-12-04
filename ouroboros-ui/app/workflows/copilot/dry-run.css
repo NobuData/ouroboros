@@ -559,11 +559,9 @@
 .copilot-dry__dialog-heading {
   margin: var(--sp-8) 0 var(--sp-3);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 600;
-  letter-spacing: 0.05rem;
-  text-transform: uppercase;
 }
 
 .copilot-dry__ops {

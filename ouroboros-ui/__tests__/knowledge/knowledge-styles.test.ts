@@ -203,7 +203,7 @@ describe("the scope card and the manifest preview (#421)", () => {
 
   it("sets the level's measure in rem — the mockup's 74px, scaled with the type", () => {
     expect(rule("\\.knowledge-scope__level")).toMatch(/width:\s*4\.625rem/);
-    expect(rule("\\.knowledge-scope__level")).toMatch(/font-family:\s*var\(--f-mono\)/);
+    expect(rule("\\.knowledge-scope__level")).toMatch(/font-family:\s*var\(--f-ui\)/);
   });
 
   it("lets a step wrap rather than overflow, so a long repository name or the 125% scale cannot clip the count", () => {

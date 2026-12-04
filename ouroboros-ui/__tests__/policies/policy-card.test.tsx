@@ -189,7 +189,7 @@ describe("the seeded card", () => {
 
     expect(code.closest("a")).toBeNull();
     expect(code.closest("button")).toBeNull();
-    expect(within(seat()).getByText("soon")).toBeInTheDocument();
+    expect(within(seat()).getByText("Soon")).toBeInTheDocument();
     expect(within(seat()).getByText(EDIT_AS_CODE_SOON)).toBeInTheDocument();
   });
 

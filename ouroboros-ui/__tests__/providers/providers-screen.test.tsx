@@ -432,7 +432,7 @@ describe("the tab set", () => {
     const tab = within(tabs).getByText("Spend", { selector: ".ou-subnav__soon" });
 
     expect(tab.tagName).toBe("SPAN");
-    expect(tab).toHaveTextContent("soon");
+    expect(tab).toHaveTextContent("Soon");
     expect(within(tabs).getAllByRole("link")).toHaveLength(3);
   });
 });

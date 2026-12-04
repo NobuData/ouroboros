@@ -259,7 +259,7 @@ describe("human_review", () => {
     expect(or.compareDocumentPosition(effort) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       screen.getByText(
-        "A person reviews when the ticket is labelled refactor OR has an effort of at least L.",
+        "A person reviews when the ticket is labelled refactor or has an effort of at least L.",
       ),
     ).toBeTruthy();
   });
@@ -269,7 +269,7 @@ describe("human_review", () => {
       "A person reviews when the ticket has an effort of at least M.",
     );
     expect(reviewSemantics({ labels: ["a", "b"], minEffort: null })).toBe(
-      "A person reviews when the ticket is labelled a OR is labelled b.",
+      "A person reviews when the ticket is labelled a or is labelled b.",
     );
   });
 

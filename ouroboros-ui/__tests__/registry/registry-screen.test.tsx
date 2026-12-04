@@ -258,7 +258,7 @@ describe("the tab set", () => {
     const spend = within(tabs).getByText("Spend", { selector: ".ou-subnav__soon" });
 
     expect(spend.tagName).toBe("SPAN");
-    expect(spend).toHaveTextContent("soon");
+    expect(spend).toHaveTextContent("Soon");
     expect(spend.hasAttribute("href")).toBe(false);
     expect(within(tabs).queryByRole("link", { name: /Spend/ })).toBeNull();
   });

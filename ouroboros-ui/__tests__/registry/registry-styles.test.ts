@@ -349,13 +349,13 @@ describe("the alias inspector (#593)", () => {
     }
   });
 
-  it("draws the mockup's `.usedby-label` as an eyebrow: mono, uppercase, tracked, faint", () => {
+  it("draws the mockup's `.usedby-label` as a faint sentence-case label, untracked (FM.1)", () => {
     const label = rule("\\.registry-inspector__used-label");
 
-    expect(label).toContain("var(--f-mono)");
+    expect(label).toContain("var(--f-ui)");
     expect(label).toContain("var(--ink-faint)");
-    expect(label).toMatch(/text-transform:\s*uppercase/);
-    expect(label).toMatch(/letter-spacing:\s*0\.14em/);
+    expect(label).not.toMatch(/text-transform:\s*uppercase/);
+    expect(label).not.toMatch(/letter-spacing/);
   });
 
   it("scrolls the card's one unbounded region inside its own wrapper, sized in rem", () => {

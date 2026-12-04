@@ -92,10 +92,9 @@
   border-radius: var(--r-md);
   background: var(--accent-tint);
   color: var(--accent);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 .sources-row__identity {
@@ -115,7 +114,7 @@
 
 .sources-row__name {
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
 }
@@ -253,10 +252,9 @@
   height: 2.625rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 .sources-catalog__body {
@@ -271,7 +269,7 @@
   flex-wrap: wrap;
   gap: var(--sp-3);
   align-items: center;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
 }
@@ -326,7 +324,7 @@
 
 .sources-configure__heading {
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
 }
@@ -377,7 +375,7 @@
 
 .sources-token__heading {
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
 }

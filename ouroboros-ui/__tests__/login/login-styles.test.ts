@@ -209,12 +209,12 @@ describe("the mockup's three brand lines", () => {
     expect(payoff).not.toContain("--accent-glow");
   });
 
-  it("prints the trust row in the mockup's faint uppercase mono", () => {
+  it("prints the trust row as faint sentence-case labels (FM.1)", () => {
     const trust = rule(".login-brand__trust");
 
     expect(trust).toMatch(/color:\s*var\(--ink-faint\)/);
-    expect(trust).toMatch(/font-family:\s*var\(--f-mono\)/);
-    expect(trust).toMatch(/text-transform:\s*uppercase/);
+    expect(trust).toMatch(/font-family:\s*var\(--f-ui\)/);
+    expect(trust).not.toMatch(/text-transform:\s*uppercase/);
     // The mockup sets its separators as `<span class="sep">·</span>`. Here they are drawn
     // rather than written, which is what keeps the row three claims to a screen reader
     // instead of three claims and two full stops.

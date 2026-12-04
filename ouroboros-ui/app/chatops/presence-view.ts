@@ -98,7 +98,7 @@ export type PresenceSource =
     };
 
 /** The card's title, as mockup 19 prints it. */
-export const PRESENCE_TITLE = "AI PRESENCE";
+export const PRESENCE_TITLE = "AI presence";
 
 /** The chip on the card's head. */
 export const PREVIEW_CHIP = "preview";

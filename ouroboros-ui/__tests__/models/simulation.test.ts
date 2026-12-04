@@ -99,7 +99,7 @@ describe("the answer's few words", () => {
   it("names both outcomes as outcomes, and uses the contract's two words for a decision", () => {
     expect(outcomeLabel("resolved")).toBe("Resolved");
     expect(outcomeLabel("fail_run")).toBe("The run fails");
-    expect(DECISION_WORD).toEqual({ kept: "kept", dropped: "dropped" });
+    expect(DECISION_WORD).toEqual({ kept: "Kept", dropped: "Dropped" });
     expect(ruleWord(true)).toBe("applied");
     expect(ruleWord(false)).toBe("did not apply");
   });

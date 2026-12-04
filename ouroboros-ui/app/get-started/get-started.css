@@ -178,17 +178,14 @@
 .wizard-step__num {
   margin-bottom: var(--sp-1);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: 0.65625rem;
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .wizard-step__name {
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
 }
 
 .wizard-step--done .wizard-step__name {
@@ -277,10 +274,8 @@
 
 .wizard-panel__num {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .wizard-panel__line {
@@ -736,10 +731,9 @@
 
 .tile__name {
   padding-right: 6rem;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
 }
 
 .tile--selected .tile__name {
@@ -1661,10 +1655,9 @@
   align-items: center;
   gap: var(--sp-3);
   color: var(--ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
   overflow-wrap: anywhere;
 }
 
@@ -1748,11 +1741,9 @@
 .wizard-receipt__reenter-title {
   margin: var(--sp-9) 0 var(--sp-3);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 400;
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .wizard-receipt__reenter-none {

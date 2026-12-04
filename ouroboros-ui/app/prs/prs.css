@@ -411,10 +411,8 @@
   margin-bottom: var(--sp-3);
   padding: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 /* One gate: the box, its name, and beneath the name the evidence the agent receives. */
@@ -1281,10 +1279,8 @@
 
 .prv-gate__popover-title {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .prv-gate__popover-reason {
@@ -2002,10 +1998,8 @@
   margin-bottom: var(--sp-3);
   padding: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .prv-picker__kind {

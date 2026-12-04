@@ -156,8 +156,8 @@ describe("the rail", () => {
     expect(rule("\\.studio-rail__dot")).toMatch(/border-radius:\s*var\(--r-round\)/);
   });
 
-  it("sets the name in the display face and the caption in mono, because every part of a caption is a value", () => {
-    expect(rule("\\.studio-rail__name")).toMatch(/font-family:\s*var\(--f-disp\)/);
+  it("sets the name in mono — a workflow name is an identifier (FM.1) — and the caption in mono, because every part of a caption is a value", () => {
+    expect(rule("\\.studio-rail__name")).toMatch(/font-family:\s*var\(--f-mono\)/);
     expect(rule("\\.studio-rail__caption")).toMatch(/font-family:\s*var\(--f-mono\)/);
     expect(rule("\\.studio-rail__caption")).toMatch(/color:\s*var\(--ink-faint\)/);
   });

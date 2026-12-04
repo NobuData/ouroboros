@@ -232,13 +232,12 @@
   gap: var(--sp-4);
 }
 
-/* The mockup's `.wf-name`: the display face, at the button size. It wraps rather than clips. */
+/* The mockup's `.wf-name`: a workflow name is an identifier, so mono (FM.1). It wraps rather than clips. */
 .studio-rail__name {
   min-width: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
   overflow-wrap: anywhere;
 }
 
@@ -466,10 +465,8 @@
 
 .studio-findings__source {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .studio-findings__message {

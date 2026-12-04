@@ -43,14 +43,12 @@
   flex-direction: column;
 }
 
-/* The mockup's `.insp-type`: glyph and role, mono, tracked, in the model hue. */
+/* The mockup's `.insp-type`: glyph and role, a sentence-case label in the model hue. */
 .studio-inspector__type {
   margin: 0;
   color: var(--model);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .studio-inspector__title {
@@ -94,10 +92,8 @@
   margin: var(--sp-7) 0 0;
   padding: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .studio-inspector__label {

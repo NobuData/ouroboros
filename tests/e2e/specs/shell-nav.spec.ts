@@ -201,7 +201,7 @@ test.describe("the sidebar tells the truth about all eleven entries", () => {
     await expect(soonRows).toHaveCount(ALL_ELEVEN.length - LIVE_ENTRIES.length);
 
     for (const row of await soonRows.all()) {
-      await expect(row.locator(".shell-nav__soon")).toHaveText("soon");
+      await expect(row.locator(".shell-nav__soon")).toHaveText("Soon");
       // Singular and plural both occur — "Insights arrives with its own roadmap", "Workspace
       // settings arrive with #491" — and the claim is only that the tooltip names a when.
       await expect(row).toHaveAttribute("title", /arrives? with/);

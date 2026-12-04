@@ -109,7 +109,7 @@ describe("the channel list", () => {
     expect(rows.map((row) => row.querySelector(".chatops__pick")?.textContent)).toEqual([
       "#helios-alerts 9 members · bot is a member · bound for Alerts",
       "#ouroboros-loops 24 members · bot is a member · bound for Loops",
-      "#helios-private private · bot is not in this channel",
+      "#helios-private Private · bot is not in this channel",
     ]);
     expect(dialog).not.toHaveTextContent("old-builds");
     expect(dialog).toHaveTextContent("Listed from Slack 5m ago.");
@@ -288,7 +288,7 @@ describe("a channel the bot is not in", () => {
 
     await vi.waitFor(() => expect(within(dialog).queryByRole("note")).toBeNull());
     expect(refreshChannels).toHaveBeenCalledTimes(1);
-    expect(dialog).toHaveTextContent("private · 3 members · bot is a member");
+    expect(dialog).toHaveTextContent("Private · 3 members · bot is a member");
     expect(within(dialog).getByRole("heading", { name: "What is #helios-private for?" })).toBeInTheDocument();
   });
 });

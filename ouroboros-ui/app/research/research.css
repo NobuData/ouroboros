@@ -486,16 +486,11 @@
   gap: var(--sp-5);
 }
 
-/* The mockup's `RS-127 — AUTONOMOUS DOCKING VS. THE FIELD`: the number mono, the title in caps. */
+/* The mockup's `RS-127 — Autonomous docking vs. the field`: the number mono, the title in sentence case (FM.1). */
 .research__brief-id {
   font-family: var(--f-mono);
   font-size: var(--t-sm);
   color: var(--ink-mut);
-}
-
-.research__brief-title {
-  text-transform: uppercase;
-  letter-spacing: var(--tr-wide);
 }
 
 .research__brief-actions {
@@ -639,10 +634,9 @@
   padding: var(--sp-1) var(--sp-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-xs);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 .research__gap--hi {
@@ -749,11 +743,9 @@
 
 .research__sources-title {
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
   color: var(--ink);
 }
 
@@ -840,10 +832,9 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   color: var(--ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-2xs);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 /* What the investigation led to — the kind variants' strip. */
@@ -1323,11 +1314,9 @@
   min-width: 12rem;
   margin: 0;
   color: var(--ink-mut);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .research__pipe-hint {
@@ -1427,7 +1416,7 @@
 .research__md-h1 {
   margin: 0;
   color: var(--ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
 }
@@ -1435,11 +1424,9 @@
 .research__md-h2 {
   margin: var(--sp-7) 0 var(--sp-3);
   color: var(--accent);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .research__md-items {
@@ -1525,7 +1512,7 @@
   border-radius: var(--r-round);
   background: var(--accent-tint);
   color: var(--accent);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 600;
 }
@@ -1565,7 +1552,7 @@
 .research__ms-name {
   margin: 0;
   color: var(--ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 600;
 }

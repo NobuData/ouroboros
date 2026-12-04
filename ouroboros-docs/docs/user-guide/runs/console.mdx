@@ -89,13 +89,13 @@ transcript with the exit code and ccache result it decided on.
 The **Agent transcript** is what the loop did, entry by entry, each with its time and who
 wrote it:
 
-- **PLAN** — what the loop intends to do next.
-- **TOOL** — an action: reading or editing a file (with the diff), running a command or the
+- **Plan** — what the loop intends to do next.
+- **Tool** — an action: reading or editing a file (with the diff), running a command or the
   tests (with the result, and a progress bar while they run).
-- **The model's name**, such as **CLAUDE-FABLE-5** — the model's reasoning.
-- **GATE** — a decision the workflow took, such as sending the loop back to an earlier stage.
-- **USER** — a note someone sent with **Steer the loop**.
-- **SYSTEM** — the platform's own notes.
+- **The model's name**, such as **claude-fable-5** — the model's reasoning.
+- **Gate** — a decision the workflow took, such as sending the loop back to an earlier stage.
+- **User** — a note someone sent with **Steer the loop**.
+- **System** — the platform's own notes.
 
 While the loop runs, the card is marked **streaming** and new entries appear at the bottom; it
 follows them unless you scroll up, when **Jump to latest ↓** takes you back. **Raw JSONL ↗**
@@ -173,7 +173,7 @@ the transcript and choose **Send**. It nudges the current attempt without pausin
 model turn, and the acknowledgement names the attempt it landed on, such as **steering applied
 to attempt 2** — for
 example, `prefer a fix inside the ISR; do not touch the test timeouts`. Your note appears in the
-transcript as a **USER** entry, with a tag that follows it to **acknowledged**. A note can be
+transcript as a **User** entry, with a tag that follows it to **acknowledged**. A note can be
 up to 4,096 characters. Viewers can read the transcript but not steer.
 
 ## When a run needs you

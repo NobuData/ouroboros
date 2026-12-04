@@ -384,10 +384,8 @@
 
 .chatops__channel-mark {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .chatops__channel-meta {

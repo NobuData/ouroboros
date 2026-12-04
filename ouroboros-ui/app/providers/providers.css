@@ -79,9 +79,8 @@
   border-radius: var(--r-pill);
   background: var(--err-tint);
   color: var(--err);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
   white-space: nowrap;
 }
 
@@ -131,7 +130,7 @@
 
 .providers-add-card__plus {
   color: var(--ink-faint);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-xl);
 }
 
@@ -206,10 +205,9 @@
   height: 2.625rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 .providers-catalog__body {
@@ -224,7 +222,7 @@
   flex-wrap: wrap;
   gap: var(--sp-3);
   align-items: center;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
 }
@@ -405,10 +403,9 @@
   border-radius: var(--r-md);
   background: var(--raised);
   color: var(--ink-dim);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-lg);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 .providers-card__monogram--model {
@@ -460,10 +457,9 @@
 /* The mockup's 14.5px display name, on the card's own scale, never a heading margin. */
 .providers-card__name {
   margin: 0;
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-md);
   font-weight: 600;
-  letter-spacing: var(--tr-tight);
   overflow-wrap: anywhere;
 }
 
@@ -570,10 +566,8 @@
 .providers-card__models-label {
   margin: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 /* The chips wrap, the mockup's 6px apart. A list, so it is a list to a screen reader too. */

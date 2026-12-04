@@ -14,7 +14,7 @@ import {
   type Entry,
   type Theme,
 } from "./lib/manifest.ts";
-import { CAPTURE_USER, ONLY_ENV, READY_TIMEOUT_MS, RESULTS_ENV } from "./settings.ts";
+import { AUTH_HEADERS, CAPTURE_USER, ONLY_ENV, READY_TIMEOUT_MS, RESULTS_ENV } from "./settings.ts";
 
 /**
  * One test per selected manifest entry, run once per theme project (CZ.1, #1170). A failing
@@ -27,6 +27,10 @@ const FREEZE_CSS = `*, *::before, *::after {
   transition: none !important;
   caret-color: transparent !important;
   scroll-behavior: auto !important;
+}
+/* Next's development-mode badge, when capturing from \`yarn dev\`; absent from a production build. */
+nextjs-portal {
+  display: none !important;
 }`;
 
 const manifest = loadManifest();
@@ -52,6 +56,7 @@ const instant = captureInstant(manifest);
 async function signInAs(page: Page, entry: Entry): Promise<void> {
   await page.context().clearCookies();
   const response = await page.request.post("/api/auth/sign-in/email", {
+    headers: AUTH_HEADERS,
     data: { email: entry.as, password: CAPTURE_USER.password },
   });
   if (!response.ok()) {
@@ -65,6 +70,7 @@ async function signInAs(page: Page, entry: Entry): Promise<void> {
 async function enterWorkspace(page: Page, entry: Entry): Promise<void> {
   if (!entry.workspace) throw new Error(`${entry.id}: names no workspace`);
   const response = await page.request.post("/api/auth/organization/set-active", {
+    headers: AUTH_HEADERS,
     data: { organizationSlug: entry.workspace },
   });
   if (!response.ok()) {

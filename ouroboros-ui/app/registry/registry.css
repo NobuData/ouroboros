@@ -433,8 +433,6 @@
   color: var(--ink-mut);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /*
@@ -602,8 +600,6 @@
   border-radius: var(--r-pill);
   font-size: var(--t-2xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Behind the reader: settled, quiet, and still legible. */
@@ -906,11 +902,9 @@
 .registry-inspector__used-label {
   margin: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .registry-inspector__chips {

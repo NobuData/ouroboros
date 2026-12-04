@@ -525,10 +525,9 @@
 }
 
 .shell-avatar__initials {
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 /* A control that cannot act says so, and says why in its accessible name. */
@@ -786,8 +785,6 @@
   display: block;
   color: var(--ink-faint);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .shell-menu__value {
@@ -1061,10 +1058,8 @@ a.shell-nav__item--active:hover {
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /*
@@ -1453,11 +1448,9 @@ a.shell-nav__item--active:hover {
 .shell-shortcuts__heading {
   margin: 0 0 var(--sp-4);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .shell-shortcuts {
@@ -1598,11 +1591,9 @@ a.shell-nav__item--active:hover {
 .shell-palette__heading {
   margin: 0;
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /*
@@ -1868,11 +1859,9 @@ a.shell-nav__item--active:hover {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-xs);
   color: var(--ink-dim);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

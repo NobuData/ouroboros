@@ -43,10 +43,9 @@
 .chatops-mirror__channel {
   margin: 0;
   color: var(--ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-md);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
   overflow-wrap: anywhere;
 }
 
@@ -311,8 +310,6 @@
 .chatops-mirror__day-rule {
   color: var(--ink-faint);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* The mockup's `.sys-line`. */
@@ -386,7 +383,7 @@
 .chatops-mirror__avatar--human {
   background: linear-gradient(135deg, var(--accent-deep), var(--accent-panel));
   color: var(--accent-panel-ink);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 600;
 }

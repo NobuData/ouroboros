@@ -51,10 +51,8 @@
 .ou-eyebrow {
   margin: 0 0 var(--sp-3);
   color: var(--accent);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 /* For a head that must not compete with the one beside it — a step nobody can act on yet. */
@@ -225,11 +223,9 @@
 }
 
 .ou-card__title {
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* Pushes whatever follows it in the head to the trailing edge. */
@@ -314,10 +310,9 @@
   min-width: 2rem;
   padding: var(--sp-1) var(--sp-4);
   border-radius: var(--r-sm);
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-2xs);
   font-weight: 700;
-  letter-spacing: var(--tr-wide);
 }
 
 /*
@@ -451,12 +446,10 @@
   padding: var(--sp-4) var(--sp-6);
   border-bottom: 1px solid var(--line);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wider);
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -689,14 +682,12 @@
 
 .ou-stat__label {
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 .ou-stat__value {
-  font-family: var(--f-disp);
+  font-family: var(--f-mono);
   font-size: var(--t-3xl);
   font-weight: 600;
   line-height: var(--lh-tight);
@@ -983,7 +974,7 @@
 .ou-empty__title {
   margin: 0;
   color: var(--ink-dim);
-  font-family: var(--f-disp);
+  font-family: var(--f-ui);
   font-size: var(--t-lg);
   font-weight: 600;
 }
@@ -1098,10 +1089,8 @@
   padding: 0 var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 /* The active tab: bright ink, and the underline. aria-current is the state — the same

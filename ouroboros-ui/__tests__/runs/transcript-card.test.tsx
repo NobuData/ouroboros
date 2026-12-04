@@ -176,9 +176,9 @@ describe("the seeded nine", () => {
     await settle();
 
     const chips = items().map((item) => item.querySelector(".run-entry__actor")?.textContent);
-    expect(chips).toEqual(["PLAN", "TOOL", "CLAUDE-FABLE-5", "TOOL", "TOOL", "GATE", "CLAUDE-FABLE-5", "TOOL", "TOOL"]);
+    expect(chips).toEqual(["Plan", "Tool", "claude-fable-5", "Tool", "Tool", "Gate", "claude-fable-5", "Tool", "Tool"]);
     expect(within(well()).getAllByRole("article")).toHaveLength(9);
-    expect(within(well()).getAllByRole("article")[3]!.getAttribute("aria-label")).toMatch(/, TOOL edit_file$/);
+    expect(within(well()).getAllByRole("article")[3]!.getAttribute("aria-label")).toMatch(/, Tool edit_file$/);
   });
 
   it("draw the diff, the warn result, the gate and the live meter as the mockup does", async () => {
@@ -417,7 +417,7 @@ describe("the elision marker", () => {
 
     const marker = items().at(-1)!;
     expect(marker).toHaveClass("run-entry--elision");
-    expect(marker.querySelector(".run-entry__actor--system")).toHaveTextContent("SYSTEM");
+    expect(marker.querySelector(".run-entry__actor--system")).toHaveTextContent("System");
     expect(marker).toHaveTextContent(/37 entries \(412\.0 KB\) were not kept/);
     expect(items()[0]).not.toHaveClass("run-entry--elision");
   });

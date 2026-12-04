@@ -215,9 +215,26 @@ below intact so a face that fails to load falls back to the families named here.
 
 | Token | Value | Dark override | What it is |
 |---|---|---|---|
-| `--f-disp` | `"Chakra Petch", "Trebuchet MS", sans-serif` | — | Display: headings, wordmark, numbers, effort chips |
-| `--f-ui` | `"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif` | — | UI: body copy, labels, controls |
-| `--f-mono` | `"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace` | — | Data: identifiers, code, timings, uppercase labels |
+| `--f-disp` | `"Chakra Petch", "Trebuchet MS", sans-serif` | — | Display: the wordmark and the page title only |
+| `--f-ui` | `"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif` | — | UI: body copy, headings below the page title, labels, controls |
+| `--f-mono` | `"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace` | — | Data: identifiers, code, timings, data numerals |
+
+### Type roles
+
+Three faces, three jobs (#2033, FM.1 — decisions P1 and P2 of
+[`ROADMAP_UIUX_APP_SHELL.md`](ROADMAP_UIUX_APP_SHELL.md)). Labels are authored in sentence
+case at their source; no rule uppercases or tracks them. `ouroboros-ui/__tests__/typography-roles.test.ts`
+fails on any `--f-disp` or `text-transform: uppercase` outside its named allowlist.
+
+| Role | Face | Weight | Case and tracking | Where |
+|---|---|---|---|---|
+| Page title | `--f-disp` | 600 | Sentence case, `--tr-tight` | `h1` (the heading reset) |
+| Wordmark | `--f-disp` | 700 | As drawn, `--tr-wider` | `.shell-brand__wordmark`, the sign-in brand lockup |
+| Heading | `--f-ui` | 600 | Sentence case, no tracking | `h2`–`h6`: card, section and dialog headings |
+| Label | `--f-ui` | 400–600 | Sentence case, no tracking | Card titles, table heads, stat labels, legends, tabs, nav, "Soon" tags |
+| Body | `--f-ui` | 400 | Sentence case | Copy, controls |
+| Identifier | `--f-mono` | 400–500 | As written | Issue numbers, workflow names, model aliases, paths, hashes, effort codes |
+| Numeral | `--f-mono` | 400–600 | — | Stat values, timings, counts in data |
 
 Sizes are **rem, never px**, so the five-step font-size preference in
 [`DESIGN_SYSTEM_APP_SHELL.md`](DESIGN_SYSTEM_APP_SHELL.md#4-font-size-preference-readability-on-high-resolution-monitors)
@@ -251,10 +268,10 @@ business preserving. Each collapses onto the nearest step above.
 | `--lh-snug` | `1.35` | — | Headings |
 | `--lh-body` | `1.5` | — | Body copy |
 | `--lh-loose` | `1.65` | — | Code blocks |
-| `--tr-tight` | `0.01em` | — | Display headings |
-| `--tr-wide` | `0.05em` | — | Card titles, effort chips |
-| `--tr-wider` | `0.14em` | — | The wordmark, uppercase labels |
-| `--tr-widest` | `0.18em` | — | Eyebrows |
+| `--tr-tight` | `0.01em` | — | Page titles |
+| `--tr-wide` | `0.05em` | — | Decorative glyph runs; never a label |
+| `--tr-wider` | `0.14em` | — | The wordmark |
+| `--tr-widest` | `0.18em` | — | Reserved; no label is tracked |
 
 ## Spacing
 

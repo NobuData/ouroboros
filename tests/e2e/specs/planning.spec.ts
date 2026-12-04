@@ -413,7 +413,7 @@ test.describe("mockup 09, as the planning seed renders it", () => {
 
     // TODAY is drawn from the clock against months the seed dated relative to `now()`, so it is
     // inside the window on any stack — which is the only stable thing to say about it.
-    await expect(card.getByText("TODAY")).toBeVisible();
+    await expect(card.getByText("Today")).toBeVisible();
   });
 
   test("is the mockup in both palettes", async ({ page }) => {

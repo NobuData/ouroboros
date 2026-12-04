@@ -285,16 +285,14 @@
   filter: drop-shadow(0 0 3px var(--accent-tint)) drop-shadow(0 0 12px var(--accent-glow));
 }
 
-/* The mockup's `.ntype`: mono, small caps, tracked, in the treatment's hue. */
+/* The mockup's `.ntype`: a sentence-case label in the treatment's hue. */
 .studio-node__kind {
   display: block;
   color: var(--studio-node-hue);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 500;
-  letter-spacing: var(--tr-wider);
   overflow-wrap: anywhere;
-  text-transform: uppercase;
 }
 
 /* The mockup's `.ntype .glyph`. */
@@ -592,10 +590,8 @@
   margin: 0;
   padding: var(--sp-2) var(--sp-5);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wider);
-  text-transform: uppercase;
 }
 
 /* One node type: its glyph, its name, and — when picking it would break a rule — why not. */

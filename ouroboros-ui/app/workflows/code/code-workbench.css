@@ -48,8 +48,6 @@
   padding-inline: var(--sp-7);
   color: var(--ink-faint);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 /* Lists, so the user agent's margin, padding and markers are undone. */

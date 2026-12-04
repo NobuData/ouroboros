@@ -253,7 +253,7 @@ describe("the header", () => {
     await draw();
 
     expect(within(card()).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "LIVE — forge-01 · #479 Add OTA rollback on failed checksum",
+      "Live — forge-01 · #479 Add OTA rollback on failed checksum",
     );
     expect(within(card()).getByText("building")).toBeInTheDocument();
     expect(card().querySelector(".farm-live__elapsed")).toHaveTextContent("3m 41s");
@@ -497,7 +497,7 @@ describe("which build", () => {
     await pass(FARM_MS);
 
     expect(within(card()).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "LIVE — forge-02 · #480 Bump the Zephyr SDK",
+      "Live — forge-02 · #480 Bump the Zephyr SDK",
     );
     expect(drawn()).toEqual(["$ west update"]);
     // A new build is read from its own start, not from the last build's offset.
@@ -516,7 +516,7 @@ describe("which build", () => {
 
     expect(bigiron.currentJob!.id).not.toBe(draining);
     expect(within(card()).getByRole("heading", { level: 2 })).toHaveTextContent(
-      `LIVE — bigiron · #${String(bigiron.currentJob!.number)} ${bigiron.currentJob!.title}`,
+      `Live — bigiron · #${String(bigiron.currentJob!.number)} ${bigiron.currentJob!.title}`,
     );
     expect(drawn()).toEqual(["HIL sweep 14/40"]);
   });

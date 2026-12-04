@@ -26,11 +26,9 @@
 .code-panel__head {
   margin: 0 0 var(--sp-5);
   color: var(--ink-faint);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
   font-weight: 400;
-  letter-spacing: var(--tr-widest);
-  text-transform: uppercase;
 }
 
 /* `.rp-head.later` */

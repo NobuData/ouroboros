@@ -92,7 +92,7 @@
      sizes are banned by convention.
      -------------------------------------------------------- */
 
-  --f-disp: "Chakra Petch", "Trebuchet MS", sans-serif;
+  --f-disp: "Chakra Petch", "Trebuchet MS", sans-serif; /* the wordmark and the page title only (FM.1) */
   --f-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
@@ -110,10 +110,10 @@
   --lh-body: 1.5;      /* body copy */
   --lh-loose: 1.65;    /* code blocks */
 
-  --tr-tight: 0.01em;  /* display headings */
-  --tr-wide: 0.05em;   /* card titles, effort chips */
-  --tr-wider: 0.14em;  /* the wordmark, uppercase labels */
-  --tr-widest: 0.18em; /* eyebrows */
+  --tr-tight: 0.01em;  /* page titles */
+  --tr-wide: 0.05em;   /* decorative glyph runs; never on a label (FM.1) */
+  --tr-wider: 0.14em;  /* the wordmark */
+  --tr-widest: 0.18em; /* reserved; no label is tracked (FM.1) */
 
   /* --------------------------------------------------------
      Spacing — one rem scale, 2px granularity where the design

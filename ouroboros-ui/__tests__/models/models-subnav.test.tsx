@@ -37,7 +37,7 @@ describe("the same row on both pages", () => {
       "Routing",
       "Model registry",
       "Providers & keys",
-      "Spendsoon",
+      "SpendSoon",
     ]);
   });
 
@@ -66,7 +66,7 @@ describe("the same row on both pages", () => {
     const tab = within(tabs).getByText("Spend", { selector: ".ou-subnav__soon" });
 
     expect(tab.tagName).toBe("SPAN");
-    expect(tab).toHaveTextContent("soon");
+    expect(tab).toHaveTextContent("Soon");
     expect(tab.hasAttribute("href")).toBe(false);
     expect(tab.hasAttribute("tabindex")).toBe(false);
   });

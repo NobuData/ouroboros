@@ -155,10 +155,8 @@
 .copilot-view__summary-sub {
   margin: var(--sp-4) 0 0;
   color: var(--ink-mut);
-  font-family: var(--f-mono);
+  font-family: var(--f-ui);
   font-size: var(--t-2xs);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
 }
 
 .copilot-view__summary-none {
