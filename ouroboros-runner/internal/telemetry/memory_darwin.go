@@ -78,15 +78,20 @@ func sysctlMemory() memoryReading {
 
 	var reclaimable uint64
 	for _, name := range reclaimablePageCounts {
-		pages, err := syscall.SysctlUint32(name)
+		raw, err := syscall.Sysctl(name)
 		if err != nil {
 			reading.usedErr = fmt.Errorf("read %s: %w", name, err)
 			return reading
 		}
-		reclaimable += uint64(pages)
+		pages, err := decodeSysctlCount(name, raw)
+		if err != nil {
+			reading.usedErr = fmt.Errorf("read %s: %w", name, err)
+			return reading
+		}
+		reclaimable += pages
 	}
 	pageSize := uint64(os.Getpagesize())                         // #nosec G115 -- hw.pagesize, a positive power of two
-	reclaimableMB := int(reclaimable * pageSize / (1024 * 1024)) // #nosec G115 -- four 32-bit page counts, far inside an int
+	reclaimableMB := int(reclaimable * pageSize / (1024 * 1024)) // #nosec G115 -- a page count times a page size, bounded by the check against installed memory below
 	if reclaimableMB > reading.totalMB {
 		reading.usedErr = errors.New("the reclaimable page counts add up to more than is installed")
 		return reading
