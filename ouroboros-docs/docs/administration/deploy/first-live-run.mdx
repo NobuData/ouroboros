@@ -1,0 +1,122 @@
+---
+title: "Your first live run"
+sidebar_label: "Your first live run"
+sidebar_position: 7
+description: "Accept a new deployment with one recorded live run: two outside runners, a planned build failure, a stopped runner and a draft pull request."
+---
+
+Once the [go-live checklist](./checklist.mdx) passes, prove the deployment end to end with one
+live run, and keep the record. One script does it, `scripts/live-slice-acceptance.sh --rc1`
+from the repository. Run it from any machine that can reach the app. It checks the deployment,
+queues one issue of the sample repository, and watches the run. Partway through it asks you to
+stop a runner. It writes a dated report with everything it saw.
+
+It is the acceptance the project's own release gate uses. Its reports are in
+[`docs/acceptance/`](https://github.com/NobuData/ouroboros/tree/main/docs/acceptance). It spends
+money on your model key, and it pushes a branch and a draft pull request to the repository.
+
+## What it proves
+
+| Step | How it is checked |
+| --- | --- |
+| The stack runs a published release | `GET /api/v1` reports the same release as the `release.json` you give it |
+| Two runners on other machines, one of them the container image | The Build Farm shows both **online** in one pool |
+| A build fails once by design, and the gate returns the run | The run's transcript: a failed build, then *Gate … did not pass*, then a passing build |
+| A runner can be lost mid-job | You stop the runner of a running build. The Build Farm shows it **offline**, and the passing build runs on the other runner |
+| The loop ends on a draft pull request | The run opens one, on a branch named for the run |
+
+The report records the release commit, every image tag and digest, each runner's version, the
+pull request's URL, the cost and the duration. The release it records is the one your next
+[upgrade](../operations.mdx#upgrading) starts from.
+
+## Before you start
+
+1. **The deployment** is up from a published release, and its preflight passes. Live runs are
+   turned on: <EnvVar name="OURO_LIVE_EXECUTION_ENABLED" />, with dry-run policy on
+   ([Live execution](../live-execution.mdx)).
+2. **Two runners on two machines** other than the host. Enroll both from the Build Farm page
+   ([Enrolling a runner](../build-farm.mdx#enrolling-a-runner)): run one with
+   [`install.sh`](../../cli/install-sh.mdx) and the other as the
+   [container image](../build-farm.mdx#run-in-a-container). Put both in one pool and make it
+   the workspace's default. Note the container runner's name.
+3. **The workspace** was created through onboarding with the template left unedited, against
+   [`NobuData/ouroboros-sample`](https://github.com/NobuData/ouroboros-sample) or your copy of
+   it. It has a GitHub token that can push there, and a provider connection holding your own
+   model key.
+4. **An issue whose first build will fail.** The gate is only shown when the first attempt fails
+   its check, so choose an issue of the sample repository that the first attempt is expected to
+   get wrong. Note its number, and its id from the Issues page.
+5. **On the machine you run it from:** a checkout of the repository, `curl`, `node` and `gh`,
+   and the browser session of someone who may start live runs, with this workspace active.
+
+## Run it
+
+Download the `release.json` of the release you deployed. Then put the secrets in the
+environment, not on the command line:
+
+```bash
+gh release download v0.1.0 --repo NobuData/ouroboros -p release.json
+
+read -r OURO_ACCEPT_SESSION        # the better-auth.session_token cookie of the app
+read -r OURO_ACCEPT_PROVIDER_KEY   # your model key, stored on the connection through Rotate
+export OURO_ACCEPT_SESSION OURO_ACCEPT_PROVIDER_KEY
+export OURO_ACCEPT_URL=https://app.example.com OURO_ACCEPT_ORIGIN=https://app.example.com
+export OURO_ACCEPT_CONNECTION=<the provider connection id>
+export OURO_ACCEPT_ISSUE_ID=<the issue's id> OURO_ACCEPT_ISSUE_NUMBER=<its number>
+export OURO_ACCEPT_CONTAINER_RUNNER=<the container runner's name>
+
+scripts/live-slice-acceptance.sh --rc1 --release-manifest release.json
+```
+
+When a build starts, the script names the runner it is running on and waits:
+
+```text
+live-slice-acceptance: build #5 is running on build-a.
+live-slice-acceptance: stop build-a now (docker stop, or stop its service), then press Enter
+```
+
+Stop that runner on its machine, then press **Enter**. The script waits for the Build Farm to show
+it **offline**, then follows the run to its draft pull request. Restart the runner afterwards.
+
+| Option or variable | What it does |
+| --- | --- |
+| `--release-manifest FILE` | The `release.json` of the deployed release. Required with `--rc1` |
+| `--export DIR` | Where the evidence export goes. Default: `reference-run-<time>` in the checkout |
+| `--kill-timeout SECS` | How long to wait for the stopped runner to show offline. Default 300 |
+| `--timeout SECS` | How long to wait for the draft pull request. Default 1800 |
+| `--out DIR` | Where the report goes. Default `docs/acceptance/` |
+| `OURO_ACCEPT_REPO` | The repository, for the record. Default `NobuData/ouroboros-sample` |
+| `OURO_ACCEPT_TTY` | Where your answer is read from. Default `/dev/tty` |
+
+The session and the key never reach the command line, the output or the report.
+
+## Reading the result
+
+The report is `docs/acceptance/rc1-<date>.md`. The exit status says how it went:
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | The draft pull request opened, and every step was shown |
+| `1` | The run stopped or timed out, or a step was not shown. The report's **Not shown** list names it |
+| `2` | Nothing was queued: an input is missing, the deployment runs another release, live runs are off, or the two runners are not online |
+
+A first build that passed is the usual reason for `1`. The planned failure was not shown, so
+reset the sample repository and run it again with an issue the first attempt gets wrong.
+
+Under **Notes**, add who ran it, the deployment's address and the two machines. Commit the report.
+
+## Publishing the evidence
+
+The script also writes an export directory, the same files a
+[reference run](../reference-deployment.mdx) keeps. Model usage per call is only in the database,
+so write `usage.csv` on the host, with the run id from the report:
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -qA -U "$OURO_DB_USER" -d ouroboros -c \
+  "copy (select occurred_at, stage, attempt, alias, model, tokens_in, tokens_out, cost_cents
+         from ouroboros.token_usage where run_id = '<run id>' order by occurred_at)
+   to stdout with (format csv, header)" > usage.csv
+```
+
+Copy it into the export directory, then publish the bundle with `scripts/reference-bundle.sh`
+([`docs/reference-run/`](https://github.com/NobuData/ouroboros/tree/main/docs/reference-run)).
