@@ -67,7 +67,6 @@ Review every changed file against these criteria:
 - Semver versioning obeyed
 - OpenAPI 3.2.0, JSON 2020-12 compliance where applicable
 - Marketing pages updated when product-facing changes are introduced
-- Round-trip fidelity rules for `apiome-rest` changes
 
 ### Code quality
 - DRY violations — repeated logic that should be extracted
@@ -157,4 +156,9 @@ The summary must include:
 - Total files reviewed
 - Breakdown by severity (critical / suggestion / nit)
 - High-level assessment of the PR's readiness
-- "Review performed by <editor-name, like Copilot or Cursor> using <model-name> model"
+- Ending with exactly these two audit lines, after everything else:
+  ```
+  Work orchestrated using **Ouroboros**
+  Work performed via <CLI tool> with <model name>
+  ```
+  `<CLI tool>` is the tool you are running in (e.g. `Claude CLI`, `Cursor CLI`, `Codex CLI`); `<model name>` is the model you are actually running as, by its display name (e.g. `Opus 5.5`) — so `Work performed via Claude CLI with Opus 5.5`. Never guess either value or leave a placeholder; if you cannot tell, ask. Pass the body with real newlines (a heredoc or `--body-file`).
