@@ -27,6 +27,7 @@ import {
 import { memberOf, SEEDED_WORKSPACE_SLUG } from "../../../testing/registry.seed.fixture";
 import { SCHEMA_NAME } from "../../db/schema";
 import { PinnedCommitReader, type PinnedCommit } from "../../dry-runs/dry-runs.commit";
+import { DryRunRunner } from "../../dry-runs/dry-runs.runner";
 import { applyDevSeeds } from "../../research/certification/certification.fixture";
 import { TENANT_HEADER } from "../../tenancy/tenant.resolver";
 import type { CopilotStreamEvent } from "../copilot.stream";
@@ -123,7 +124,8 @@ export interface CopilotStage {
   /** A sized, open ticket of the seeded workspace a dry run may be started against. */
   ticket(): Promise<string>;
   /**
-   * Start a dry run and wait for it to end.
+   * Start a dry run and wait for it to end — and for what follows its end in the runner
+   * (the rule pack's suggestions), which is filed after the record turns terminal.
    *
    * @returns The run, as `GET …/dry-runs/{id}` answers it once terminal.
    */
@@ -304,7 +306,13 @@ async function stageOver(api: ApiHarness, engine: ScriptedEngine): Promise<Copil
         ).expect(200);
         const run = read.body as Record<string, unknown>;
 
-        if (run.status !== "running" && run.status !== "queued") return run;
+        if (run.status !== "running" && run.status !== "queued") {
+          // The record turns terminal in `finish()`, before the runner files the rule pack's
+          // suggestions: a suite that read them on the status alone raced the filing (and lost
+          // more often than not in CI). Waiting for the runner to let go of the run closes it.
+          await api.nest.get(DryRunRunner).settled(id);
+          return run;
+        }
         if (Date.now() > deadline) {
           throw new Error(
             `Dry run ${id} was still ${String(run.status)} after ${String(RUN_SETTLE_MS)} ms.`,
