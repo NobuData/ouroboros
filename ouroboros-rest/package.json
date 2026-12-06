@@ -1,6 +1,6 @@
 {
   "name": "ouroboros-rest",
-  "version": "0.43.17",
+  "version": "0.43.18",
   "private": true,
   "description": "The communications layer — the only boundary between the browser and everything behind it. NestJS 11 on Node 24; a Yarn workspace resolving through the repository-root lockfile.",
   "license": "Apache-2.0",
@@ -8,6 +8,7 @@
     "dev": "nest start --watch",
     "build": "nest build",
     "start": "node dist/main.js",
+    "preflight": "node dist/preflight/preflight.js",
     "openapi": "node scripts/openapi.mjs",
     "chat-grammar": "node scripts/chat-grammar.mjs",
     "lint": "NODE_OPTIONS=--max-old-space-size=6144 eslint && depcruise src",

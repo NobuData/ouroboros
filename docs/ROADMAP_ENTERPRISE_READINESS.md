@@ -1355,7 +1355,7 @@ no deployment that has run, no drill, no chart.
 | Ref | GitHub | Status | Title | Summary | Labels | Parallel | MVP | Complexity | Affected Modules |
 |-----|:------:|:------:|-------|---------|--------|:--------:|:---:|:----------:|------------------|
 | EQ.1 | #1610 | ✅ Closed | ouroboros: [EQ.1] Release train — stack versions & image tags | One `vX.Y.Z` names a tested set of four images | mvp, enterprise, infra, ci | N (after #57) | Y | M | .github, all modules, ouroboros-docs |
-| EQ.2 | #1611 | 🟡 Open | ouroboros-rest: [EQ.2] Deployment preflight | The "things to verify" list as a command | mvp, enterprise, rest, infra | Y | Y | M | ouroboros-rest, scripts, ouroboros-docs |
+| EQ.2 | #1611 | ✅ Closed | ouroboros-rest: [EQ.2] Deployment preflight | The "things to verify" list as a command | mvp, enterprise, rest, infra | Y | Y | M | ouroboros-rest, scripts, ouroboros-docs |
 | EQ.3 | #1612 | 🟡 Open | ouroboros: [EQ.3] Reference deployment | One real installation, run for 30 days, with an evidence log | mvp, enterprise, infra | N (after #58, EQ.1, EQ.2) | Y | L | docs, ouroboros-docs |
 | EQ.4 | #1615 | 🟡 Open | ouroboros-docs: [EQ.4] Runbook derived from the reference deployment | Reconcile #58, `HOSTING.md` and the docs site against what happened | mvp, enterprise, documentation, docs-site, infra | N (after EQ.3, EQ.5, EQ.6) | Y | M | ouroboros-docs, HOSTING.md, docs |
 | EQ.5 | #1613 | 🟡 Open | ouroboros: [EQ.5] Backup & restore drill | Scripted backup; restore into a clean environment; times measured | mvp, enterprise, infra, ci | Y (during EQ.3) | Y | M | scripts, .github, ouroboros-docs |
@@ -1425,7 +1425,7 @@ flowchart LR
 
 ### Issue EQ.2 — ouroboros-rest: [EQ.2] Deployment preflight
 
-> **GitHub issue:** #1611 · **Status:** 🟡 Open · **Parent epic:** #1591
+> **GitHub issue:** #1611 · **Status:** ✅ Closed · **Parent epic:** #1591
 
 - **Problem Statement:** `HOSTING.md` ends with five *"Things to verify
   before going live"* and the docs site has a go-live checklist. Every item

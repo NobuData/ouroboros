@@ -1,0 +1,9 @@
+#!/bin/sh
+# The deployment preflight's entry point in the image (EQ.2, #1611).
+#
+# The Dockerfile copies this to /usr/local/bin/preflight, so
+#   docker run --env-file .env ouroboros-rest:<release> preflight --app-url https://app.example.com
+# runs the checks instead of the service: the base image's entrypoint runs any first argument
+# that is a command on PATH, and leaves CMD — the service — alone otherwise. From a checkout,
+# run `yarn preflight` instead; this path exists only in the image.
+exec node /app/ouroboros-rest/dist/preflight/preflight.js "$@"

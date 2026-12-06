@@ -11,6 +11,8 @@ import {
   installerFlags,
   installerUsage,
   type PageExpectation,
+  preflightFlags,
+  preflightUsage,
   runnerCommandFlags,
   runnerUsage,
 } from "../scripts/cli-flags.ts";
@@ -213,6 +215,36 @@ describe("checkFlags", () => {
   });
 });
 
+describe("preflightUsage and preflightFlags", () => {
+  const SOURCE = [
+    "export const PREFLIGHT_USAGE = `Usage: preflight [options]",
+    "",
+    "Options:",
+    "  --app-url URL    The UI's origin.",
+    "                   --not-a-flag on a continuation line.",
+    "  --json           JSON.",
+    "  -h, --help       Help.",
+    "`;",
+  ].join("\n");
+
+  it("reads the usage literal and its option lines", () => {
+    expect(preflightFlags(preflightUsage(SOURCE))).toEqual(["--app-url", "--json", "--help"]);
+  });
+
+  it("throws when there is no usage literal, or it lists no option", () => {
+    expect(() => preflightUsage("export const OTHER = `x`;")).toThrow(/PREFLIGHT_USAGE/);
+    expect(() => preflightFlags("Usage: preflight\n")).toThrow(/lists no option/);
+  });
+
+  it("adds cli/preflight.mdx to the expectations when the source is given", () => {
+    const wanted = expectations(`const usage = \`${USAGE}\``, SCRIPT, SOURCE);
+    expect(wanted.at(-1)).toMatchObject({
+      page: "cli/preflight.mdx",
+      required: ["--app-url", "--json", "--help"],
+    });
+  });
+});
+
 describe("expectations", () => {
   it("maps each runner command, help included, and install.sh to its page", () => {
     const pages = expectations(`const usage = \`${USAGE}\``, SCRIPT).map(({ page: path }) => path);
@@ -237,6 +269,7 @@ describe("the repository's CLI pages", () => {
     const wanted = expectations(
       source("ouroboros-runner/cmd/ouroboros-runner/main.go"),
       source("ouroboros-runner/install.sh"),
+      source("ouroboros-rest/src/preflight/arguments.ts"),
     );
     const pages = new Map(
       wanted.map(({ page: path }) => [path, source(`ouroboros-docs/docs/${path}`)]),
@@ -248,6 +281,7 @@ describe("the repository's CLI pages", () => {
     const wanted = expectations(
       source("ouroboros-runner/cmd/ouroboros-runner/main.go"),
       source("ouroboros-runner/install.sh"),
+      source("ouroboros-rest/src/preflight/arguments.ts"),
     );
     for (const command of ["enroll", "run", "version", "hello", "heartbeat", "help"]) {
       expect(wanted.map(({ page: path }) => path)).toContain(`cli/runner/${command}.mdx`);
@@ -258,6 +292,7 @@ describe("the repository's CLI pages", () => {
     const wanted = expectations(
       source("ouroboros-runner/cmd/ouroboros-runner/main.go"),
       source("ouroboros-runner/install.sh"),
+      source("ouroboros-rest/src/preflight/arguments.ts"),
     );
     for (const { page: path } of wanted) {
       const text = source(`ouroboros-docs/docs/${path}`);
@@ -274,7 +309,7 @@ describe("check-cli-flags", () => {
 
   it("passes while every page documents its tool's flags", () => {
     expect(execFileSync("node", [script], { encoding: "utf8" })).toMatch(
-      /^check:cli-flags: 7 pages document all \d+ flags$/m,
+      /^check:cli-flags: 8 pages document all \d+ flags$/m,
     );
   });
 

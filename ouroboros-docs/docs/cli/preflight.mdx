@@ -1,0 +1,210 @@
+---
+title: "Deployment preflight (preflight)"
+sidebar_label: "preflight"
+sidebar_position: 4.5
+description: "Check a deployment before it goes live: configuration, database and network, one line per check."
+flags:
+  - "--app-url"
+  - "--farm-url"
+  - "--replicas"
+  - "--json"
+  - "--help"
+---
+
+`preflight` checks a deployment before anyone signs in. It reads the REST service's environment,
+then reports on what a mistake would otherwise show you only later — at the first sign-in, or the
+first upload. Each check prints one line. A failed check also prints what to do and a link to its
+section of this page.
+
+It is read only. The one thing it writes is a small temporary file in the artifact store, which it
+deletes straight away. It never writes to the database: its connection is opened read-only.
+
+Run it once the stack is up, and again after any change to `.env`. Work through the
+[Go-live checklist](../administration/deploy/checklist.mdx) for what it cannot check.
+
+## Synopsis
+
+```bash
+# In the image, with the deployment's own .env
+docker run --rm --env-file .env --network <stack network> \
+  ghcr.io/nobudata/ouroboros-rest:<release> preflight
+
+# From outside your network, adding the network checks
+docker run --rm --env-file .env \
+  ghcr.io/nobudata/ouroboros-rest:<release> preflight \
+  --app-url https://app.example.com --farm-url https://farm.example.com
+
+# From a checkout, after yarn build
+cd ouroboros-rest && yarn preflight
+```
+
+The database and the artifact store have to be reachable from where it runs. Inside the stack's
+network, that is a given. Outside it, those checks fail, and the network checks are the ones to
+read. To get both, run it once from each place.
+
+## Example
+
+```text
+$ docker run --rm --env-file .env ouroboros-rest:v0.4.0 preflight --app-url https://app.example.com
+✓ NODE_ENV is production
+✗ BETTER_AUTH_URL is http://rest:4000 — must be the UI origin (https://app.example.com) — set BETTER_AUTH_URL=https://app.example.com   → cli/preflight#auth-origin
+✗ OURO_VAULT_MASTER_KEY is the development example value — generate a new value (openssl rand -base64 32) and set OURO_VAULT_MASTER_KEY   → cli/preflight#published-secrets
+✓ database reachable
+✓ schema V159 matches release v0.4.0
+✗ development seed present (ken@acme-robotics.dev) — start again from an empty database volume, migrating without flyway.seed.toml   → cli/preflight#development-seed
+✓ /internal/* unreachable from outside on app.example.com
+3 failed · 4 passed
+```
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--app-url URL` | The UI's public origin, such as `https://app.example.com`. It turns on the network checks against that host. <EnvVar name="BETTER_AUTH_URL" /> must equal it, and so must <EnvVar name="OURO_UI_URL" />. |
+| `--farm-url URL` | The farm gateway's public origin, such as `https://farm.example.com`. It adds the farm host to the network checks, then checks the gateway's certificate and that the gateway refuses a runner with no client certificate. Give it only if you run the build farm. |
+| `--replicas N` | How many REST replicas the deployment runs, from 1 to 64. It overrides <EnvVar name="OURO_REST_REPLICAS" /> for this run. |
+| `--json` | Print one JSON document instead of lines. Use it in CI, and to keep a record of the run. |
+| `-h`, `--help` | Print the usage and exit `0`. |
+
+Each URL must be an origin: a scheme and a host, with an optional port and no path.
+
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| `0` | No check failed. Skipped checks do not count as failures. |
+| `1` | At least one check failed. |
+| `2` | An option was wrong, or the environment does not validate. The REST service would refuse to start with it too. |
+
+## JSON output
+
+`--json` prints one document:
+
+```json
+{
+  "reportVersion": 1,
+  "generatedAt": "2026-12-06T12:00:00.000Z",
+  "release": "v0.4.0",
+  "ok": false,
+  "counts": { "pass": 4, "fail": 3, "skip": 0 },
+  "checks": [
+    {
+      "id": "auth-origin",
+      "status": "fail",
+      "message": "BETTER_AUTH_URL is http://rest:4000 — must be the UI origin (https://app.example.com)",
+      "remedy": "set BETTER_AUTH_URL=https://app.example.com",
+      "docs": "cli/preflight#auth-origin"
+    }
+  ]
+}
+```
+
+`release` is <EnvVar name="OURO_VERSION" />, or `unreleased`. Each check's `id` is the name of its
+section below. `status` is `pass`, `fail` or `skip`.
+
+No line of output contains a secret, in either format. A failure names the variable, never its
+value. As a final safeguard, every secret value is replaced with `[redacted]` before anything is
+printed.
+
+## The checks
+
+### `configuration`
+
+**The configuration validates.** The environment is read the same way the REST service reads it. If it does not validate, this is
+the only line printed and the exit status is `2`. Fix each variable it names.
+
+### `node-env`
+
+**NODE_ENV is production.** `NODE_ENV` must be `production`. It turns off the development email and password sign-in. The
+published image already sets it, so a failure means something overrides it — remove that.
+
+### `auth-origin`
+
+**BETTER_AUTH_URL is the UI's HTTPS origin.** <EnvVar name="BETTER_AUTH_URL" /> must be the UI's public origin, and HTTPS. The `.env.example`
+files set it to the REST service's own address. That works only when everything runs on
+`localhost`: deployed, a browser reaches only the UI, so sign-in fails. The UI's origin is
+`--app-url` if you give it, and <EnvVar name="OURO_UI_URL" /> otherwise. See
+[The application host](../administration/deploy/app-host.mdx#the-addresses-that-must-agree).
+
+### `published-secrets`
+
+**No secret is a development example value.** No secret may be a value the repository publishes. That covers the committed development
+<EnvVar name="OURO_VAULT_MASTER_KEY" /> and artifact store secret
+(<EnvVar name="OURO_ARTIFACT_S3_SECRET_ACCESS_KEY" />), and any value still ending in
+`change-me`. Each published secret gets its own line, naming the variable. Generate a new value
+with `openssl rand -base64 32`.
+
+Replacing <EnvVar name="OURO_VAULT_MASTER_KEY" /> on a deployment that already stores provider
+keys makes those keys unreadable. Do it before anyone adds a key.
+
+### `custody`
+
+**Custody configuration.** This check is always skipped for now. It will check the key-custody settings once
+[#1596](https://github.com/NobuData/ouroboros/issues/1596) adds them.
+
+### `smtp`
+
+**SMTP server reachable.** When <EnvVar name="OURO_SMTP_URL" /> is set, the preflight connects and signs in, and sends
+nothing. When it is unset, the check is skipped. See
+[Notifications](../administration/notifications-and-webhooks.mdx).
+
+### `artifact-store`
+
+**Artifact store writable.** The preflight writes a small `preflight-probe-…` file to the artifact store, reads it back and
+deletes it. With `local`, the directory <EnvVar name="OURO_ARTIFACT_DIR" /> names must be a
+volume the service user can write. With `s3`, the bucket must already exist, and the key must be
+allowed to write to it.
+
+### `artifact-replicas`
+
+**Local store with one replica.** <EnvVar name="OURO_ARTIFACT_STORE" />`=local` keeps artifacts on one volume, and two replicas do
+not share it. With more than one replica declared — <EnvVar name="OURO_REST_REPLICAS" />, or
+`--replicas` — this check fails. Use `s3`, or run one replica.
+
+### `database`
+
+**Database reachable.** The preflight connects with <EnvVar name="OURO_DATABASE_URL" />. Run it inside the stack's network
+for this check.
+
+### `schema-version`
+
+**Schema matches the release.** The database's newest migration must be the one the release's `release.json` names — see
+[Releases](../administration/releases.mdx#releasejson). The preflight downloads that file from
+the GitHub release named by <EnvVar name="OURO_VERSION" />. The check is skipped when
+<EnvVar name="OURO_VERSION" /> is `latest`, or when the host cannot reach GitHub. A mismatch
+usually means the `migrate` job ran from a different release — see
+[Operations](../administration/operations.mdx#upgrading).
+
+### `development-seed`
+
+**No development seed.** No account at `acme-robotics.dev` may exist — no `ken@acme-robotics.dev`, no other demo
+account. If the seed was loaded, start again from an empty database volume, and migrate without
+`flyway.seed.toml`.
+
+### `internal-paths`
+
+**/internal/* unreachable from outside.** `/internal/runs` must not reach the REST service through a public host. It must be the UI's
+404, or the gateway's — not a JSON answer from REST. The check needs `--app-url`, and also
+`--farm-url` for the farm host. See
+[The application host](../administration/deploy/app-host.mdx#checking-it) and
+[The farm gateway](../administration/deploy/farm-gateway.mdx#checking-it).
+
+### `closed-ports`
+
+**Engine and database ports closed.** Nothing may answer on port 8000 (the engine) or 5432 (the database) on the public hosts. Only
+the proxy publishes a port. The check needs `--app-url` or `--farm-url`.
+
+### `farm-certificate`
+
+**Farm gateway certificate.** The farm gateway must present a certificate this host trusts. For a private CA, point
+`NODE_EXTRA_CA_CERTS` at the CA file when you run the preflight. The check needs `--farm-url`.
+
+### `farm-client-certificate`
+
+**Farm gateway requires a client certificate.** The preflight asks the gateway for a runner connection on `/api/v1/farm/agent` with no client
+certificate. The answer must be `401`: the REST service saw no certificate and refused. A `404`
+means the gateway does not forward that path. A `101` means the connection was accepted without
+a certificate. See [The farm gateway](../administration/deploy/farm-gateway.mdx).
+
+This proves the gateway forwards the path and that no certificate means no connection. To prove
+that a real certificate arrives, enroll one runner and confirm it shows **online**.

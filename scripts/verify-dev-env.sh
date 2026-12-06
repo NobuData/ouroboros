@@ -336,9 +336,10 @@ offered=$(grep -oE '^#[[:space:]]*(OURO_|BETTER_AUTH_)[A-Z0-9_]+=' "$ENV_EXAMPLE
 
 # Names a README spells out that are not configuration, so the template owes them nothing:
 # a switch only the test runner reads, set on the one command that regenerates goldens,
-# and a variable named in order to say it is retired. A list rather than a pattern, so
-# that a variable leaves the template through a decision.
-NOT_CONFIGURATION='OURO_UPDATE_GOLDENS OURO_WORKFLOW_SKILL_SUGGESTIONS'
+# the end-to-end harness's live-execution switch (read by docker-compose.e2e.yml and the
+# e2e specs, never by a deployment), and a variable named in order to say it is retired.
+# A list rather than a pattern, so that a variable leaves the template through a decision.
+NOT_CONFIGURATION='OURO_E2E_LIVE_EXECUTION OURO_UPDATE_GOLDENS OURO_WORKFLOW_SKILL_SUGGESTIONS'
 
 for name in $(cat ouroboros-*/README.md docs/CONVENTIONS.md 2>/dev/null |
   grep -oE '(OURO_|BETTER_AUTH_)[A-Z0-9_]+' | sort -u); do

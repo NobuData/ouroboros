@@ -296,6 +296,27 @@ describe("the Dockerfile", () => {
     );
   });
 
+  it("puts the preflight on PATH, running the script the manifest's preflight names (#1611)", () => {
+    // `docker run … ouroboros-rest preflight` works because the base image's entrypoint runs a
+    // first argument that is a command on PATH. The shim and `yarn preflight` must run one file.
+    const script = manifest(MODULE_DIR).scripts?.preflight ?? "";
+    const shim = readFileSync(join(MODULE_DIR, "bin", "preflight"), "utf8");
+
+    expect(script).toBe("node dist/preflight/preflight.js");
+    expect(shim).toMatch(
+      new RegExp(
+        `^exec node /app/${quote(MODULE_NAME)}/dist/preflight/preflight\\.js "\\$@"$`,
+        "m",
+      ),
+    );
+    expect(stage("runtime")).toMatch(
+      new RegExp(
+        `^COPY --from=build --chown=nestjs:nestjs --chmod=0755 /app/${quote(MODULE_NAME)}/bin/preflight /usr/local/bin/preflight$`,
+        "m",
+      ),
+    );
+  });
+
   it("declares itself production, which is what binds every interface", () => {
     // `listenHost` binds loopback outside production, and a process bound to loopback
     // inside a container is a process nothing can route to. Since

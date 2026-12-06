@@ -17,6 +17,7 @@ state.
 | [`ouroboros-runner`](./runner/index.mdx) — the runner agent | Build-farm operators | Your build machines | Enrolling a machine into a pool, then running as a service that takes build jobs. It connects out to your deployment and listens on no port. |
 | [`install.sh`](./install-sh.mdx) — the runner installer | Build-farm operators | Your build machines | Downloading and verifying `ouroboros-runner`, enrolling it and installing it as a service. This is the one-liner the Build Farm page gives you. `--uninstall` removes it again. |
 | [Stack commands](./stack-commands.mdx) — `yarn setup`, `yarn dev`, `yarn dev:stop`, `yarn dev:reset`, `yarn verify` | Self-hosters trying Ouroboros out, and contributors | A checkout of the Ouroboros repository | Creating the `.env` files, running a local stack, stopping and resetting it, and running the checks. |
+| [`preflight`](./preflight.mdx) — the deployment preflight | Operators deploying Ouroboros | The `ouroboros-rest` image, or a checkout through that module's `preflight` script | Checking a deployment before people sign in: its configuration, the database and, from outside, the network. One line per check. |
 | [`/ouro`](./ouro.mdx) — chat commands | Everyone in a workspace that has connected Slack | Slack | Checking status, queueing an issue, pausing or aborting a loop, answering a question and more, as yourself. |
 | [The REST API from the shell](./rest-api.mdx) — `curl` and `jq` | Integrators: scripts, CI jobs and bots | Wherever your script runs, as long as it can reach the REST service | Calling the REST API with a service account's API token. |
 
@@ -50,6 +51,9 @@ asked for on the command line.
 setting from the environment: `OURO_RUNNER_TOKEN`. Export the enrollment token rather than passing `--token`, and it stays
 out of the machine's process list.
 
+`preflight` reads the REST service's environment, every `OURO_*` variable included. Its one
+flag with a variable is `--replicas`, which overrides <EnvVar name="OURO_REST_REPLICAS" />.
+
 The stack commands take nothing of their own from the environment. They read the `.env` files
 `yarn setup` writes, and every service reads its `OURO_*` variables from those files. The
 [Configuration reference](../administration/configuration/index.mdx) lists every variable.
@@ -68,6 +72,7 @@ reason on standard error.
 | `ouroboros-runner` | The command succeeded. `run` also exits `0` when stopped with `SIGTERM` or `SIGINT`, after telling the deployment it is going. | `1` for any failure, a mistyped command or flag included. The message starts `ouroboros-runner:`. A runner whose certificate was revoked exits `1` when it connects. |
 | `install.sh` | Installed, upgraded or uninstalled; or `--help`. | `1` for any refusal. A checksum mismatch is refused before anything is installed or stopped. |
 | `yarn setup` | Every missing `.env` file now exists, or `--dry-run` reported cleanly. | `1`: a file could not be written, with each reason. `2`: bad command-line usage. |
+| `preflight` | No check failed; or `--help`. | `1`: at least one check failed. `2`: bad command-line usage, or an environment that does not validate. |
 | Other `yarn` commands | The command they run succeeded. | The status of the command they run. |
 | `curl` | The request was sent and an answer came back. | `curl`'s own statuses, for example when it cannot connect. Add `--fail` so that an HTTP error status such as `401` or `404` also exits non-zero. |
 

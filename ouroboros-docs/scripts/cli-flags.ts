@@ -101,12 +101,51 @@ export function installerUsage(script: string): string {
  * @throws {Error} when the text lists no option.
  */
 export function installerFlags(usage: string): Flag[] {
+  return optionFlags(usage, "install.sh's");
+}
+
+/**
+ * Reads the long flags from a usage text's option lines — each starts two spaces in with the
+ * flag (`  --server URL …`, `  -h, --help …`).
+ *
+ * @param usage the usage text.
+ * @param owner whose usage it is, for the error.
+ * @returns the long flags, in usage order.
+ * @throws {Error} when the text lists no option.
+ */
+function optionFlags(usage: string, owner: string): Flag[] {
   const flags = usage
     .split("\n")
     .map((line) => /^ {2}(?:-[a-z], )?(--[a-z][a-z-]*)/.exec(line)?.[1])
     .filter((flag): flag is Flag => flag !== undefined);
-  if (flags.length === 0) throw new Error("install.sh's usage text lists no option");
+  if (flags.length === 0) throw new Error(`${owner} usage text lists no option`);
   return flags;
+}
+
+/**
+ * Extracts the text the deployment preflight prints for `--help` (EQ.2, #1611): the
+ * `PREFLIGHT_USAGE` template literal in `ouroboros-rest/src/preflight/arguments.ts`.
+ *
+ * @param source the text of `arguments.ts`.
+ * @returns the usage text.
+ * @throws {Error} when the file declares no `export const PREFLIGHT_USAGE = `…``.
+ */
+export function preflightUsage(source: string): string {
+  const match = /^export const PREFLIGHT_USAGE = `([^`]*)`/m.exec(source);
+  if (!match) throw new Error("arguments.ts declares no PREFLIGHT_USAGE to read the flags from");
+  return match[1];
+}
+
+/**
+ * Reads the preflight's flags from its usage text. Its option lines have the installer's shape,
+ * two spaces in with the flag, so the installer's reader serves both.
+ *
+ * @param usage the usage text, from {@link preflightUsage}.
+ * @returns the long flags, in usage order.
+ * @throws {Error} when the text lists no option.
+ */
+export function preflightFlags(usage: string): Flag[] {
+  return optionFlags(usage, "the preflight's");
 }
 
 /**
@@ -199,11 +238,18 @@ export function checkFlags(
  * `cli/install-sh.mdx`. A listed flag is stale only when its tool accepts it nowhere — a page
  * may list a shared flag its command also takes, such as `hello`'s `--state-dir`.
  *
+ * The deployment preflight maps to `cli/preflight.mdx` when its source is given.
+ *
  * @param goSource the text of `cmd/ouroboros-runner/main.go`.
  * @param installScript the text of `install.sh`.
+ * @param preflightSource the text of `ouroboros-rest/src/preflight/arguments.ts`, when checked.
  * @returns one expectation per page.
  */
-export function expectations(goSource: string, installScript: string): PageExpectation[] {
+export function expectations(
+  goSource: string,
+  installScript: string,
+  preflightSource?: string,
+): PageExpectation[] {
   const commands = runnerCommandFlags(runnerUsage(goSource));
   if (!commands.has("help")) commands.set("help", []);
   const runnerKnown = new Set([...commands.values()].flat());
@@ -216,5 +262,18 @@ export function expectations(goSource: string, installScript: string): PageExpec
       known: runnerKnown,
     })),
     { page: "cli/install-sh.mdx", required: installer, known: new Set(installer) },
+    ...(preflightSource === undefined
+      ? []
+      : [preflightExpectation(preflightFlags(preflightUsage(preflightSource)))]),
   ];
+}
+
+/**
+ * The preflight page's expectation.
+ *
+ * @param flags the preflight's flags.
+ * @returns what `cli/preflight.mdx` must list.
+ */
+function preflightExpectation(flags: Flag[]): PageExpectation {
+  return { page: "cli/preflight.mdx", required: flags, known: new Set(flags) };
 }

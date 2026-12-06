@@ -155,6 +155,11 @@ COPY --chown=nestjs:nestjs schemas/workflow-dsl/v1.json ./schemas/workflow-dsl/v
 # when first mounted, which is what makes it writable.
 RUN mkdir -p /app/.artifacts && chown nestjs:nestjs /app/.artifacts
 
+# The deployment preflight (#1611): `docker run … ouroboros-rest:<release> preflight` checks a
+# deployment before it goes live. node:24-alpine's entrypoint runs a first argument that is a
+# command on PATH, so the shim on PATH is the whole of the wiring and CMD below is unchanged.
+COPY --from=build --chown=nestjs:nestjs --chmod=0755 /app/ouroboros-rest/bin/preflight /usr/local/bin/preflight
+
 USER nestjs
 EXPOSE 4000
 

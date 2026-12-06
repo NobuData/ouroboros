@@ -617,6 +617,14 @@ export class AppConfigService {
   }
 
   /**
+   * How many REST replicas the deployment declares — `OURO_REST_REPLICAS`, 1 when unset (EQ.2,
+   * #1611). Read by the deployment preflight; nothing in the service changes with it.
+   */
+  get restReplicas(): number {
+    return this.config.getOrThrow<number>("restReplicas");
+  }
+
+  /**
    * Seconds a claimed queue item is held for the worker that claimed it —
    * `OURO_QUEUE_CLAIM_LEASE_SECONDS` (#91).
    */
@@ -797,6 +805,7 @@ export class AppConfigService {
       onboardingUnlockThreshold: this.onboardingUnlockThreshold,
       managedKeyPool: this.managedKeyPool,
       liveExecutionEnabled: this.liveExecutionEnabled,
+      restReplicas: this.restReplicas,
       queueClaimLeaseSeconds: this.queueClaimLeaseSeconds,
       liveRunCeilingMax: this.liveRunCeilingMax,
       liveRunWallClockMinutes: this.liveRunWallClockMinutes,

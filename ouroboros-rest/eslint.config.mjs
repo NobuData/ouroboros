@@ -104,6 +104,9 @@ export default tseslint.config(
     ignores: [
       "src/main.ts",
       "src/main.spec.ts",
+      // The deployment preflight (#1611) is a second process entry point, and reads the
+      // environment the same way main.ts does — through loadConfiguration.
+      "src/preflight/preflight.ts",
       "src/auth/auth.config.ts",
       "src/auth/auth.config.spec.ts",
       "src/modules/config/**/*.ts",
