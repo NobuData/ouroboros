@@ -81,8 +81,8 @@ Positions refer to the table below.
 | 4 | ✅ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | S | FR.3 · `ouroboros` | Writes this order's amendments onto the seven issues that still describe the plan it replaced. |
 | 5 | ✅ [#2111](https://github.com/NobuData/ouroboros/issues/2111) | S* | bug · `e2e` | Moves three shipped pages into the readability matrix so e2e leg 8 goes green again. |
 | 6 | ✅ [#2100](https://github.com/NobuData/ouroboros/issues/2100) | S* | AG.V · `ouroboros` | Fixes the runner heartbeat reporting no memory figure on macOS 27. |
-| 7 | ⬜ [#58](https://github.com/NobuData/ouroboros/issues/58) | S | 7.4 · `ouroboros` | Writes the deployment runbook: compose on one host from published images, TLS, production env checklist, backup and upgrade. |
-| 8 | ⬜ [#1611](https://github.com/NobuData/ouroboros/issues/1611) | M | EQ.2 · `ouroboros-rest` | Turns HOSTING.md's go-live checklist into a `preflight` command that fails on a misconfigured deployment. |
+| 7 | ✅ [#58](https://github.com/NobuData/ouroboros/issues/58) | S | 7.4 · `ouroboros` | Writes the deployment runbook: compose on one host from published images, TLS, production env checklist, backup and upgrade. |
+| 8 | ✅ [#1611](https://github.com/NobuData/ouroboros/issues/1611) | M | EQ.2 · `ouroboros-rest` | Turns HOSTING.md's go-live checklist into a `preflight` command that fails on a misconfigured deployment. |
 
 #### ▶ You do this — Set up the hosted site
 
@@ -116,8 +116,8 @@ Positions refer to the table below.
 
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
-| 10 | ⬜ [#1850](https://github.com/NobuData/ouroboros/issues/1850) | M | FI.1 · `ouroboros` | Records the acceptance run on the hosted server with two outside runners, a planned build failure and a draft pull request; its recorded image set is the checkpoint the upgrade drill starts from. |
-| 11 | ⬜ [#2012](https://github.com/NobuData/ouroboros/issues/2012) | S | FI.V · `ouroboros` | Validates Epic FI on one `main` commit and closes it. |
+| 10 | ✅ [#1850](https://github.com/NobuData/ouroboros/issues/1850) | M | FI.1 · `ouroboros` | Records the acceptance run on the hosted server with two outside runners, a planned build failure and a draft pull request; its recorded image set is the checkpoint the upgrade drill starts from. |
+| 11 | ✅ [#2012](https://github.com/NobuData/ouroboros/issues/2012) | S | FI.V · `ouroboros` | Validates Epic FI on one `main` commit and closes it. |
 | | **P2 — Fast path to self-building: the three skills (`implement` → `code-review` → `fix-code`)** | | | |
 | 12 | ⬜ [#2114](https://github.com/NobuData/ouroboros/issues/2114) | L | FQ.1 · `ouroboros-rest` | Lets a run take an existing pull request as its subject, check out its branch and push only to that branch. |
 | 13 | ⬜ [#2115](https://github.com/NobuData/ouroboros/issues/2115) | L | FQ.2 · `ouroboros-engine` | Ships `code-review` as a workflow that starts when `implement` opens its pull request, posts one review with severity-tagged suggested diffs, and never approves or merges. |
