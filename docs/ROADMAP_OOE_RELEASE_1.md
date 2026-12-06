@@ -67,6 +67,61 @@ Positions refer to the table below.
 | 2026-12-21 | The three skills chained and run on the hosted server — **self-building** | #2118, #2119, #2120 | ▶ Hook up the hosted team; ▶ deploy the self-build workers; queue the first issue and merge the first loop-built pull request |
 | 2026-12-28 | The loop works its own backlog; the benchmark starts | UI polish #2038 onward, #2126 (before the site image is deployed), #1857, #1329 | Queue from the Issues tab; name the benchmark's reviewer and criteria |
 
+## What you set up, and when
+
+Four steps are yours, not a ticket's. Each appears in the table below as a **▶ You do this**
+row at the point where the next ticket needs it. Hostnames are the ones [`HOSTING.md`](../HOSTING.md)
+§ 1 calls `app` and `farm`, on the release's domain; change them if you prefer others.
+
+### 1. Set up the hosted site
+
+**When:** after #58 (runbook) and #1611 (preflight) are merged, before #1612. Target: week of 2026-12-14.
+
+- [ ] A host with Docker, reachable on 443, and nothing else published
+- [ ] DNS: `app.ouroboros.build` → the application; `farm.ouroboros.build` → the build-farm gateway (`ouroboros.build` itself stays the marketing site)
+- [ ] TLS certificates for both names; the farm gateway also verifies runner client certificates (`HOSTING.md` § 4)
+- [ ] A GitHub OAuth app whose callback is on `app.ouroboros.build`, with `BETTER_AUTH_URL` set to that origin, not REST's address
+- [ ] Production secrets generated — none of the `.env.example` values
+- [ ] The stack started from the published images: `db`, `flyway` (once), `engine`, `rest`, `ui` (`HOSTING.md` § 6)
+- [ ] SMTP for invitations and Needs You email
+- [ ] Left off for this release: SSO and KMS custody
+
+**Done when:** the preflight passes, a full GitHub sign-in works, `/internal/*` is unreachable from outside, and `ouroboros.users` holds no demo accounts (`HOSTING.md` § *Things to verify before going live*).
+
+### 2. Deploy the first workers for testing
+
+**When:** after #1416, before #1850 (the acceptance run uses them). Target: week of 2026-12-14.
+
+- [ ] The runner release that carries the #2100 fix is published
+- [ ] Two machines other than the host
+- [ ] On the Build Farm page, mint an enrollment token for each and run the install one-liner (`https://farm.ouroboros.build/install.sh`); run one of the two as the container image
+- [ ] A pool containing both, set as the workspace default
+
+**Done when:** both show **online** on the Build Farm page with a version and a memory figure, and a submitted build runs on each.
+
+### 3. Hook up the hosted team for testing the build
+
+**When:** after #2118 (the skill templates), before #2119. Target: week of 2026-12-21.
+
+- [ ] A workspace for Ouroboros on `app.ouroboros.build`, with the people who will test invited and given roles (at least one with loop approval)
+- [ ] The backlog source connected to `NobuData/ouroboros` with a GitHub token that can push a branch and open a pull request
+- [ ] A model provider key, an alias and a route for each stage the three workflows use
+- [ ] The three templates instantiated and published: `implement`, `code-review`, `fix-code`
+- [ ] Live execution switched on for the deployment; the workspace left in dry-run, so every pull request is a draft
+- [ ] Slack connected for Needs You questions
+
+**Done when:** the Get Started readiness check shows nothing blocking, and an issue from this repository appears, sized, on the Issues tab.
+
+### 4. Deploy the self-build workers
+
+**When:** with step 3, before #2119 (its first run is on this pool). Target: week of 2026-12-21.
+
+- [ ] A runner (or pool) with what this repository builds with: Node and yarn, Python and uv, Go, and PostgreSQL 17 for `ouroboros-db`'s tests
+- [ ] The pool bound as the Ouroboros workspace's default for build and test nodes
+- [ ] The workspace build configuration set to the per-module commands the `implement` skill lists, with the half-CPU test cap
+
+**Done when:** a manually submitted build of `main` passes lint, typecheck and unit tests for each module on that pool.
+
 ## The order
 
 | # | Issue | Size | Ref · module | What it does |
