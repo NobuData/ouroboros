@@ -147,6 +147,16 @@ export const MIN_FARM_LOG_BUDGET_BYTES = 1_048_576;
 /** The largest `OURO_FARM_LOG_BUDGET_BYTES` — 1 TiB, far past any single database's disk. */
 export const MAX_FARM_LOG_BUDGET_BYTES = 1_099_511_627_776;
 
+/**
+ * How many REST replicas a deployment declares when `OURO_REST_REPLICAS` is unset — one, which is
+ * the only count the stack is known to be safe at today (ER.2,
+ * [#1622](https://github.com/NobuData/ouroboros/issues/1622)).
+ */
+export const DEFAULT_REST_REPLICAS = 1;
+
+/** The most REST replicas `OURO_REST_REPLICAS` accepts. */
+export const MAX_REST_REPLICAS = 64;
+
 /** The artifact store drivers (AT.2, [#330](https://github.com/NobuData/ouroboros/issues/330), option **3-A**). */
 export const ARTIFACT_STORE_DRIVERS = ["local", "s3"] as const;
 
@@ -1487,6 +1497,14 @@ export interface Configuration {
    */
   readonly stackRelease?: string;
   /**
+   * How many replicas of this service the deployment runs — `OURO_REST_REPLICAS`,
+   * {@link DEFAULT_REST_REPLICAS} when unset (EQ.2,
+   * [#1611](https://github.com/NobuData/ouroboros/issues/1611)). A declaration, not a
+   * discovery: nothing here counts processes. The deployment preflight reads it, because the
+   * local artifact store is one disk and two replicas do not share it.
+   */
+  readonly restReplicas: number;
+  /**
    * How long a queue item claimed by an engine worker stays held before it is claimable again
    * (#91). From `OURO_QUEUE_CLAIM_LEASE_SECONDS`, {@link DEFAULT_QUEUE_CLAIM_LEASE_SECONDS} when
    * unset.
@@ -1653,6 +1671,7 @@ export const VARIABLES = {
   managedKeyPool: "OURO_MANAGED_KEY_POOL",
   liveExecutionEnabled: "OURO_LIVE_EXECUTION_ENABLED",
   stackRelease: "OURO_VERSION",
+  restReplicas: "OURO_REST_REPLICAS",
   queueClaimLeaseSeconds: "OURO_QUEUE_CLAIM_LEASE_SECONDS",
   liveRunCeilingMax: "OURO_LIVE_RUN_CEILING_MAX",
   liveRunWallClockMinutes: "OURO_LIVE_RUN_WALL_CLOCK_MINUTES",
@@ -2568,6 +2587,8 @@ const environmentShape = z.object({
     )
     .transform((value) => (value === LATEST_IMAGES ? undefined : value))
     .optional(),
+  // The REST replica count the deployment declares (EQ.2, #1611), read by the preflight.
+  OURO_REST_REPLICAS: boundedWhole(1, DEFAULT_REST_REPLICAS, MAX_REST_REPLICAS, "replicas"),
   // How long a claimed queue item is held for the worker that claimed it (#91).
   OURO_QUEUE_CLAIM_LEASE_SECONDS: cadenceSeconds(
     MIN_QUEUE_CLAIM_LEASE_SECONDS,
@@ -2956,6 +2977,7 @@ export function loadConfiguration(env: NodeJS.ProcessEnv): Configuration {
     managedKeyPool: values.OURO_MANAGED_KEY_POOL,
     liveExecutionEnabled: values.OURO_LIVE_EXECUTION_ENABLED,
     stackRelease: values.OURO_VERSION,
+    restReplicas: values.OURO_REST_REPLICAS,
     queueClaimLeaseSeconds: values.OURO_QUEUE_CLAIM_LEASE_SECONDS,
     liveRunCeilingMax: values.OURO_LIVE_RUN_CEILING_MAX,
     liveRunWallClockMinutes: values.OURO_LIVE_RUN_WALL_CLOCK_MINUTES,

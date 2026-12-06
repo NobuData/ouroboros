@@ -8,11 +8,24 @@ description: "Everything to check before users sign in."
 Work through this once the stack is up and before you give people the address. Each item
 names the page that explains it. Most take one command.
 
+Start with the [deployment preflight](../../cli/preflight.mdx). It checks many of these items for
+you, one line each. Run it inside the stack's network for the configuration and database checks,
+and from outside with `--app-url` (and `--farm-url`) for the network checks:
+
+```bash
+docker run --rm --env-file .env ghcr.io/nobudata/ouroboros-rest:<release> preflight \
+  --app-url https://app.example.com --farm-url https://farm.example.com
+```
+
+An item it checks names the check: *Preflight: `published-secrets`*. Tick it when that line reads
+`✓`. The others are yours to check by hand.
+
 ## Secrets
 
 - [ ] **No placeholder secret is deployed.** Every secret in `.env` was generated; none is a
       value from the repository's `.env.example`. The REST service refuses a secret shorter
-      than 16 characters, but it cannot tell a published one from a real one.
+      than 16 characters, but it cannot tell a published one from a real one. The preflight can —
+      *Preflight: [`published-secrets`](../../cli/preflight.mdx#published-secrets)*.
 - [ ] <EnvVar name="OURO_VAULT_MASTER_KEY" /> **is backed up** somewhere other than the
       database. Losing it loses every stored provider credential.
 - [ ] **The `.env` file is not in a repository**, and is readable only by the account that runs
@@ -22,16 +35,20 @@ names the page that explains it. Most take one command.
 
 - [ ] **Only the proxy publishes a port.** `docker compose ps` shows published ports on
       `proxy` and on nothing else.
+- [ ] **`NODE_ENV` is `production`** — *Preflight: [`node-env`](../../cli/preflight.mdx#node-env)*.
 - [ ] **The REST service is unreachable from outside.** From a machine outside your network,
       `curl https://app.example.com/internal/runs` is the app's 404, not a REST answer, and
       the same path on `farm.example.com` is the gateway's 404 —
       [The application host](./app-host.mdx), [The farm gateway](./farm-gateway.mdx).
+      *Preflight: [`internal-paths`](../../cli/preflight.mdx#internal-paths)*.
 - [ ] **The engine and the database are unreachable from the host's public interfaces.**
-      Nothing answers on 8000 or 5432.
+      Nothing answers on 8000 or 5432. *Preflight: [`closed-ports`](../../cli/preflight.mdx#closed-ports)*.
 - [ ] **TLS is real.** The browser trusts `app.example.com`'s certificate without a warning.
 
 ## Sign-in
 
+- [ ] **`BETTER_AUTH_URL` is the UI's HTTPS origin**, not the REST service's address —
+      *Preflight: [`auth-origin`](../../cli/preflight.mdx#auth-origin)*.
 - [ ] **A full GitHub sign-in works**, from **Continue with GitHub** to the dashboard —
       [The application host](./app-host.mdx#checking-it).
 - [ ] **The session cookie is secure:** `__Secure-better-auth.session_token`, for
@@ -39,6 +56,7 @@ names the page that explains it. Most take one command.
 - [ ] **No development seed.** The only people in the workspace are those who have signed
       in — no `ken@acme-robotics.dev`, no `acme-robotics` workspace you did not create. If
       you see them, the seed was run; start again from an empty database volume.
+      *Preflight: [`development-seed`](../../cli/preflight.mdx#development-seed)*.
 - [ ] **Email and password sign-in is absent.** The sign-in page offers GitHub (and SSO, if
       configured) and nothing else. The password form exists only on a non-production build.
 
@@ -46,6 +64,10 @@ names the page that explains it. Most take one command.
 
 - [ ] **Every service is healthy:** `docker compose ps` reads `healthy` for `engine`, `rest`,
       `ui` and `db`, and `exited (0)` for `migrate`.
+- [ ] **The database is migrated to the release:** *Preflight:
+      [`schema-version`](../../cli/preflight.mdx#schema-version)*.
+- [ ] **The artifact store is writable**, and is `s3` if you run more than one REST replica —
+      *Preflight: [`artifact-store`](../../cli/preflight.mdx#artifact-store), [`artifact-replicas`](../../cli/preflight.mdx#artifact-replicas)*.
 - [ ] **Readiness is green:** inside the network, `GET /health/ready` on the REST service
       answers `200` with the database and the engine both `up` —
       [Operations](../operations.mdx#health-checks).
@@ -57,6 +79,9 @@ names the page that explains it. Most take one command.
 
 - [ ] **The installer answers:** `curl -sI https://farm.example.com/install.sh` is `200`, so
       the releases volume holds a release.
+- [ ] **The gateway presents a trusted certificate and refuses a runner with none** —
+      *Preflight: [`farm-certificate`](../../cli/preflight.mdx#farm-certificate),
+      [`farm-client-certificate`](../../cli/preflight.mdx#farm-client-certificate)*.
 - [ ] **One runner shows online** on the Build Farm page after enrolling, which proves the
       gateway passes the client certificate through —
       [The farm gateway](./farm-gateway.mdx#checking-it).

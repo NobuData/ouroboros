@@ -7,7 +7,8 @@
  *   node scripts/check-cli-flags.ts
  *
  * `yarn check:cli-flags` runs it, and `ci/docs` runs that — so a flag added to the runner's
- * usage text in `cmd/ouroboros-runner/main.go`, or to `install.sh`'s, without adding it to its
+ * usage text in `cmd/ouroboros-runner/main.go`, to `install.sh`'s, or to the deployment
+ * preflight's (`ouroboros-rest/src/preflight/arguments.ts`) without adding it to its
  * page's `flags:` front matter fails the build, naming the page and the flag.
  *
  * Exit codes: 0 every page agrees with its tool, 1 a page disagrees, 2 a source could not be
@@ -35,6 +36,16 @@ export const RUNNER_MAIN = resolve(
 /** The runner installer. */
 export const INSTALL_SCRIPT = resolve(MODULE_DIR, "..", "ouroboros-runner", "install.sh");
 
+/** The deployment preflight's argument parser, which holds its usage text (#1611). */
+export const PREFLIGHT_ARGUMENTS = resolve(
+  MODULE_DIR,
+  "..",
+  "ouroboros-rest",
+  "src",
+  "preflight",
+  "arguments.ts",
+);
+
 /** The pages directory the expectations' paths are relative to. */
 export const DOCS_DIR = join(MODULE_DIR, "docs");
 
@@ -52,7 +63,11 @@ function main(args: readonly string[]): number {
 
   let wanted;
   try {
-    wanted = expectations(readFileSync(RUNNER_MAIN, "utf8"), readFileSync(INSTALL_SCRIPT, "utf8"));
+    wanted = expectations(
+      readFileSync(RUNNER_MAIN, "utf8"),
+      readFileSync(INSTALL_SCRIPT, "utf8"),
+      readFileSync(PREFLIGHT_ARGUMENTS, "utf8"),
+    );
   } catch (error) {
     console.error(`check:cli-flags: ${(error as Error).message}`);
     return 2;

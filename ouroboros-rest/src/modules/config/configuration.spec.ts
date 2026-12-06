@@ -193,6 +193,8 @@ describe("the development defaults", () => {
       hostedRunnerPool: false,
       // DG.2's (#1300) switch: off unless a deployment declares it.
       liveExecutionEnabled: false,
+      // EQ.2's (#1611) declared replica count: one unless a deployment declares more.
+      restReplicas: 1,
       queueClaimLeaseSeconds: 300,
       liveRunCeilingMax: 4,
       liveRunWallClockMinutes: 120,
@@ -1477,6 +1479,28 @@ describe("the stack release (EQ.1, #1610)", () => {
       );
     },
   );
+});
+
+describe("the declared REST replica count (EQ.2, #1611)", () => {
+  it("declares one replica when unset", () => {
+    expect(loadConfiguration(testEnvironment()).restReplicas).toBe(1);
+  });
+
+  it.each([
+    ["1", 1],
+    ["3", 3],
+    ["64", 64],
+  ])("reads %s", (value, expected) => {
+    expect(loadConfiguration(testEnvironment({ OURO_REST_REPLICAS: value })).restReplicas).toBe(
+      expected,
+    );
+  });
+
+  it.each(["0", "65", "two", "-1", "1.5"])("refuses %s", (value) => {
+    expect(failureFor(testEnvironment({ OURO_REST_REPLICAS: value }))).toContain(
+      "OURO_REST_REPLICAS",
+    );
+  });
 });
 
 describe("the queue claim lease (#91)", () => {

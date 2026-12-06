@@ -190,7 +190,7 @@ image sets `NODE_ENV=production`, which makes it bind all interfaces. Health:
 | `OURO_FARM_RELEASES_DIR` | `/runner-releases` | Mount a volume holding `ouroboros-runner` releases (one directory per version) |
 | `OURO_FARM_MIN_AGENT_VERSION` | e.g. `0.5.0` | Oldest agent version accepted |
 | `OURO_ARTIFACT_DIR` | *(leave unset)* | Where build jobs' uploaded artifacts are kept — test reports, rig captures, serial logs ([#330](https://github.com/NobuData/ouroboros/issues/330)). Unset, it is `/app/.artifacts` in the image, a directory the service user owns; **mount a volume** there, or they are lost with the container. Point it elsewhere only at a directory that user can write. Back it up with the database: the rows point at these files |
-| `OURO_ARTIFACT_STORE` | `local` · `s3` | `local` is that volume. A volume is one disk, so **if you run more than one REST replica, use `s3`** — S3 itself, or MinIO — with `OURO_ARTIFACT_S3_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (secret). The bucket must exist; REST never creates one |
+| `OURO_ARTIFACT_STORE` | `local` · `s3` | `local` is that volume. A volume is one disk, so **if you run more than one REST replica, use `s3`** — S3 itself, or MinIO — with `OURO_ARTIFACT_S3_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID` and `_SECRET_ACCESS_KEY` (secret). The bucket must exist; REST never creates one. Declare the replica count in `OURO_REST_REPLICAS` (default 1) and the [preflight](ouroboros-docs/docs/cli/preflight.mdx#artifact-replicas) refuses `local` with more than one |
 | `OURO_ARTIFACT_QUOTA_BYTES` · `_MAX_FILE_BYTES` · `_MAX_JOB_BYTES` · `_RETENTION_DAYS` | 10 GiB · 64 MiB · 256 MiB · 30 | Per-workspace quota, per-file and per-job caps, retention. A full quota warns on the job; it never fails the build |
 
 **Optional:**
@@ -468,19 +468,39 @@ image*. `ci/docs` smoke-tests every build of it before it can be published
 
 ## Things to verify before going live
 
+Each item below has a check in the **deployment preflight**
+([#1611](https://github.com/NobuData/ouroboros/issues/1611),
+[`cli/preflight`](ouroboros-docs/docs/cli/preflight.mdx)): run `preflight` in the `ouroboros-rest` image with the deployment's
+`.env`, inside the network for the configuration and database checks and from outside with
+`--app-url` and `--farm-url` for the network ones. It is read only, prints one line per check
+and exits non-zero on any failure; `--json` is for CI.
+
+```bash
+docker run --rm --env-file .env ghcr.io/nobudata/ouroboros-rest:<release> preflight \
+  --app-url https://app.example.com --farm-url https://farm.example.com
+```
+
 1. **`BETTER_AUTH_URL` is the UI's origin in this topology.** The `.env.example` files set it
    to REST's address (`http://localhost:4000`), which works in development because both
    services are on `localhost`. With REST internal, the browser and GitHub's redirect can
    only reach `app.example.com`, and `ouroboros-ui/proxy.ts` is written for exactly that:
    the callback lands on the UI and is forwarded. Confirm a full GitHub sign-in on your
    first deployment, and that the browser holds `__Secure-better-auth.session_token` for
-   `app.example.com`.
+   `app.example.com`. *Preflight: [`auth-origin`](ouroboros-docs/docs/cli/preflight.mdx#auth-origin)* — HTTPS, and equal to
+   `OURO_UI_URL` (or `--app-url`).
 2. **`/internal/*` is unreachable from outside.** From a machine outside your network,
    `curl https://app.example.com/internal/runs` and the same on `farm.example.com` must not
    reach REST. On `app` it is a UI 404; on `farm` it is the gateway's 404.
+   *Preflight: [`internal-paths`](ouroboros-docs/docs/cli/preflight.mdx#internal-paths)*.
 3. **The engine and database ports are unreachable from the host's public interfaces.**
+   *Preflight: [`closed-ports`](ouroboros-docs/docs/cli/preflight.mdx#closed-ports)* — 8000 and 5432 on both hosts.
 4. **The client certificate really arrives.** Enroll one runner and confirm it shows
    **online** on the Build Farm page. A gateway that drops the header fails the certificate
-   check, and the runner cannot connect.
+   check, and the runner cannot connect. *Preflight:
+   [`farm-certificate`](ouroboros-docs/docs/cli/preflight.mdx#farm-certificate) and
+   [`farm-client-certificate`](ouroboros-docs/docs/cli/preflight.mdx#farm-client-certificate)* — the gateway presents a trusted
+   certificate and a runner connection with none is refused with `401`. Only an enrolled runner
+   proves a real certificate arrives.
 5. **No development seed.** `ouroboros.users` should hold only the people who have signed
    in, not `ken@acme-robotics.dev` and the other demo accounts.
+   *Preflight: [`development-seed`](ouroboros-docs/docs/cli/preflight.mdx#development-seed)*.
