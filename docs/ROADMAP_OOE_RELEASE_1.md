@@ -78,7 +78,7 @@ Positions refer to the table below.
 | 2 | ✅ [#1610](https://github.com/NobuData/ouroboros/issues/1610) | M | EQ.1 · `ouroboros` | Defines the release train: one stack version mapped to the image tags and module versions that make it up. |
 | | **P1 — Fast path to self-building: the hosted server** | | | |
 | 3 | ✅ [#2122](https://github.com/NobuData/ouroboros/issues/2122) | S | FR.1 · `ouroboros` | Commits the order document and the marketing-site rewrite, which exist only on a working tree; first, because `/implement` commits with `git add -A`. Landing it also removes the withdrawn claims from the public site. |
-| 4 | ⬜ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | S | FR.3 · `ouroboros` | Writes this order's amendments onto the seven issues that still describe the plan it replaced. |
+| 4 | ✅ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | S | FR.3 · `ouroboros` | Writes this order's amendments onto the seven issues that still describe the plan it replaced. |
 | 5 | ⬜ [#2111](https://github.com/NobuData/ouroboros/issues/2111) | S* | bug · `e2e` | Moves three shipped pages into the readability matrix so e2e leg 8 goes green again. |
 | 6 | ⬜ [#2100](https://github.com/NobuData/ouroboros/issues/2100) | S* | AG.V · `ouroboros` | Fixes the runner heartbeat reporting no memory figure on macOS 27. |
 | 7 | ⬜ [#58](https://github.com/NobuData/ouroboros/issues/58) | S | 7.4 · `ouroboros` | Writes the deployment runbook: compose on one host from published images, TLS, production env checklist, backup and upgrade. |
@@ -261,7 +261,7 @@ All are on the `RC1` or `RC2` milestone and on the matching project board.
 | ⬜ [#2121](https://github.com/NobuData/ouroboros/issues/2121) | Epic FR | Release 1 Readiness — the loose ends (`RC1`) |
 | ✅ [#2122](https://github.com/NobuData/ouroboros/issues/2122) | FR.1 | Uncommitted order document and site rewrite |
 | ⬜ [#2123](https://github.com/NobuData/ouroboros/issues/2123) | FR.2 | Boards, milestones and labels disagree with the order; Priority and Effort fields have no options |
-| ⬜ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | FR.3 | Amendments not yet written onto their issues |
+| ✅ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | FR.3 | Amendments not yet written onto their issues |
 | ⬜ [#2125](https://github.com/NobuData/ouroboros/issues/2125) | FR.4 | The two missing RC roadmap files |
 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | FR.5 | Unverified landing-page claims and two-month-old competitor data |
 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | FR.V | Validation |
@@ -269,16 +269,6 @@ All are on the `RC1` or `RC2` milestone and on the matching project board.
 [#2117](https://github.com/NobuData/ouroboros/issues/2117) (FQ.4, the roadmap skills) is deferred: open, `v2`, off the milestone and
 not in this order. [#1851](https://github.com/NobuData/ouroboros/issues/1851) was closed as superseded. [#1612](https://github.com/NobuData/ouroboros/issues/1612), [#1418](https://github.com/NobuData/ouroboros/issues/1418) and [#1426](https://github.com/NobuData/ouroboros/issues/1426)
 carry decision comments.
-
-## Amendments (applied by FR.3, [#2124](https://github.com/NobuData/ouroboros/issues/2124))
-
-| Issue | Amendment |
-|-------|-----------|
-| [#1850](https://github.com/NobuData/ouroboros/issues/1850) | Cite runbook #58, not #1615, which waits on a window FI.1 itself starts. |
-| [#1859](https://github.com/NobuData/ouroboros/issues/1859), [#1854](https://github.com/NobuData/ouroboros/issues/1854), [#2012](https://github.com/NobuData/ouroboros/issues/2012) | One release: one docs snapshot and one set of notes; the upgrade starts from FI.1's recorded images; #1851 is superseded. |
-| [#1612](https://github.com/NobuData/ouroboros/issues/1612) | SSO and KMS custody are optional configuration; domain `ouroboros.build`. |
-| [#1305](https://github.com/NobuData/ouroboros/issues/1305) | Name DP.2–DP.6 and DQ.2–DQ.7 as its prerequisites. |
-| [#1329](https://github.com/NobuData/ouroboros/issues/1329) | It measures the draft-pull-request loop; #1854 repeats the set. |
 
 ## Competitors and where Ouroboros wins
 
