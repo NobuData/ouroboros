@@ -65,7 +65,7 @@ Positions refer to the table below.
 | Week of | Goal | Tickets | Needs the owner |
 |---------|------|---------|-----------------|
 | 2026-12-07 | Plan landed, tree green, runbook and preflight written; first skill ticket started | #2122 (merge), #2124, #2111, #2100, #58, #1611; start #2114 | Merge #2122; decide in or after for the ~280 RC2-board tickets (recorded on #2123) |
-| 2026-12-14 | Hosted server live at `ouroboros.build` and accepted | #1612, #1416, #1850, #2012; #2115 and #2116 alongside | ▶ Set up the hosted site; ▶ deploy the first two workers |
+| 2026-12-14 | Hosted server live at `ouroboros.build` and accepted | #1416, #1850, #2012; #2115 and #2116 alongside | ▶ Set up the hosted site; ▶ deploy the first two workers |
 | 2026-12-21 | The three skills chained and run on the hosted server — **self-building** | #2118, #2119, #2120 | ▶ Hook up the hosted team; ▶ deploy the self-build workers; queue the first issue and merge the first loop-built pull request |
 | 2026-12-28 | The loop works its own backlog; the benchmark starts | UI polish #2038 onward, #2126 (before the site image is deployed), #1857, #1329 | Queue from the Issues tab; name the benchmark's reviewer and criteria |
 
@@ -86,7 +86,7 @@ Positions refer to the table below.
 
 #### ▶ You do this — Set up the hosted site
 
-**When:** after #58 (runbook) and #1611 (preflight) are merged, before #1612. Target: week of 2026-12-14.
+**When:** after #58 (runbook) and #1611 (preflight) are merged, before #1416. Target: week of 2026-12-14.
 
 - [ ] A host with Docker, reachable on 443, and nothing else published
 - [ ] DNS: `app.ouroboros.build` → the application; `farm.ouroboros.build` → the build-farm gateway (`ouroboros.build` itself stays the marketing site)
@@ -101,8 +101,7 @@ Positions refer to the table below.
 
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
-| 9 | ⬜ [#1612](https://github.com/NobuData/ouroboros/issues/1612) | L | EQ.3 · `ouroboros` | Stands up the hosted reference deployment (real domain, TLS, GitHub OAuth, a runner on another machine) at `ouroboros.build`, pointed at `NobuData/ouroboros`; SSO and KMS custody are optional configuration, and it stays open for its 30-day evidence window. |
-| 10 | ⬜ [#1416](https://github.com/NobuData/ouroboros/issues/1416) | S | DU.3 · `ouroboros-ui` | Removes the same withdrawn claims (SOC 2, SSO/SAML) from the application's sign-in page, which the hosted server will show. |
+| 9 | ⬜ [#1416](https://github.com/NobuData/ouroboros/issues/1416) | S | DU.3 · `ouroboros-ui` | Removes the same withdrawn claims (SOC 2, SSO/SAML) from the application's sign-in page, which the hosted server will show. |
 
 #### ▶ You do this — Deploy the first workers for testing
 
@@ -117,13 +116,13 @@ Positions refer to the table below.
 
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
-| 11 | ⬜ [#1850](https://github.com/NobuData/ouroboros/issues/1850) | M | FI.1 · `ouroboros` | Records the acceptance run on the hosted server with two outside runners, a planned build failure and a draft pull request; its recorded image set is the checkpoint the upgrade drill starts from. |
-| 12 | ⬜ [#2012](https://github.com/NobuData/ouroboros/issues/2012) | S | FI.V · `ouroboros` | Validates Epic FI on one `main` commit and closes it. |
+| 10 | ⬜ [#1850](https://github.com/NobuData/ouroboros/issues/1850) | M | FI.1 · `ouroboros` | Records the acceptance run on the hosted server with two outside runners, a planned build failure and a draft pull request; its recorded image set is the checkpoint the upgrade drill starts from. |
+| 11 | ⬜ [#2012](https://github.com/NobuData/ouroboros/issues/2012) | S | FI.V · `ouroboros` | Validates Epic FI on one `main` commit and closes it. |
 | | **P2 — Fast path to self-building: the three skills (`implement` → `code-review` → `fix-code`)** | | | |
-| 13 | ⬜ [#2114](https://github.com/NobuData/ouroboros/issues/2114) | L | FQ.1 · `ouroboros-rest` | Lets a run take an existing pull request as its subject, check out its branch and push only to that branch. |
-| 14 | ⬜ [#2115](https://github.com/NobuData/ouroboros/issues/2115) | L | FQ.2 · `ouroboros-engine` | Ships `code-review` as a workflow that starts when `implement` opens its pull request, posts one review with severity-tagged suggested diffs, and never approves or merges. |
-| 15 | ⬜ [#2116](https://github.com/NobuData/ouroboros/issues/2116) | L | FQ.3 · `ouroboros-engine` | Ships `fix-code` as a workflow that starts itself when the code review completes with findings, fixes them, builds, pushes to the same branch and reports per comment. |
-| 16 | ⬜ [#2118](https://github.com/NobuData/ouroboros/issues/2118) | M | FQ.5 · `ouroboros-db` | Seeds `implement`, `code-review` and `fix-code` as chained product templates bound to registry skills, with the repository's own copy taking precedence. |
+| 12 | ⬜ [#2114](https://github.com/NobuData/ouroboros/issues/2114) | L | FQ.1 · `ouroboros-rest` | Lets a run take an existing pull request as its subject, check out its branch and push only to that branch. |
+| 13 | ⬜ [#2115](https://github.com/NobuData/ouroboros/issues/2115) | L | FQ.2 · `ouroboros-engine` | Ships `code-review` as a workflow that starts when `implement` opens its pull request, posts one review with severity-tagged suggested diffs, and never approves or merges. |
+| 14 | ⬜ [#2116](https://github.com/NobuData/ouroboros/issues/2116) | L | FQ.3 · `ouroboros-engine` | Ships `fix-code` as a workflow that starts itself when the code review completes with findings, fixes them, builds, pushes to the same branch and reports per comment. |
+| 15 | ⬜ [#2118](https://github.com/NobuData/ouroboros/issues/2118) | M | FQ.5 · `ouroboros-db` | Seeds `implement`, `code-review` and `fix-code` as chained product templates bound to registry skills, with the repository's own copy taking precedence. |
 
 #### ▶ You do this — Hook up the hosted team for testing the build
 
@@ -150,104 +149,105 @@ Positions refer to the table below.
 
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
-| 17 | ⬜ [#2119](https://github.com/NobuData/ouroboros/issues/2119) | M | FQ.6 · `ouroboros` | Runs the three-skill chain once against `NobuData/ouroboros` on `ouroboros.build` and counts every human action it needed. |
-| 18 | ⬜ [#2120](https://github.com/NobuData/ouroboros/issues/2120) | S | FQ.V · `ouroboros` | Validates Epic FQ on one `main` commit and closes it. |
+| 16 | ⬜ [#2119](https://github.com/NobuData/ouroboros/issues/2119) | M | FQ.6 · `ouroboros` | Runs the three-skill chain once against `NobuData/ouroboros` on `ouroboros.build` and counts every human action it needed. |
+| 17 | ⬜ [#2120](https://github.com/NobuData/ouroboros/issues/2120) | S | FQ.V · `ouroboros` | Validates Epic FQ on one `main` commit and closes it. |
 | | **Self-building from here — every ticket below can be queued from the Issues tab on `ouroboros.build` and implemented by the loop** | | | |
 | | **P3 — First work for the loop: small, well-specified tickets** | | | |
-| 19 | ⬜ [#2038](https://github.com/NobuData/ouroboros/issues/2038) | M | FN.1 · `ouroboros-ui` | Adds the one PageHeader primitive every screen's title, status line and actions will use. |
-| 20 | ⬜ [#2039](https://github.com/NobuData/ouroboros/issues/2039) | S | FN.2 · `ouroboros-ui` | Rebuilds StatCard so labels and values sit on a shared baseline. |
-| 21 | ⬜ [#2040](https://github.com/NobuData/ouroboros/issues/2040) | M | FN.3 · `ouroboros-ui` | Makes tables one line per row with right-aligned numerals and truncating titles. |
-| 22 | ⬜ [#2042](https://github.com/NobuData/ouroboros/issues/2042) | S | FN.5 · `ouroboros-ui` | Gives every card the same header pattern. |
-| 23 | ⬜ [#2041](https://github.com/NobuData/ouroboros/issues/2041) | M | FN.4 · `ouroboros-ui` | States a page's data origin once in a strip instead of on every badge. |
-| 24 | ⬜ [#2043](https://github.com/NobuData/ouroboros/issues/2043) | M | FO.1 · `ouroboros-ui` | Applies the approved design to the dashboard. |
-| 25 | ⬜ [#2044](https://github.com/NobuData/ouroboros/issues/2044) | S | FO.2 · `ouroboros-ui` | Flattens the shell's header and sidebar. |
-| 26 | ⬜ [#2045](https://github.com/NobuData/ouroboros/issues/2045) | L | FO.3 · `ouroboros-ui` | Applies the page patterns to Issues, Planning, Needs You, PRs, Runs and Test results. |
-| 27 | ⬜ [#2046](https://github.com/NobuData/ouroboros/issues/2046) | L | FO.4 · `ouroboros-ui` | Applies the page patterns to Models, Providers, Registry, Build Farm, Knowledge and the workflow list. |
-| 28 | ⬜ [#2047](https://github.com/NobuData/ouroboros/issues/2047) | L | FO.5 · `ouroboros-ui` | Applies the page patterns to Insights, Analyzer, Research, ChatOps, Settings and Accounts. |
-| 29 | ⬜ [#2048](https://github.com/NobuData/ouroboros/issues/2048) | S | FO.6 · `ouroboros-ui` | Applies the type roles and flat controls to sign-in, the wizard and get-started. |
-| 30 | ⬜ [#2049](https://github.com/NobuData/ouroboros/issues/2049) | M | FO.7 · `ouroboros-ui` | Runs the polish QA gate: light theme, 150% scale and contrast, with guard tests on. |
-| 31 | ⬜ [#1414](https://github.com/NobuData/ouroboros/issues/1414) | S | DU.1 · `ouroboros` | Writes the claims register and the list of withdrawn claims, so the public site at `ouroboros.build` has a record to be checked against. |
-| 32 | ⬜ [#1415](https://github.com/NobuData/ouroboros/issues/1415) | S | DU.2 · `ouroboros-web` | Confirms the withdrawn certification, identity and residency claims are gone from the marketing site after #2122 and closes the ticket against the claims register. |
-| 33 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | M | FR.5 · `ouroboros-web` | Traces every claim on the rewritten landing page to a closed issue and re-reads each competitor's documentation for the feature matrix, before the site image is deployed. |
-| 34 | ⬜ [#2123](https://github.com/NobuData/ouroboros/issues/2123) | M | FR.2 · `ouroboros` | Makes the RC1 and RC2 boards, milestones and labels match this order, and records the decision on the ~280 open RC2-board tickets that are outside it. |
-| 35 | ⬜ [#2125](https://github.com/NobuData/ouroboros/issues/2125) | S | FR.4 · `ouroboros` | Restores the two missing RC roadmap files or retires them, so fifteen issues stop linking to nothing and the RC2 gate has a readable definition. |
-| 36 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | S | FR.V · `ouroboros` | Validates Epic FR and closes it. |
-| 37 | ⬜ [#1613](https://github.com/NobuData/ouroboros/issues/1613) | M | EQ.5 · `ouroboros` | Adds backup and restore scripts and proves them with a restore onto a clean host. |
+| 18 | ⬜ [#2038](https://github.com/NobuData/ouroboros/issues/2038) | M | FN.1 · `ouroboros-ui` | Adds the one PageHeader primitive every screen's title, status line and actions will use. |
+| 19 | ⬜ [#2039](https://github.com/NobuData/ouroboros/issues/2039) | S | FN.2 · `ouroboros-ui` | Rebuilds StatCard so labels and values sit on a shared baseline. |
+| 20 | ⬜ [#2040](https://github.com/NobuData/ouroboros/issues/2040) | M | FN.3 · `ouroboros-ui` | Makes tables one line per row with right-aligned numerals and truncating titles. |
+| 21 | ⬜ [#2042](https://github.com/NobuData/ouroboros/issues/2042) | S | FN.5 · `ouroboros-ui` | Gives every card the same header pattern. |
+| 22 | ⬜ [#2041](https://github.com/NobuData/ouroboros/issues/2041) | M | FN.4 · `ouroboros-ui` | States a page's data origin once in a strip instead of on every badge. |
+| 23 | ⬜ [#2043](https://github.com/NobuData/ouroboros/issues/2043) | M | FO.1 · `ouroboros-ui` | Applies the approved design to the dashboard. |
+| 24 | ⬜ [#2044](https://github.com/NobuData/ouroboros/issues/2044) | S | FO.2 · `ouroboros-ui` | Flattens the shell's header and sidebar. |
+| 25 | ⬜ [#2045](https://github.com/NobuData/ouroboros/issues/2045) | L | FO.3 · `ouroboros-ui` | Applies the page patterns to Issues, Planning, Needs You, PRs, Runs and Test results. |
+| 26 | ⬜ [#2046](https://github.com/NobuData/ouroboros/issues/2046) | L | FO.4 · `ouroboros-ui` | Applies the page patterns to Models, Providers, Registry, Build Farm, Knowledge and the workflow list. |
+| 27 | ⬜ [#2047](https://github.com/NobuData/ouroboros/issues/2047) | L | FO.5 · `ouroboros-ui` | Applies the page patterns to Insights, Analyzer, Research, ChatOps, Settings and Accounts. |
+| 28 | ⬜ [#2048](https://github.com/NobuData/ouroboros/issues/2048) | S | FO.6 · `ouroboros-ui` | Applies the type roles and flat controls to sign-in, the wizard and get-started. |
+| 29 | ⬜ [#2049](https://github.com/NobuData/ouroboros/issues/2049) | M | FO.7 · `ouroboros-ui` | Runs the polish QA gate: light theme, 150% scale and contrast, with guard tests on. |
+| 30 | ⬜ [#1414](https://github.com/NobuData/ouroboros/issues/1414) | S | DU.1 · `ouroboros` | Writes the claims register and the list of withdrawn claims, so the public site at `ouroboros.build` has a record to be checked against. |
+| 31 | ⬜ [#1415](https://github.com/NobuData/ouroboros/issues/1415) | S | DU.2 · `ouroboros-web` | Confirms the withdrawn certification, identity and residency claims are gone from the marketing site after #2122 and closes the ticket against the claims register. |
+| 32 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | M | FR.5 · `ouroboros-web` | Traces every claim on the rewritten landing page to a closed issue and re-reads each competitor's documentation for the feature matrix, before the site image is deployed. |
+| 33 | ⬜ [#2123](https://github.com/NobuData/ouroboros/issues/2123) | M | FR.2 · `ouroboros` | Makes the RC1 and RC2 boards, milestones and labels match this order, and records the decision on the ~280 open RC2-board tickets that are outside it. |
+| 34 | ⬜ [#2125](https://github.com/NobuData/ouroboros/issues/2125) | S | FR.4 · `ouroboros` | Restores the two missing RC roadmap files or retires them, so fifteen issues stop linking to nothing and the RC2 gate has a readable definition. |
+| 35 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | S | FR.V · `ouroboros` | Validates Epic FR and closes it. |
+| 36 | ⬜ [#1613](https://github.com/NobuData/ouroboros/issues/1613) | M | EQ.5 · `ouroboros` | Adds backup and restore scripts and proves them with a restore onto a clean host. |
 | | **P3b — Proof: a published success rate, before the long safety and spend phases** | | | |
-| 38 | ⬜ [#1857](https://github.com/NobuData/ouroboros/issues/1857) | M | FK.2 · `ouroboros-rest` | Audits and tests concurrent live runs so the ceiling can be raised above one, which the benchmark needs. |
-| 39 | ⬜ [#1329](https://github.com/NobuData/ouroboros/issues/1329) | M | DL.5 · `ouroboros` | Runs the reference benchmark, thirty runs or more, and publishes the draft-pull-request loop's success rate with its failures; the acceptance run (#1854) repeats the issue set once the loop is autonomous. |
+| 37 | ⬜ [#1857](https://github.com/NobuData/ouroboros/issues/1857) | M | FK.2 · `ouroboros-rest` | Audits and tests concurrent live runs so the ceiling can be raised above one, which the benchmark needs. |
+| 38 | ⬜ [#1329](https://github.com/NobuData/ouroboros/issues/1329) | M | DL.5 · `ouroboros` | Runs the reference benchmark, thirty runs or more, and publishes the draft-pull-request loop's success rate with its failures; the acceptance run (#1854) repeats the issue set once the loop is autonomous. |
 | | **MVP checkpoint — a hosted server, a loop that develops Ouroboros itself, and a published success rate** | | | |
 | | **P4 — Safety floor: required before agents get a shell or a merge button on a public repository** | | | |
-| 40 | ⬜ [#1401](https://github.com/NobuData/ouroboros/issues/1401) | S | DT.1 · `ouroboros` | Publishes SECURITY.md and the vulnerability disclosure policy. |
-| 41 | ⬜ [#1338](https://github.com/NobuData/ouroboros/issues/1338) | L | DM.1 · `ouroboros` | Writes the agent-loop threat model that every control below is traced to. |
-| 42 | ⬜ [#1356](https://github.com/NobuData/ouroboros/issues/1356) | S | DP.1 · `ouroboros` | Decides how a runner reaches a private repository without holding its credential. |
-| 43 | ⬜ [#1367](https://github.com/NobuData/ouroboros/issues/1367) | M | DQ.1 · `ouroboros-runner` | Decides the sandbox profile and egress mechanism for agent stages. |
-| 44 | ⬜ [#1389](https://github.com/NobuData/ouroboros/issues/1389) | M | DM.4 · `ouroboros` | Adds the runtime sections to SECURITY_MODEL.md from the three decisions. |
-| 45 | ⬜ [#1396](https://github.com/NobuData/ouroboros/issues/1396) | L | DM.5 · `ouroboros` | Builds the adversarial test harness and the `ci/security` lane the later test tickets add scenarios to. |
-| 46 | ⬜ [#1345](https://github.com/NobuData/ouroboros/issues/1345) | M | DN.4 · `ouroboros-rest` | Strips hidden and invisible content from untrusted text deterministically. |
-| 47 | ⬜ [#1342](https://github.com/NobuData/ouroboros/issues/1342) | M | DN.1 · `ouroboros-db` | Adds the schema for content origin, author-trust snapshots and held triggers. |
-| 48 | ⬜ [#1343](https://github.com/NobuData/ouroboros/issues/1343) | M | DN.2 · `ouroboros-rest` | Resolves an author's repository permission into a trust verdict. |
-| 49 | ⬜ [#1344](https://github.com/NobuData/ouroboros/issues/1344) | L | DN.3 · `ouroboros-rest` | Gates queueing and dispatch on author trust, with per-author limits and a self-trigger guard. |
-| 50 | ⬜ [#1346](https://github.com/NobuData/ouroboros/issues/1346) | L | DN.5 · `ouroboros-rest` | Labels every context segment with a trust tier and quotes untrusted text as data. |
-| 51 | ⬜ [#1347](https://github.com/NobuData/ouroboros/issues/1347) | M | DN.7 · `ouroboros-ui` | Adds the trigger-trust settings and shows trust on issues and runs. |
-| 52 | ⬜ [#1348](https://github.com/NobuData/ouroboros/issues/1348) | M | DN.8 · `ouroboros-rest` | Proves trigger trust with a permission matrix and injection-corpus replays. |
-| 53 | ⬜ [#1357](https://github.com/NobuData/ouroboros/issues/1357) | L | DP.2 · `ouroboros-rest` | Adds the git broker: clone and push through the control plane with a job-scoped token. |
-| 54 | ⬜ [#1361](https://github.com/NobuData/ouroboros/issues/1361) | M | DP.3 · `ouroboros-rest` | Narrows each run's upstream credential to one repository and minimal permissions. |
-| 55 | ⬜ [#1362](https://github.com/NobuData/ouroboros/issues/1362) | M | DP.4 · `ouroboros-runner` | Moves the runner's checkout and push onto the broker with a memory-only token. |
-| 56 | ⬜ [#1363](https://github.com/NobuData/ouroboros/issues/1363) | M | DP.5 · `ouroboros-rest` | Enforces one branch per run at the broker: no delete, tag or forced update. |
-| 57 | ⬜ [#1364](https://github.com/NobuData/ouroboros/issues/1364) | M | DP.6 · `ouroboros-runner` | Builds the sandbox environment from an allow-list and redacts registered secrets. |
-| 58 | ⬜ [#1365](https://github.com/NobuData/ouroboros/issues/1365) | M | DP.7 · `ouroboros-rest` | Proves credential isolation with canary hunts, ref-policy attacks and token replay. |
-| 59 | ⬜ [#1368](https://github.com/NobuData/ouroboros/issues/1368) | L | DQ.2 · `ouroboros-runner` | Adds the hardened container profile for agent stages. |
-| 60 | ⬜ [#1369](https://github.com/NobuData/ouroboros/issues/1369) | M | DQ.3 · `ouroboros-runner` | Runs the sandbox with no network and a per-job proxy socket. |
-| 61 | ⬜ [#1370](https://github.com/NobuData/ouroboros/issues/1370) | L | DQ.4 · `ouroboros-runner` | Adds the allow-listing egress proxy that fails closed. |
-| 62 | ⬜ [#1371](https://github.com/NobuData/ouroboros/issues/1371) | L | DQ.5 · `ouroboros-rest` | Adds the network policy model: workflow request, pool ceiling and the offer field. |
-| 63 | ⬜ [#1372](https://github.com/NobuData/ouroboros/issues/1372) | S | DQ.6 · `ouroboros-runner` | Makes each runner report the isolation it actually enforces. |
-| 64 | ⬜ [#1373](https://github.com/NobuData/ouroboros/issues/1373) | M | DQ.7 · `ouroboros-rest` | Dispatches agent stages only to runners with an enforced sandbox and egress policy. |
-| 65 | ⬜ [#1374](https://github.com/NobuData/ouroboros/issues/1374) | M | DQ.8 · `ouroboros-ui` | Adds the network policy and sandbox surfaces to the UI. |
-| 66 | ⬜ [#1377](https://github.com/NobuData/ouroboros/issues/1377) | L | DQ.10 · `ouroboros-runner` | Proves the sandbox with escape, bypass and fail-open tests. |
-| 67 | ⬜ [#1405](https://github.com/NobuData/ouroboros/issues/1405) | M | DT.6 · `ouroboros-rest` | Adds the emergency stop that aborts every running agent stage and blocks new ones. |
+| 39 | ⬜ [#1401](https://github.com/NobuData/ouroboros/issues/1401) | S | DT.1 · `ouroboros` | Publishes SECURITY.md and the vulnerability disclosure policy. |
+| 40 | ⬜ [#1338](https://github.com/NobuData/ouroboros/issues/1338) | L | DM.1 · `ouroboros` | Writes the agent-loop threat model that every control below is traced to. |
+| 41 | ⬜ [#1356](https://github.com/NobuData/ouroboros/issues/1356) | S | DP.1 · `ouroboros` | Decides how a runner reaches a private repository without holding its credential. |
+| 42 | ⬜ [#1367](https://github.com/NobuData/ouroboros/issues/1367) | M | DQ.1 · `ouroboros-runner` | Decides the sandbox profile and egress mechanism for agent stages. |
+| 43 | ⬜ [#1389](https://github.com/NobuData/ouroboros/issues/1389) | M | DM.4 · `ouroboros` | Adds the runtime sections to SECURITY_MODEL.md from the three decisions. |
+| 44 | ⬜ [#1396](https://github.com/NobuData/ouroboros/issues/1396) | L | DM.5 · `ouroboros` | Builds the adversarial test harness and the `ci/security` lane the later test tickets add scenarios to. |
+| 45 | ⬜ [#1345](https://github.com/NobuData/ouroboros/issues/1345) | M | DN.4 · `ouroboros-rest` | Strips hidden and invisible content from untrusted text deterministically. |
+| 46 | ⬜ [#1342](https://github.com/NobuData/ouroboros/issues/1342) | M | DN.1 · `ouroboros-db` | Adds the schema for content origin, author-trust snapshots and held triggers. |
+| 47 | ⬜ [#1343](https://github.com/NobuData/ouroboros/issues/1343) | M | DN.2 · `ouroboros-rest` | Resolves an author's repository permission into a trust verdict. |
+| 48 | ⬜ [#1344](https://github.com/NobuData/ouroboros/issues/1344) | L | DN.3 · `ouroboros-rest` | Gates queueing and dispatch on author trust, with per-author limits and a self-trigger guard. |
+| 49 | ⬜ [#1346](https://github.com/NobuData/ouroboros/issues/1346) | L | DN.5 · `ouroboros-rest` | Labels every context segment with a trust tier and quotes untrusted text as data. |
+| 50 | ⬜ [#1347](https://github.com/NobuData/ouroboros/issues/1347) | M | DN.7 · `ouroboros-ui` | Adds the trigger-trust settings and shows trust on issues and runs. |
+| 51 | ⬜ [#1348](https://github.com/NobuData/ouroboros/issues/1348) | M | DN.8 · `ouroboros-rest` | Proves trigger trust with a permission matrix and injection-corpus replays. |
+| 52 | ⬜ [#1357](https://github.com/NobuData/ouroboros/issues/1357) | L | DP.2 · `ouroboros-rest` | Adds the git broker: clone and push through the control plane with a job-scoped token. |
+| 53 | ⬜ [#1361](https://github.com/NobuData/ouroboros/issues/1361) | M | DP.3 · `ouroboros-rest` | Narrows each run's upstream credential to one repository and minimal permissions. |
+| 54 | ⬜ [#1362](https://github.com/NobuData/ouroboros/issues/1362) | M | DP.4 · `ouroboros-runner` | Moves the runner's checkout and push onto the broker with a memory-only token. |
+| 55 | ⬜ [#1363](https://github.com/NobuData/ouroboros/issues/1363) | M | DP.5 · `ouroboros-rest` | Enforces one branch per run at the broker: no delete, tag or forced update. |
+| 56 | ⬜ [#1364](https://github.com/NobuData/ouroboros/issues/1364) | M | DP.6 · `ouroboros-runner` | Builds the sandbox environment from an allow-list and redacts registered secrets. |
+| 57 | ⬜ [#1365](https://github.com/NobuData/ouroboros/issues/1365) | M | DP.7 · `ouroboros-rest` | Proves credential isolation with canary hunts, ref-policy attacks and token replay. |
+| 58 | ⬜ [#1368](https://github.com/NobuData/ouroboros/issues/1368) | L | DQ.2 · `ouroboros-runner` | Adds the hardened container profile for agent stages. |
+| 59 | ⬜ [#1369](https://github.com/NobuData/ouroboros/issues/1369) | M | DQ.3 · `ouroboros-runner` | Runs the sandbox with no network and a per-job proxy socket. |
+| 60 | ⬜ [#1370](https://github.com/NobuData/ouroboros/issues/1370) | L | DQ.4 · `ouroboros-runner` | Adds the allow-listing egress proxy that fails closed. |
+| 61 | ⬜ [#1371](https://github.com/NobuData/ouroboros/issues/1371) | L | DQ.5 · `ouroboros-rest` | Adds the network policy model: workflow request, pool ceiling and the offer field. |
+| 62 | ⬜ [#1372](https://github.com/NobuData/ouroboros/issues/1372) | S | DQ.6 · `ouroboros-runner` | Makes each runner report the isolation it actually enforces. |
+| 63 | ⬜ [#1373](https://github.com/NobuData/ouroboros/issues/1373) | M | DQ.7 · `ouroboros-rest` | Dispatches agent stages only to runners with an enforced sandbox and egress policy. |
+| 64 | ⬜ [#1374](https://github.com/NobuData/ouroboros/issues/1374) | M | DQ.8 · `ouroboros-ui` | Adds the network policy and sandbox surfaces to the UI. |
+| 65 | ⬜ [#1377](https://github.com/NobuData/ouroboros/issues/1377) | L | DQ.10 · `ouroboros-runner` | Proves the sandbox with escape, bypass and fail-open tests. |
+| 66 | ⬜ [#1405](https://github.com/NobuData/ouroboros/issues/1405) | M | DT.6 · `ouroboros-rest` | Adds the emergency stop that aborts every running agent stage and blocks new ones. |
 | | **P5 — Spend floor: a budget that stops a run** | | | |
-| 68 | ⬜ [#92](https://github.com/NobuData/ouroboros/issues/92) | M | J.4 · `ouroboros-rest` | Settles priced token accounting (finish it or close it as superseded by the registry price catalogue), which the ledger's price column depends on. |
-| 69 | ⬜ [#826](https://github.com/NobuData/ouroboros/issues/826) | M | J.6 · `ouroboros-rest` | Records metered against unmetered spend as a billing mode on the ledger. |
-| 70 | ⬜ [#1478](https://github.com/NobuData/ouroboros/issues/1478) | M | EA.6 · `ouroboros-ui` | Produces the missing mockup and design spec for budgets and stopped states. |
-| 71 | ⬜ [#1473](https://github.com/NobuData/ouroboros/issues/1473) | M | EA.1 · `ouroboros-db` | Adds repository, workflow, PR, user, stage and price provenance to every usage ledger row. |
-| 72 | ⬜ [#1474](https://github.com/NobuData/ouroboros/issues/1474) | M | EA.2 · `ouroboros-db` | Adds the budgets schema with scopes, periods and limit outcomes. |
-| 73 | ⬜ [#1475](https://github.com/NobuData/ouroboros/issues/1475) | L | EA.3 · `ouroboros-db` | Adds budget counters, expiring reservations and single-use grants. |
-| 74 | ⬜ [#1476](https://github.com/NobuData/ouroboros/issues/1476) | M | EA.4 · `ouroboros-rest` | Resolves which budgets cover a call, strictest first. |
-| 75 | ⬜ [#1477](https://github.com/NobuData/ouroboros/issues/1477) | M | EA.5 · `ouroboros-rest` | Adds the budgets API with role checks and audit. |
-| 76 | ⬜ [#1479](https://github.com/NobuData/ouroboros/issues/1479) | M | EA.7 · `ouroboros-ui` | Adds the `/settings/spend` budgets surface. |
-| 77 | ⬜ [#1480](https://github.com/NobuData/ouroboros/issues/1480) | L | EB.1 · `ouroboros-rest` | Adds BudgetGate, the reserve-and-settle service every spender calls. |
-| 78 | ⬜ [#1518](https://github.com/NobuData/ouroboros/issues/1518) | M | EB.2 · `ouroboros-rest` | Wires the gate to ingested runs and to run admission. |
-| 79 | ⬜ [#1483](https://github.com/NobuData/ouroboros/issues/1483) | M | EB.3 · `ouroboros-rest` | Calls the gate inside the executor's pre-flight and clamps output tokens to headroom. |
-| 80 | ⬜ [#1484](https://github.com/NobuData/ouroboros/issues/1484) | M | EB.4 · `ouroboros-engine` | Turns a budget refusal into a designed stopped state in the engine, with a clean resume. |
-| 81 | ⬜ [#1487](https://github.com/NobuData/ouroboros/issues/1487) | M | EB.7 · `ouroboros-ui` | Shows budget-stopped states on the run, queue and dashboard. |
-| 82 | ⬜ [#1489](https://github.com/NobuData/ouroboros/issues/1489) | M | EB.9 · `ouroboros-rest` | Proves enforcement under concurrency, fallback hops and period turnover, failing closed. |
+| 67 | ⬜ [#92](https://github.com/NobuData/ouroboros/issues/92) | M | J.4 · `ouroboros-rest` | Settles priced token accounting (finish it or close it as superseded by the registry price catalogue), which the ledger's price column depends on. |
+| 68 | ⬜ [#826](https://github.com/NobuData/ouroboros/issues/826) | M | J.6 · `ouroboros-rest` | Records metered against unmetered spend as a billing mode on the ledger. |
+| 69 | ⬜ [#1478](https://github.com/NobuData/ouroboros/issues/1478) | M | EA.6 · `ouroboros-ui` | Produces the missing mockup and design spec for budgets and stopped states. |
+| 70 | ⬜ [#1473](https://github.com/NobuData/ouroboros/issues/1473) | M | EA.1 · `ouroboros-db` | Adds repository, workflow, PR, user, stage and price provenance to every usage ledger row. |
+| 71 | ⬜ [#1474](https://github.com/NobuData/ouroboros/issues/1474) | M | EA.2 · `ouroboros-db` | Adds the budgets schema with scopes, periods and limit outcomes. |
+| 72 | ⬜ [#1475](https://github.com/NobuData/ouroboros/issues/1475) | L | EA.3 · `ouroboros-db` | Adds budget counters, expiring reservations and single-use grants. |
+| 73 | ⬜ [#1476](https://github.com/NobuData/ouroboros/issues/1476) | M | EA.4 · `ouroboros-rest` | Resolves which budgets cover a call, strictest first. |
+| 74 | ⬜ [#1477](https://github.com/NobuData/ouroboros/issues/1477) | M | EA.5 · `ouroboros-rest` | Adds the budgets API with role checks and audit. |
+| 75 | ⬜ [#1479](https://github.com/NobuData/ouroboros/issues/1479) | M | EA.7 · `ouroboros-ui` | Adds the `/settings/spend` budgets surface. |
+| 76 | ⬜ [#1480](https://github.com/NobuData/ouroboros/issues/1480) | L | EB.1 · `ouroboros-rest` | Adds BudgetGate, the reserve-and-settle service every spender calls. |
+| 77 | ⬜ [#1518](https://github.com/NobuData/ouroboros/issues/1518) | M | EB.2 · `ouroboros-rest` | Wires the gate to ingested runs and to run admission. |
+| 78 | ⬜ [#1483](https://github.com/NobuData/ouroboros/issues/1483) | M | EB.3 · `ouroboros-rest` | Calls the gate inside the executor's pre-flight and clamps output tokens to headroom. |
+| 79 | ⬜ [#1484](https://github.com/NobuData/ouroboros/issues/1484) | M | EB.4 · `ouroboros-engine` | Turns a budget refusal into a designed stopped state in the engine, with a clean resume. |
+| 80 | ⬜ [#1487](https://github.com/NobuData/ouroboros/issues/1487) | M | EB.7 · `ouroboros-ui` | Shows budget-stopped states on the run, queue and dashboard. |
+| 81 | ⬜ [#1489](https://github.com/NobuData/ouroboros/issues/1489) | M | EB.9 · `ouroboros-rest` | Proves enforcement under concurrency, fallback hops and period turnover, failing closed. |
 | | **P6 — Extend the loop (the RC2 feature set)** | | | |
-| 83 | ⬜ [#371](https://github.com/NobuData/ouroboros/issues/371) | L | AZ.1 · `ouroboros-engine` | Makes the second-model review gate real: a second model reads the diff and votes. |
-| 84 | ⬜ [#375](https://github.com/NobuData/ouroboros/issues/375) | M | AZ.5 · `ouroboros-engine` | Closes the loop: policy arms the merge and loop-created pull requests merge when every gate is green. |
-| 85 | ⬜ [#1309](https://github.com/NobuData/ouroboros/issues/1309) | L | DH.5 · `ouroboros-engine` | Adds the provider-neutral native tool-loop executor so stages are no longer Claude-only. |
-| 86 | ⬜ [#1305](https://github.com/NobuData/ouroboros/issues/1305) | L | DH.7 · `ouroboros-runner` | Runs agent stages on the customer's runners inside the P4 sandbox. |
-| 87 | ⬜ [#1306](https://github.com/NobuData/ouroboros/issues/1306) | M | DH.6 · `ouroboros-engine` | Adds the CLI harness adapter kind (Codex, Cursor) for sandboxed stages. |
-| 88 | ⬜ [#1323](https://github.com/NobuData/ouroboros/issues/1323) | L | DI.7 · `ouroboros-engine` | Adds best-of-n attempts, with the gates' evidence choosing the winner. |
-| 89 | ⬜ [#1324](https://github.com/NobuData/ouroboros/issues/1324) | L | DI.8 · `ouroboros-engine` | Adds coordinator runs that plan and wait on child runs. |
-| 90 | ⬜ [#1856](https://github.com/NobuData/ouroboros/issues/1856) | L | FK.1 · `ouroboros-runner` | Adds Windows and Intel-Mac runner builds with a PowerShell installer. |
-| 91 | ⬜ [#1787](https://github.com/NobuData/ouroboros/issues/1787) | M* | — · `ouroboros-rest` | Brings invoke streaming overhead down to the +50 ms first-token bar. |
-| 92 | ⬜ [#2018](https://github.com/NobuData/ouroboros/issues/2018) | S | FK.V · `ouroboros` | Validates Epic FK on one `main` commit and closes it. |
+| 82 | ⬜ [#371](https://github.com/NobuData/ouroboros/issues/371) | L | AZ.1 · `ouroboros-engine` | Makes the second-model review gate real: a second model reads the diff and votes. |
+| 83 | ⬜ [#375](https://github.com/NobuData/ouroboros/issues/375) | M | AZ.5 · `ouroboros-engine` | Closes the loop: policy arms the merge and loop-created pull requests merge when every gate is green. |
+| 84 | ⬜ [#1309](https://github.com/NobuData/ouroboros/issues/1309) | L | DH.5 · `ouroboros-engine` | Adds the provider-neutral native tool-loop executor so stages are no longer Claude-only. |
+| 85 | ⬜ [#1305](https://github.com/NobuData/ouroboros/issues/1305) | L | DH.7 · `ouroboros-runner` | Runs agent stages on the customer's runners inside the P4 sandbox. |
+| 86 | ⬜ [#1306](https://github.com/NobuData/ouroboros/issues/1306) | M | DH.6 · `ouroboros-engine` | Adds the CLI harness adapter kind (Codex, Cursor) for sandboxed stages. |
+| 87 | ⬜ [#1323](https://github.com/NobuData/ouroboros/issues/1323) | L | DI.7 · `ouroboros-engine` | Adds best-of-n attempts, with the gates' evidence choosing the winner. |
+| 88 | ⬜ [#1324](https://github.com/NobuData/ouroboros/issues/1324) | L | DI.8 · `ouroboros-engine` | Adds coordinator runs that plan and wait on child runs. |
+| 89 | ⬜ [#1856](https://github.com/NobuData/ouroboros/issues/1856) | L | FK.1 · `ouroboros-runner` | Adds Windows and Intel-Mac runner builds with a PowerShell installer. |
+| 90 | ⬜ [#1787](https://github.com/NobuData/ouroboros/issues/1787) | M* | — · `ouroboros-rest` | Brings invoke streaming overhead down to the +50 ms first-token bar. |
+| 91 | ⬜ [#2018](https://github.com/NobuData/ouroboros/issues/2018) | S | FK.V · `ouroboros` | Validates Epic FK on one `main` commit and closes it. |
 | | **P7 — Autonomy, a truthful site and the one public release** | | | |
-| 93 | ⬜ [#1853](https://github.com/NobuData/ouroboros/issues/1853) | L | FJ.1 · `ouroboros-rest` | Adds the per-repository autonomy ladder from dry-run to auto-merge, promoted on evidence and demoted on regression. |
-| 94 | ⬜ [#1614](https://github.com/NobuData/ouroboros/issues/1614) | M | EQ.6 · `ouroboros` | Writes the upgrade policy and drills an in-place upgrade of the hosted server from the image set the acceptance run recorded. |
-| 95 | ⬜ [#1214](https://github.com/NobuData/ouroboros/issues/1214) | M | DF.1 · `ouroboros-docs` | Snapshots the documentation per release. |
-| 96 | ⬜ [#1854](https://github.com/NobuData/ouroboros/issues/1854) | M | FJ.2 · `ouroboros` | Records the acceptance run: autonomous merge on the hosted server, with a budget breach and an egress denial each stopping a run. |
-| 97 | ⬜ [#2019](https://github.com/NobuData/ouroboros/issues/2019) | S | FJ.V · `ouroboros` | Validates Epic FJ on one `main` commit and closes it. |
-| 98 | ⬜ [#1417](https://github.com/NobuData/ouroboros/issues/1417) | S | DU.4 · `ouroboros-web` | Removes or labels the remaining demo statistics and mockup imagery on the marketing site. |
-| 99 | ⬜ [#1419](https://github.com/NobuData/ouroboros/issues/1419) | XS | DU.6 · `ouroboros-web` | Fixes the marketing site's dead links, calls to action and footer. |
-| 100 | ⬜ [#1424](https://github.com/NobuData/ouroboros/issues/1424) | M | DV.1 · `ouroboros` | Adds the feature-status manifest mapping each buyer-visible feature to the issues that make it true. |
-| 101 | ⬜ [#1425](https://github.com/NobuData/ouroboros/issues/1425) | M | DV.2 · `ouroboros` | Generates the site's status data from the manifest and GitHub issue state. |
-| 102 | ⬜ [#1426](https://github.com/NobuData/ouroboros/issues/1426) | M | DV.3 · `ouroboros-web` | Generates the Coming soon page from issue state, replacing the hand-written list at `/coming-soon`. |
-| 103 | ⬜ [#1418](https://github.com/NobuData/ouroboros/issues/1418) | M | DU.5 · `ouroboros-web` | Brings the landing page and its feature matrix up to the MVP as released, moving each shipped feature off Coming soon. |
-| 104 | ⬜ [#1428](https://github.com/NobuData/ouroboros/issues/1428) | S | DV.5 · `ouroboros-web` | Makes the landing page's feature tiles read the status data, so a tile cannot claim more than has shipped. |
-| 105 | ⬜ [#1859](https://github.com/NobuData/ouroboros/issues/1859) | S | FL.1 · `ouroboros` | Cuts the release: the stack tag, release notes and `RELEASE` constant. This is the single public release. |
-| 106 | ⬜ [#2017](https://github.com/NobuData/ouroboros/issues/2017) | S | FL.V · `ouroboros` | Validates Epic FL on one `main` commit and closes it. |
+| 92 | ⬜ [#1853](https://github.com/NobuData/ouroboros/issues/1853) | L | FJ.1 · `ouroboros-rest` | Adds the per-repository autonomy ladder from dry-run to auto-merge, promoted on evidence and demoted on regression. |
+| 93 | ⬜ [#1614](https://github.com/NobuData/ouroboros/issues/1614) | M | EQ.6 · `ouroboros` | Writes the upgrade policy and drills an in-place upgrade of the hosted server from the image set the acceptance run recorded. |
+| 94 | ⬜ [#1214](https://github.com/NobuData/ouroboros/issues/1214) | M | DF.1 · `ouroboros-docs` | Snapshots the documentation per release. |
+| 95 | ⬜ [#1854](https://github.com/NobuData/ouroboros/issues/1854) | M | FJ.2 · `ouroboros` | Records the acceptance run: autonomous merge on the hosted server, with a budget breach and an egress denial each stopping a run. |
+| 96 | ⬜ [#2019](https://github.com/NobuData/ouroboros/issues/2019) | S | FJ.V · `ouroboros` | Validates Epic FJ on one `main` commit and closes it. |
+| 97 | ⬜ [#1417](https://github.com/NobuData/ouroboros/issues/1417) | S | DU.4 · `ouroboros-web` | Removes or labels the remaining demo statistics and mockup imagery on the marketing site. |
+| 98 | ⬜ [#1419](https://github.com/NobuData/ouroboros/issues/1419) | XS | DU.6 · `ouroboros-web` | Fixes the marketing site's dead links, calls to action and footer. |
+| 99 | ⬜ [#1424](https://github.com/NobuData/ouroboros/issues/1424) | M | DV.1 · `ouroboros` | Adds the feature-status manifest mapping each buyer-visible feature to the issues that make it true. |
+| 100 | ⬜ [#1425](https://github.com/NobuData/ouroboros/issues/1425) | M | DV.2 · `ouroboros` | Generates the site's status data from the manifest and GitHub issue state. |
+| 101 | ⬜ [#1426](https://github.com/NobuData/ouroboros/issues/1426) | M | DV.3 · `ouroboros-web` | Generates the Coming soon page from issue state, replacing the hand-written list at `/coming-soon`. |
+| 102 | ⬜ [#1418](https://github.com/NobuData/ouroboros/issues/1418) | M | DU.5 · `ouroboros-web` | Brings the landing page and its feature matrix up to the MVP as released, moving each shipped feature off Coming soon. |
+| 103 | ⬜ [#1428](https://github.com/NobuData/ouroboros/issues/1428) | S | DV.5 · `ouroboros-web` | Makes the landing page's feature tiles read the status data, so a tile cannot claim more than has shipped. |
+| 104 | ⬜ [#1859](https://github.com/NobuData/ouroboros/issues/1859) | S | FL.1 · `ouroboros` | Cuts the release: the stack tag, release notes and `RELEASE` constant. This is the single public release. |
+| 105 | ⬜ [#2017](https://github.com/NobuData/ouroboros/issues/2017) | S | FL.V · `ouroboros` | Validates Epic FL on one `main` commit and closes it. |
+| 106 | ⬜ [#1612](https://github.com/NobuData/ouroboros/issues/1612) | L | EQ.3 · `ouroboros` | Closes the hosted reference deployment's 30-day evidence window at `ouroboros.build`: the log (`docs/reference-deployment/LOG.md`, started 2026-12-06) must hold thirty consecutive days, two upgrades (#1614), the restore drill (#1613), a runner on another machine and the steady-state figures; SSO and KMS custody are optional configuration. |
 | 107 | ⬜ [#1615](https://github.com/NobuData/ouroboros/issues/1615) | M | EQ.4 · `ouroboros-docs` | Reconciles the runbook, HOSTING.md and the docs site against what the 30-day hosted window showed; lands when #1612's window ends. |
 
 ## Issues created for this plan
