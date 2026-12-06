@@ -463,3 +463,20 @@ at 19:40 UTC.
 
 **Deviation:** with #2135 the runbook names `registry.apiome.dev` again, so pulling from it is no
 longer a deviation. The "Tag" deviation stands: the stack runs `latest`, not a stack release.
+
+## 2026-12-06 — install: first sign-in — the 30-day window starts
+
+The owner confirmed that a GitHub sign-in at `https://app.ouroboros.build` works. With the
+passing preflight of *2026-12-06 — preflight: with the network checks — passed*, both conditions
+are met.
+
+**Day 0 is 2026-12-06.** Thirty consecutive days are complete on 2027-01-05 at the earliest; any
+downtime inside the window is an `incident` entry.
+
+**Not in place at day 0:**
+
+- **Runner on a separate machine.** Still one runner, on the stack's host. It is the roadmap's
+  owner step *Deploy the first workers for testing* (`docs/ROADMAP_OOE_RELEASE_1.md`: two
+  machines other than the host, before #1850), not yet done.
+- **Email.** `OURO_SMTP_URL` is unset; the owner sets it up later.
+- **A stack release.** The stack runs `latest`.

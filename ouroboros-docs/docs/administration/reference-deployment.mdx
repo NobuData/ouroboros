@@ -18,11 +18,10 @@ The full record is the evidence log,
 The log is append-only: entries are added, never edited. This page is a summary of it, and the
 log is the authority where they differ.
 
-:::info[In preparation]
+:::info[In its 30-day window]
 
-The installation is being prepared. Its 30-day window starts with a passing
-[preflight](../cli/preflight.mdx) and a first GitHub sign-in, and has not started yet. Figures below that say *not yet
-recorded* are filled in from the log as it grows.
+The window started on 2026-12-06 and is complete on 2027-01-05 at the earliest. Figures below that
+say *not yet recorded* are filled in from the log as it grows.
 
 :::
 
@@ -64,7 +63,7 @@ When the log counts runs, it says what kind each was: a live run, or one from th
 | | |
 | --- | --- |
 | Preparation started | 2026-12-06 |
-| 30-day window started | Not yet recorded |
+| 30-day window started | 2026-12-06, with a passing preflight and the first GitHub sign-in |
 | Days of operation | 0 |
 | Downtime | None recorded |
 | Release upgrades | 0 of at least 2 |
@@ -86,16 +85,15 @@ One incident is recorded, with no downtime: for three days the registry the host
 received no new images, so the host's `ouroboros-rest` image was older than the `preflight`
 command and the first two attempts could not run. It is closed.
 
-Four things are open:
+Three things are open:
 
 - **The images are not a stack release.** The stack runs images tagged `latest`. No stack release
   has been tagged yet, so the preflight skips its
   [`schema-version`](../cli/preflight.mdx#schema-version) check.
 - **Email is not configured.** <EnvVar name="OURO_SMTP_URL" /> is unset.
-- **The 30-day window has not started.** The preflight passes; the window starts when the first
-  GitHub sign-in is recorded.
 - **The runner shares the stack's machine.** The reference deployment is meant to have a runner
-  on a separate machine; that is not in place yet.
+  on a separate machine. Enrolling two outside machines is a later step of the release plan and
+  is not done yet.
 
 ## See also
 
