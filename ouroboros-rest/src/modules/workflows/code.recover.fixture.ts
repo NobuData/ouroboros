@@ -511,9 +511,14 @@ function recoverStage(element: ts.Expression, edges: RecoveredEdge[]): Recovered
 function recoverTrigger(node: ts.Expression): TriggerSpec {
   const options = propertiesOf(node);
   const event = inverse(TRIGGER_EVENTS, stringValue(required(options, "on", node)), node);
+  const subject = options.get("subject");
   const when = options.get("when");
 
-  return { event, conditions: when === undefined ? {} : triggerConditionsFrom(when) };
+  return {
+    event,
+    ...(subject === undefined ? {} : { subject: stringValue(subject) as TriggerSpec["subject"] }),
+    conditions: when === undefined ? {} : triggerConditionsFrom(when),
+  };
 }
 
 /**

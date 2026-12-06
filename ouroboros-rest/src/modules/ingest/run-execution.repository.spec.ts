@@ -26,6 +26,8 @@ function run(overrides: Partial<Run> = {}): Run {
     workflow_tag: "standard-fix",
     workflow_version_pin: 14,
     playbook_id: null,
+    subject_type: "issue",
+    pull_request_id: null,
     ...overrides,
   } as Run;
 }
@@ -239,7 +241,9 @@ describe("the run-execution repository", () => {
 
       const insert = database.statements[2];
       expect(insert.sql).toContain('insert into "ouroboros"."queue_items"');
-      expect(insert.sql).toContain('on conflict ("organization_id", "issue_number") do nothing');
+      expect(insert.sql).toContain(
+        'on conflict ("organization_id", "subject_type", "issue_number") do nothing',
+      );
       expect(insert.sql).not.toContain("confirmed");
       expect(insert.parameters).toEqual([
         WORKSPACE,
@@ -252,6 +256,9 @@ describe("the run-execution repository", () => {
         "explicit",
         8,
         120,
+        null,
+        // V160 (#2114): the item keeps the run's subject — an issue here, with no pull request.
+        "issue",
         null,
       ]);
     });
@@ -273,6 +280,36 @@ describe("the run-execution repository", () => {
       database.answers({ rows: [] }, { rows: [{ last: 3 }] }, { rows: [] });
 
       await expect(execution.requeue(service.db, run())).resolves.toEqual({ id: null });
+    });
+
+    it("requeues a run about a pull request against that pull request, reading no estimate (#2114)", async () => {
+      const pullRequestId = "5eed007c-0000-4000-8000-000000000514";
+      database.answers({ rows: [{ last: 2 }] }, { rows: [{ id: "q-pr" }] });
+
+      await expect(
+        execution.requeue(
+          service.db,
+          run({ subject_type: "pull_request", pull_request_id: pullRequestId, issue_number: 514 }),
+        ),
+      ).resolves.toEqual({ id: "q-pr" });
+
+      // Two statements, not three: an estimate sizes an issue, and 514 is not one.
+      expect(database.statements).toHaveLength(2);
+      const insert = database.statements[1];
+      expect(insert.sql).toContain('insert into "ouroboros"."queue_items"');
+      expect(insert.parameters).toEqual(
+        expect.arrayContaining([514, REQUEUE_FALLBACK_EFFORT, "pull_request", pullRequestId]),
+      );
+    });
+
+    it("requeues nothing for a pull-request run whose mirror row is gone (#2114)", async () => {
+      await expect(
+        execution.requeue(
+          service.db,
+          run({ subject_type: "pull_request", pull_request_id: null, issue_number: 514 }),
+        ),
+      ).resolves.toEqual({ id: null });
+      expect(database.statements).toHaveLength(0);
     });
   });
 

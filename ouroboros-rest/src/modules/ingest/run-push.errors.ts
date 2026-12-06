@@ -11,6 +11,7 @@
  * force_push_refused      409      the request asked for a force push — never granted
  * branch_mismatch         409      the branch is not the run's own (`runs.branch_name`)
  * not_a_run_branch        409      the run's branch is not under `ouro/run-*`
+ * fork_pull_request       409      the run's pull request comes from a fork — read-only (#2114)
  * default_branch          409      the branch is the repository's default branch
  * changes_not_evaluated   409      the guardrail service has not judged this change-set
  * guardrail_blocking      409      a check failed in `block` mode
@@ -27,6 +28,7 @@ export const RUN_PUSH_ERRORS = {
   forcePushRefused: "force_push_refused",
   branchMismatch: "branch_mismatch",
   notARunBranch: "not_a_run_branch",
+  forkPullRequest: "fork_pull_request",
   defaultBranch: "default_branch",
   changesNotEvaluated: "changes_not_evaluated",
   guardrailBlocking: "guardrail_blocking",
@@ -78,6 +80,27 @@ export function notARunBranch(branch: string): ConflictError {
     RUN_PUSH_ERRORS.notARunBranch,
     `A push of ${branch} was refused: Ouroboros pushes only branches named ouro/run-*.`,
     { branch },
+  );
+}
+
+/**
+ * `409` — the run is about a pull request from a fork, which is read-only (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)).
+ *
+ * @param branch - The branch.
+ * @param headRepository - The fork the head branch lives in, or null when the host no longer
+ *   says (a deleted fork, or a pull request not synced since the mirror learned to record it).
+ * @returns The error to throw.
+ */
+export function forkPullRequest(branch: string, headRepository: string | null): ConflictError {
+  return new ConflictError(
+    RUN_PUSH_ERRORS.forkPullRequest,
+    `A push of ${branch} was refused: this run's pull request comes from ${
+      headRepository === null
+        ? "a repository Ouroboros cannot identify"
+        : `the fork ${headRepository}`
+    }, and a pull request from a fork is read-only — it can be reviewed, not pushed to.`,
+    { branch, head_repository: headRepository ?? "" },
   );
 }
 

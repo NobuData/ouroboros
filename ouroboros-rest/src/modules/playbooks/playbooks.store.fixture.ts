@@ -322,6 +322,11 @@ export class PlaybookWorld {
               claim_key: null,
               confirmed_at: null,
               confirmed_by: null,
+              subject_type:
+                (row.pullRequestId ?? null) === null
+                  ? ("issue" as const)
+                  : ("pull_request" as const),
+              pull_request_id: row.pullRequestId ?? null,
               position: this.queued.size + index,
               est_minutes: row.estMinutes,
               enqueued_at: new Date("2026-09-30T12:00:00.000Z"),

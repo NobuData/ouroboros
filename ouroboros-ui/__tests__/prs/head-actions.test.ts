@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/app/api/errors";
-import type { ApprovalDecisionRequest, ReturnToLoopRequest } from "@/app/api/pull-requests";
+import type {
+  ApprovalDecisionRequest,
+  QueuePullRequestRequest,
+  ReturnToLoopRequest,
+} from "@/app/api/pull-requests";
 import {
   ACTION_INVALID,
   ACTION_INVALID_CODE,
@@ -25,6 +29,7 @@ import { PR_514_ID, REV_2_ID, returned, review } from "../helpers/pull-requests"
 const requestReview = vi.fn();
 const sendReturn = vi.fn();
 const decide = vi.fn();
+const queueRun = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/app/api/pull-requests", async (original) => ({
@@ -33,10 +38,11 @@ vi.mock("@/app/api/pull-requests", async (original) => ({
     decideApproval: (id: string, request: ApprovalDecisionRequest) => decide(id, request),
     requestReview: (id: string) => requestReview(id),
     returnToLoop: (id: string, request: ReturnToLoopRequest) => sendReturn(id, request),
+    queueRun: (request: QueuePullRequestRequest) => queueRun(request),
   },
 }));
 
-const { decideApproval, requestHumanReview, returnToLoop } = await import(
+const { decideApproval, requestHumanReview, returnToLoop, runWorkflow } = await import(
   "@/app/prs/head-actions"
 );
 
@@ -54,6 +60,58 @@ beforeEach(() => {
   requestReview.mockReset();
   sendReturn.mockReset();
   decide.mockReset();
+  queueRun.mockReset();
+});
+
+describe("runWorkflow (#2114)", () => {
+  /** What the service answers — the action hands it on untouched. */
+  const QUEUED = { item: { id: "q-514" }, pullRequest: { id: PR_514_ID, number: 514, fork: false } };
+
+  it("queues the workflow on the PR, named by id, and returns the service's answer", async () => {
+    queueRun.mockResolvedValue(QUEUED);
+
+    expect(await runWorkflow(PR_514_ID, "code-review")).toEqual({ ok: true, queued: QUEUED });
+    expect(queueRun).toHaveBeenCalledExactlyOnceWith({
+      pullRequestId: PR_514_ID,
+      workflow: "code-review",
+    });
+  });
+
+  it.each([
+    ["an id that is not a uuid", "514", "code-review"],
+    ["a workflow that is not a slug", PR_514_ID, "Code Review"],
+    ["an empty workflow", PR_514_ID, ""],
+  ])("refuses %s before calling out", async (_what, prId, workflow) => {
+    expect(await runWorkflow(prId, workflow)).toEqual(REFUSED);
+    expect(queueRun).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [422, "workflow_subject_mismatch", "code-review runs on an issue, not on a pull request."],
+    [409, "pull_request_not_open", "Pull request #514 is merged."],
+    [409, "pull_request_already_queued", "Pull request #514 is already queued."],
+    [403, "forbidden", "Your role does not permit this."],
+  ])("hands back the service's %i %s as a value, in its words", async (status, code, message) => {
+    queueRun.mockRejectedValue(new ApiError(status, code, message));
+
+    expect(await runWorkflow(PR_514_ID, "code-review")).toEqual({
+      ok: false,
+      status,
+      code,
+      reason: message,
+    });
+  });
+
+  it("answers a dropped connection as unreachable", async () => {
+    queueRun.mockRejectedValue(new TypeError("fetch failed"));
+
+    expect(await runWorkflow(PR_514_ID, "code-review")).toEqual({
+      ok: false,
+      status: 502,
+      code: ACTION_UNREACHABLE_CODE,
+      reason: ACTION_UNREACHABLE,
+    });
+  });
 });
 
 describe("requestHumanReview", () => {

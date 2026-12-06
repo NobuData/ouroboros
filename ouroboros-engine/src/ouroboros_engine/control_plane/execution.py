@@ -98,6 +98,7 @@ PUSH_REFUSALS: tuple[str, ...] = (
     "force_push_refused",
     "branch_mismatch",
     "not_a_run_branch",
+    "fork_pull_request",
     "default_branch",
     "changes_not_evaluated",
     "guardrail_blocking",
@@ -215,6 +216,43 @@ class AcceptanceCriterion(_Response):
     text: str
 
 
+class StartedPullRequest(_Response):
+    """The pull request a run is about (FQ.1, #2114) — checked out instead of a new branch.
+
+    Attributes:
+        number: The host's number — the ``<n>`` of ``refs/pull/<n>/head``, its head commit.
+        url: The pull request's page.
+        head_branch: The branch it merges from: the run's branch, and the only one it pushes.
+        base_branch: The branch it merges into — what a review compares the head against.
+        head_repository: ``owner/name`` of the repository the head branch lives in, or ``None``
+            when the control plane does not know.
+        fork: Whether the head branch lives outside the run's repository. A fork is
+            read-only: it is reviewed, and a push is refused without being asked for.
+    """
+
+    number: int = Field(ge=1)
+    url: str
+    head_branch: str = Field(min_length=1)
+    base_branch: str = Field(min_length=1)
+    head_repository: str | None = None
+    fork: bool = True
+
+
+class StartedSubject(_Response):
+    """What a run is about (FQ.1, #2114).
+
+    Attributes:
+        type: ``issue``, or ``pull_request``.
+        number: The subject's number — the same as the run's ``issue_number``.
+        pull_request: The pull request, for a ``pull_request`` subject; ``None`` for an issue,
+            and for a pull-request run whose mirror row is gone (it cannot be checked out).
+    """
+
+    type: Literal["issue", "pull_request"] = "issue"
+    number: int | None = None
+    pull_request: StartedPullRequest | None = None
+
+
 class RunStarted(_Response):
     """Everything executing a run needs, answered by ``start``.
 
@@ -244,6 +282,8 @@ class RunStarted(_Response):
             (DH.3, #1308).
         started_by: Who started the run, or ``None`` — a run opened without a person's
             confirmation, or by a control plane that predates the field (DI.2, #1310).
+        subject: What the run is about — an issue, or the pull request it checks out (FQ.1,
+            #2114). ``None`` from a control plane that predates it, which is an issue.
     """
 
     run_id: str
@@ -265,6 +305,28 @@ class RunStarted(_Response):
     status: str
     acceptance_criteria: list[AcceptanceCriterion] = Field(default_factory=list)
     started_by: StartedBy | None = None
+    subject: StartedSubject | None = None
+
+    @property
+    def on_pull_request(self) -> bool:
+        """Whether the run's subject is a pull request rather than an issue.
+
+        Returns:
+            ``True`` for a ``pull_request`` subject — with or without its mirror row.
+        """
+        return self.subject is not None and self.subject.type == "pull_request"
+
+    @property
+    def pull_request(self) -> StartedPullRequest | None:
+        """The pull request a pull-request run checks out.
+
+        Returns:
+            The pull request, or ``None`` for an issue run — and for a pull-request run whose
+            mirror row is gone, which :attr:`on_pull_request` tells apart.
+        """
+        return (
+            self.subject.pull_request if self.on_pull_request and self.subject else None
+        )
 
 
 class HeartbeatRequest(_SnakeRequest):

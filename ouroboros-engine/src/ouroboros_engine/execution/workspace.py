@@ -156,20 +156,32 @@ class RunSpec:
         base_commit: The 40-hex commit the run starts from.
         repository: The workspace's repository and this call's credential. The credential is
             used by the mirror's fetch and never reaches the tree.
+        head_branch: For a run about a pull request (FQ.1, #2114), that pull request's head
+            branch: the tree is checked out on it, at ``base_commit`` — the pull request's
+            head commit — instead of on a branch cut for the run. ``None`` for a run about an
+            issue, and ``issue_number`` is then the issue's; otherwise the pull request's.
+        fetch_refs: Refs outside branches and tags the mirror must fetch to hold
+            ``base_commit`` — a pull request's ``refs/pull/<n>/head``, which is where a fork's
+            head commit is. Not part of what the tree was made for: it is how to find it.
     """
 
     run: str
     issue_number: int
     base_commit: str
     repository: RepositoryRef
+    head_branch: str | None = None
+    fetch_refs: tuple[bytes, ...] = ()
 
     @property
     def branch(self) -> str:
         """The run's branch name.
 
         Returns:
-            ``ouro/run-<run>-<issue>``.
+            The pull request's head branch for a run about one; ``ouro/run-<run>-<issue>``
+            for every other run.
         """
+        if self.head_branch is not None:
+            return self.head_branch
         return BRANCH_TEMPLATE.format(run=self.run, issue=self.issue_number)
 
 
@@ -283,7 +295,9 @@ class RunWorkspaces:
         """
         directory = self.path_of(spec.run)
         if spec.issue_number < 1:
-            raise WorkspaceError("the issue number must be positive")
+            raise WorkspaceError("the issue or pull request number must be positive")
+        if spec.head_branch is not None and not _is_branch_name(spec.head_branch):
+            raise WorkspaceError("the pull request's head branch is not a branch name")
         if not re.fullmatch(r"[0-9a-f]{40}", spec.base_commit):
             raise WorkspaceError("the base commit must be a 40-hex commit id")
         with self._store_locked():
@@ -439,7 +453,9 @@ class RunWorkspaces:
             WorkspaceError: The repository has no such commit even after a fetch.
         """
         for force in (False, True):
-            opened = self.clones.open(spec.repository, force=force)
+            opened = self.clones.open(
+                spec.repository, force=force, extra_refs=spec.fetch_refs
+            )
             try:
                 found = _has_commit(opened.repo.store, spec.base_commit)
             finally:
@@ -814,6 +830,29 @@ def _has_commit(store: BaseObjectStore, sha: str) -> bool:
     except KeyError:
         return False
     return isinstance(found, Commit)
+
+
+def _is_branch_name(name: str) -> bool:
+    """Whether a name can be a branch a tree is checked out on.
+
+    The pull request's head branch comes from its host by way of the control plane; this
+    holds it to what ``refs/heads/<name>`` may be before it becomes a ref in the run's tree.
+
+    Args:
+        name: The branch name.
+
+    Returns:
+        ``False`` for an empty or over-long name, one with whitespace or a character git
+        forbids in a ref, a leading ``-`` or ``/``, a trailing ``/`` or ``.lock``, or a
+        ``..``, ``//`` or ``@{`` anywhere.
+    """
+    if not name or len(name) > 255 or name != name.strip():
+        return False
+    if name.startswith(("-", "/")) or name.endswith(("/", ".lock", ".")):
+        return False
+    if any(part in name for part in ("..", "//", "@{")):
+        return False
+    return re.fullmatch(r"[^\s~^:?*\[\\\x00-\x1f\x7f]+", name) is not None
 
 
 def _metadata_of(spec: RunSpec) -> dict[str, object]:

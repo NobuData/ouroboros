@@ -175,6 +175,129 @@ describe("the push grant's refusals", () => {
   });
 });
 
+/**
+ * FQ.1 (#2114): a run about a pull request pushes that pull request's head branch — and nothing
+ * else. The branch is the mirror's word, and the run must have been opened on it.
+ */
+describe("the push grant for a run about a pull request", () => {
+  const HEAD = "feature/watchdog";
+  const REPOSITORY = "acme-robotics/helios-firmware";
+
+  /** A pull-request run pushing its pull request's head branch — let through. */
+  function onPullRequest(overrides: Partial<PushFacts> = {}): PushFacts {
+    return facts({
+      branch: HEAD,
+      runBranch: HEAD,
+      subject: "pull_request",
+      pullRequest: { headBranch: HEAD, headRepository: REPOSITORY, repository: REPOSITORY },
+      ...overrides,
+    });
+  }
+
+  it("lets through the pull request's own head branch, though it is not ouro/run-*", () => {
+    expect(RUN_BRANCH_PATTERN.test(HEAD)).toBe(false);
+    expect(pushRefusal(onPullRequest())).toBeUndefined();
+  });
+
+  it("compares the head repository without case, as a git host does", () => {
+    expect(
+      pushRefusal(
+        onPullRequest({
+          pullRequest: {
+            headBranch: HEAD,
+            headRepository: "Acme-Robotics/Helios-Firmware",
+            repository: REPOSITORY,
+          },
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it.each<[string, Partial<PushFacts>, string]>([
+    ["a force push", { force: true }, RUN_PUSH_ERRORS.forcePushRefused],
+    [
+      "another branch of the repository",
+      { branch: "feature/other" },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    ["a run branch it did not cut", { branch: BRANCH }, RUN_PUSH_ERRORS.branchMismatch],
+    ["the default branch", { branch: "main" }, RUN_PUSH_ERRORS.branchMismatch],
+    ["a tag-shaped name", { branch: "v1.2.3" }, RUN_PUSH_ERRORS.branchMismatch],
+    [
+      "a branch the engine named for the run that the mirror does not hold",
+      { branch: "feature/engine-chose", runBranch: "feature/engine-chose" },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    [
+      "a run opened on another branch than the mirror now names",
+      { runBranch: "feature/renamed" },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    ["a run with no branch", { runBranch: null }, RUN_PUSH_ERRORS.branchMismatch],
+    ["a run whose mirror row is gone", { pullRequest: null }, RUN_PUSH_ERRORS.branchMismatch],
+    [
+      "a run whose pull request was never read",
+      { pullRequest: undefined },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    [
+      "a pull request from a fork",
+      {
+        pullRequest: {
+          headBranch: HEAD,
+          headRepository: "a-contributor/helios-firmware",
+          repository: REPOSITORY,
+        },
+      },
+      RUN_PUSH_ERRORS.forkPullRequest,
+    ],
+    [
+      "a pull request whose head repository the mirror cannot name",
+      { pullRequest: { headBranch: HEAD, headRepository: null, repository: REPOSITORY } },
+      RUN_PUSH_ERRORS.forkPullRequest,
+    ],
+    [
+      "a pull request whose head branch is the default branch",
+      {
+        branch: "main",
+        runBranch: "main",
+        pullRequest: { headBranch: "main", headRepository: REPOSITORY, repository: REPOSITORY },
+      },
+      RUN_PUSH_ERRORS.defaultBranch,
+    ],
+    ["changes no guardrail has judged", { changeSetSeq: 4 }, RUN_PUSH_ERRORS.changesNotEvaluated],
+    [
+      "a workspace with no GitHub token",
+      { githubConfigured: false },
+      RUN_PUSH_ERRORS.githubNotConfigured,
+    ],
+  ])("refuses %s", (_what, overrides, code) => {
+    expect(codeOf(onPullRequest(overrides))).toBe(code);
+  });
+
+  it("says which fork, and that the pull request is read-only", () => {
+    const refusal = pushRefusal(
+      onPullRequest({
+        pullRequest: {
+          headBranch: HEAD,
+          headRepository: "a-contributor/helios-firmware",
+          repository: REPOSITORY,
+        },
+      }),
+    );
+
+    expect(refusal?.message).toContain("a-contributor/helios-firmware");
+    expect(refusal?.message).toContain("read-only");
+    expect(refusal?.message).toContain(HEAD);
+  });
+
+  it("does not lend an issue run the pull request's branch", () => {
+    // The same facts with the subject left an issue: the pattern is back in force.
+    expect(codeOf(onPullRequest({ subject: "issue" }))).toBe(RUN_PUSH_ERRORS.notARunBranch);
+    expect(codeOf(onPullRequest({ subject: undefined }))).toBe(RUN_PUSH_ERRORS.notARunBranch);
+  });
+});
+
 describe("what a run branch is", () => {
   it.each([BRANCH, "ouro/run-1-482", "ouro/run-abc_DEF-1"])("accepts %s", (branch) => {
     expect(RUN_BRANCH_PATTERN.test(branch)).toBe(true);

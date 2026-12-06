@@ -34,6 +34,7 @@ import type {
   RunMergeStrategy,
   RunStageReturnKind,
   RunStageStatus,
+  RunSubjectType,
 } from "../db/schema";
 import type { GuardrailFailure } from "./ingest.guardrails";
 
@@ -56,16 +57,26 @@ export interface QueueItemClaimedResource {
   readonly organizationId: string;
   /** `github_repos.id` — the open's `repository`. */
   readonly repository: string;
-  /** The issue's number. */
+  /** The subject's number: the issue's, or the pull request's when {@link subject} says so. */
   readonly issueNumber: number;
-  /** The issue's title, as queued. */
+  /** The subject's title, as queued. */
   readonly issueTitle: string;
+  /** What the item is about (FQ.1, #2114): `issue`, or `pull_request`. */
+  readonly subject: RunSubjectType;
   /** The workflow version the item was queued under — the open's `workflow`. */
   readonly workflow: { readonly tag: string; readonly version: number | null };
   /** The playbook the item was launched through, or `null`. */
   readonly playbookId: string | null;
-  /** The ticket to open the run for — the open's `ticket` — or `null` when none is mirrored. */
+  /**
+   * The ticket to open the run for — the open's `ticket` — or `null` when none is mirrored, and
+   * always `null` for a `pull_request` subject, whose open names {@link pullRequest} instead.
+   */
   readonly ticket: { readonly source: string; readonly externalKey: string } | null;
+  /**
+   * The pull request to open the run on — the open's `pullRequest` (#2114) — set exactly for a
+   * `pull_request` subject, and `null` for an issue.
+   */
+  readonly pullRequest: { readonly source: string; readonly number: number } | null;
   /**
    * The model the run opened from this item will record — `runs.model` (#160). The pinned
    * workflow's first model stage's alias, else its inherited route's primary alias; the rule is

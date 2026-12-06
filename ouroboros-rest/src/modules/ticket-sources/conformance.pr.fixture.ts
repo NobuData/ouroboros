@@ -207,6 +207,16 @@ export function snapshotViolations(pr: unknown, at: string): string[] {
     violations.push(`${at}: draft must be true or false`);
   }
 
+  // Read as unknown: this checks what a provider answered, which its type only promises.
+  const headRepository: unknown = snapshot.headRepository;
+
+  if (
+    headRepository !== null &&
+    (typeof headRepository !== "string" || !/^[^/\s]+\/[^/\s]+$/.test(headRepository))
+  ) {
+    violations.push(`${at}: headRepository must be owner/name, or null`);
+  }
+
   if (snapshot.mergeable !== null && typeof snapshot.mergeable !== "boolean") {
     violations.push(`${at}: mergeable must be true, false or null`);
   } else if (snapshot.mergeable !== null && snapshot.state !== "open") {

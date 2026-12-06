@@ -15,6 +15,7 @@ import type { OnboardingResource } from "./resources";
 const QUEUED: QueueItemSummary = {
   id: "queue-488",
   issueNumber: 488,
+  subject: { type: "issue", number: 488, pullRequestId: null },
   issueTitle: "Typo sweep in operator manual + pairing guide",
   effort: "xs",
   workflowTag: "quick-fixes",

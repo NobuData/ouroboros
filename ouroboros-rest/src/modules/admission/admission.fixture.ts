@@ -70,6 +70,8 @@ export function queueItemRow(overrides: Partial<QueueItem> = {}): QueueItem {
     claim_key: null,
     confirmed_at: null,
     confirmed_by: null,
+    subject_type: "issue",
+    pull_request_id: null,
     ...overrides,
   };
 }

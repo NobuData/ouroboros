@@ -34,9 +34,39 @@ import type {
   QueueWorkflowPinReason,
   Run,
   RunStatus,
+  RunSubjectType,
 } from "../db/schema";
 import { ACTIVE_RUN_STATUSES } from "../db/schema";
 import type { QueueWaiting } from "../admission/admission";
+
+/**
+ * What a run or a queue item is about (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)): an issue, or an existing pull
+ * request the run checks out and may push to.
+ */
+export interface RunSubject {
+  /** `issue` for every run and item before FQ.1, or `pull_request`. */
+  readonly type: RunSubjectType;
+  /** The subject's number on its host — the same number `issueNumber` carries. */
+  readonly number: number;
+  /**
+   * The mirrored pull request, which `/prs/{id}` addresses — set for a `pull_request` subject
+   * while its mirror row exists, and `null` for an issue.
+   */
+  readonly pullRequestId: string | null;
+}
+
+/**
+ * A row's subject, as the API publishes it.
+ *
+ * @param row - A run or a queue item.
+ * @returns The subject.
+ */
+export function runSubject(
+  row: Pick<Run | QueueItem, "subject_type" | "issue_number" | "pull_request_id">,
+): RunSubject {
+  return { type: row.subject_type, number: row.issue_number, pullRequestId: row.pull_request_id };
+}
 
 /**
  * One run of the loop, as every card that draws a run draws it.
@@ -54,6 +84,7 @@ import type { QueueWaiting } from "../admission/admission";
 export interface RunSummary {
   /** The run's id — what `GET /api/v1/runs/{id}` will address, and what the card links to. */
   readonly id: string;
+  /** The subject's number: an issue's, or a pull request's when {@link subject} says so. */
   readonly issueNumber: number;
   /** The title as it was when the run started. A closed run reads as the work it did. */
   readonly issueTitle: string;
@@ -83,12 +114,17 @@ export interface RunSummary {
    * the UI's origin badge reads (DJ.3, [#1316](https://github.com/NobuData/ouroboros/issues/1316)).
    */
   readonly origin: DataOrigin;
+  /** What the run is about — an issue, or the pull request it was started on (#2114). */
+  readonly subject: RunSubject;
 }
 
 /** One queued issue, as the *Up next in queue* card draws it. */
 export interface QueueItemSummary {
   readonly id: string;
+  /** The subject's number: an issue's, or a pull request's when {@link subject} says so. */
   readonly issueNumber: number;
+  /** What is queued — an issue, or a pull request a workflow was queued against (#2114). */
+  readonly subject: RunSubject;
   readonly issueTitle: string;
   /** The size chip — one of the five, lower-case, which is the class the UI stamps. */
   readonly effort: QueueEffort;
@@ -367,6 +403,7 @@ export function runSummary(row: Run): RunSummary {
     checksPassed: row.checks_passed,
     checksTotal: row.checks_total,
     origin: row.origin,
+    subject: runSubject(row),
   };
 }
 
@@ -390,6 +427,7 @@ export function queueItemSummary(
   return {
     id: row.id,
     issueNumber: row.issue_number,
+    subject: runSubject(row),
     issueTitle: row.issue_title,
     effort: row.effort,
     workflowTag: row.workflow_tag,

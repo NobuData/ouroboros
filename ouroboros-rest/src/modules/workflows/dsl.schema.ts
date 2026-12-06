@@ -93,6 +93,19 @@ export const EdgeKindSchema = z.enum(["default", "branch", "loop"]);
 export type EdgeKind = z.infer<typeof EdgeKindSchema>;
 
 /**
+ * What a run of the workflow is about (FQ.1
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)): an `issue` — what an absent
+ * `subject` means, and every document before FQ.1 — or a `pull_request`, whose run checks out
+ * that pull request's head branch instead of cutting one of its own.
+ */
+export const TriggerSubjectSchema = z.enum(["issue", "pull_request"]);
+/** What a run of the workflow is about. */
+export type TriggerSubject = z.infer<typeof TriggerSubjectSchema>;
+
+/** The subject a trigger that names none has. */
+export const DEFAULT_TRIGGER_SUBJECT: TriggerSubject = "issue";
+
+/**
  * What starts a run — decision **P8**, structured rather than free code.
  *
  * Held at the document root rather than in the trigger node's config, so the predicate has
@@ -101,6 +114,7 @@ export type EdgeKind = z.infer<typeof EdgeKindSchema>;
  */
 export const TriggerSchema = z.strictObject({
   event: z.enum(["ticket_queued"]),
+  subject: TriggerSubjectSchema.optional(),
   conditions: z.strictObject({
     effort_lte: EffortSchema.optional(),
     labels: z.array(LabelSchema).min(1).max(32).optional(),

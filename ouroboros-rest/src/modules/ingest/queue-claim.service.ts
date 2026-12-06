@@ -33,11 +33,12 @@
 import { randomUUID } from "node:crypto";
 
 import { Inject, Injectable } from "@nestjs/common";
+import type { Transaction } from "kysely";
 
 import { AdmissionService } from "../admission/admission.service";
 import type { WorkspaceAdmissionReason } from "../admission/admission";
 import { AppConfigService } from "../config/config.service";
-import type { QueueItem } from "../db/schema";
+import type { Database, QueueItem } from "../db/schema";
 import type { ConflictError } from "../errors/error.envelope";
 import { workspaceNotAdmitting } from "../lifecycle/lifecycle.errors";
 import { WorkspaceStateReader } from "../lifecycle/lifecycle.state";
@@ -51,6 +52,7 @@ import {
 } from "./ingest.errors";
 import { IngestRepository, type Writer } from "./ingest.repository";
 import type { QueueItemClaimedResource } from "./ingest.resources";
+import { isOpenPullRequest } from "./run-subject";
 
 @Injectable()
 export class QueueClaimService {
@@ -119,17 +121,13 @@ export class QueueClaimService {
         await this.queue.releaseLease(trx, replayed.id);
       }
 
-      const admitted = await this.admission.admitNext(trx, organizationId, now, executors);
+      const admitted = await this.admitRunnable(trx, organizationId, now, executors);
 
-      if (admitted.refused !== null) {
-        throw refusal(admitted.refused, admitted.taken, admitted.ceiling);
-      }
-
-      if (admitted.item === undefined) {
+      if (admitted === undefined) {
         return undefined;
       }
 
-      const leased = await this.queue.lease(trx, admitted.item.id, {
+      const leased = await this.queue.lease(trx, admitted.id, {
         claimed_at: now,
         claim_expires_at: new Date(now.getTime() + this.config.queueClaimLeaseSeconds * 1000),
         claimed_by: request.worker,
@@ -142,20 +140,72 @@ export class QueueClaimService {
   }
 
   /**
-   * A leased item as the claim answers it, with the ticket to open its run for and the model the
-   * run will record (`AdmissionService.modelFor` is the rule).
+   * The next item admission lets through that there is still something to run on.
+   *
+   * An item queued against a pull request that has since merged or closed — or whose mirror row
+   * is gone — is removed here rather than leased (FQ.1, #2114): no run can be opened on it, and
+   * left in place it would hold the head of the queue for good. Admission is then asked again,
+   * so everything it refuses an issue for it refuses a pull request for, in the same words.
+   *
+   * @param trx - The claim's transaction.
+   * @param organizationId - The workspace.
+   * @param now - The instant leases are measured against.
+   * @param executors - The live executor count.
+   * @returns The item to lease, or `undefined` when nothing is admissible.
+   * @throws {ConflictError} Admission's workspace-wide refusal.
+   */
+  private async admitRunnable(
+    trx: Transaction<Database>,
+    organizationId: string,
+    now: Date,
+    executors: number,
+  ): Promise<QueueItem | undefined> {
+    for (;;) {
+      const admitted = await this.admission.admitNext(trx, organizationId, now, executors);
+
+      if (admitted.refused !== null) {
+        throw refusal(admitted.refused, admitted.taken, admitted.ceiling);
+      }
+
+      const item = admitted.item;
+
+      if (item === undefined || item.pull_request_id === null) {
+        return item;
+      }
+
+      const pullRequest = await this.queue.pullRequestOfQueueItem(trx, item.pull_request_id);
+
+      if (pullRequest !== undefined && isOpenPullRequest(pullRequest.state)) {
+        return item;
+      }
+
+      // Each pass removes one row, so the loop ends when the queue does.
+      await this.queue.removeQueueItem(trx, item);
+    }
+  }
+
+  /**
+   * A leased item as the claim answers it, with the ticket or pull request to open its run for
+   * and the model the run will record (`AdmissionService.modelFor` is the rule).
    *
    * @param writer - The claim's transaction.
    * @param item - The item, leased.
    * @returns The resource.
    */
   private async claimed(writer: Writer, item: QueueItem): Promise<QueueItemClaimedResource> {
-    const ticket = await this.queue.ticketOfQueuedIssue(
-      writer,
-      item.organization_id,
-      item.github_repo_id,
-      item.issue_number,
-    );
+    const pullRequest =
+      item.pull_request_id === null
+        ? undefined
+        : await this.queue.pullRequestOfQueueItem(writer, item.pull_request_id);
+    const ticket =
+      item.subject_type === "issue"
+        ? await this.queue.ticketOfQueuedIssue(
+            writer,
+            item.organization_id,
+            item.github_repo_id,
+            item.issue_number,
+          )
+        : undefined;
     const pinned =
       item.workflow_version === null
         ? undefined
@@ -176,9 +226,14 @@ export class QueueClaimService {
       repository: item.github_repo_id,
       issueNumber: item.issue_number,
       issueTitle: item.issue_title,
+      subject: item.subject_type,
       workflow: { tag: item.workflow_tag, version: item.workflow_version },
       playbookId: item.playbook_id,
       ticket: ticket ?? null,
+      pullRequest:
+        pullRequest === undefined
+          ? null
+          : { source: pullRequest.source, number: pullRequest.number },
       model,
     };
   }

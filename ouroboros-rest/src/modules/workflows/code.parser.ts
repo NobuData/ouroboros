@@ -492,6 +492,7 @@ function readTrigger(reader: CodeReader, node: ts.Expression): ReadValue | undef
   if (options === undefined) return undefined;
 
   const on = options.get("on");
+  const subject = options.get("subject");
   const when = options.get("when");
   const spelling = on === undefined ? undefined : reader.string(on, "the trigger's `on`");
   const event =
@@ -503,6 +504,8 @@ function readTrigger(reader: CodeReader, node: ts.Expression): ReadValue | undef
 
   return compact({
     event,
+    // Carried as written: the schema names the two subjects, so a third is its issue to raise.
+    subject: subject === undefined ? undefined : reader.string(subject, "the trigger's `subject`"),
     conditions: when === undefined ? {} : readTriggerConditions(reader, when),
   });
 }

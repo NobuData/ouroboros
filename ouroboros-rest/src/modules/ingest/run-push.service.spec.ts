@@ -55,6 +55,8 @@ function rig(
     branch?: () => Promise<unknown>;
     token?: string | null;
     receipt?: { request_digest: string; response: unknown } | undefined;
+    /** The pull request the run links (#2114); absent for an issue run. */
+    pullRequest?: { headBranch: string; headRepository: string | null };
   } = {},
 ) {
   const row = "row" in options ? options.row : run();
@@ -73,7 +75,10 @@ function rig(
       defaultBranch: "main",
     }),
   };
-  const pushes = { latestGuardrails: jest.fn().mockResolvedValue(options.guardrails ?? EVALUATED) };
+  const pushes = {
+    latestGuardrails: jest.fn().mockResolvedValue(options.guardrails ?? EVALUATED),
+    pullRequestOf: jest.fn().mockResolvedValue(options.pullRequest),
+  };
   const credentials = { isConfigured: jest.fn().mockResolvedValue(options.configured ?? true) };
   const client = {
     request: jest.fn(
@@ -301,6 +306,86 @@ describe("granting a push", () => {
     await expect(codeOf(rig({ row: undefined }).service.grant(RUN, ASK))).resolves.toMatchObject({
       code: "run_not_found",
     });
+  });
+});
+
+/** FQ.1 (#2114): a run about a pull request is granted that pull request's head branch only. */
+describe("granting a push to the pull request a run is about", () => {
+  const PR_BRANCH = "feature/watchdog";
+  const PR_ID = "5eed007c-0000-4000-8000-000000000514";
+  const SAME_REPOSITORY = { headBranch: PR_BRANCH, headRepository: "acme-robotics/helios-greeter" };
+  const ON_PULL_REQUEST = run({
+    subject_type: "pull_request",
+    pull_request_id: PR_ID,
+    issue_number: 514,
+    branch_name: PR_BRANCH,
+  });
+  const PR_ASK = { ...ASK, branch: PR_BRANCH };
+
+  it("answers one unforced refspec for the head branch, read from the mirror", async () => {
+    const { service } = rig({ row: ON_PULL_REQUEST, pullRequest: SAME_REPOSITORY });
+
+    await expect(service.grant(RUN, PR_ASK)).resolves.toEqual({
+      refspec: `refs/heads/${PR_BRANCH}:refs/heads/${PR_BRANCH}`,
+      remote: REMOTE,
+      username: PUSH_USERNAME,
+      password: TOKEN,
+    });
+  });
+
+  it.each<[string, Parameters<typeof rig>[0], Partial<typeof ASK> & { force?: boolean }, string]>([
+    [
+      "a force push",
+      { pullRequest: SAME_REPOSITORY },
+      { force: true },
+      RUN_PUSH_ERRORS.forcePushRefused,
+    ],
+    [
+      "any other branch",
+      { pullRequest: SAME_REPOSITORY },
+      { branch: "feature/other" },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    [
+      "an ouro/run-* branch — the run cut none",
+      { pullRequest: SAME_REPOSITORY },
+      { branch: BRANCH },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    [
+      "the default branch",
+      { pullRequest: SAME_REPOSITORY },
+      { branch: "main" },
+      RUN_PUSH_ERRORS.branchMismatch,
+    ],
+    ["a pull request whose mirror row is gone", {}, {}, RUN_PUSH_ERRORS.branchMismatch],
+    [
+      "a pull request from a fork",
+      { pullRequest: { headBranch: PR_BRANCH, headRepository: "a-contributor/helios-greeter" } },
+      {},
+      RUN_PUSH_ERRORS.forkPullRequest,
+    ],
+    [
+      "a pull request whose head repository is not known",
+      { pullRequest: { headBranch: PR_BRANCH, headRepository: null } },
+      {},
+      RUN_PUSH_ERRORS.forkPullRequest,
+    ],
+  ])("refuses %s before the credential is opened", async (_what, options, ask, code) => {
+    const {
+      service,
+      code: repositories,
+      client,
+      audit,
+    } = rig({ row: ON_PULL_REQUEST, ...options });
+
+    await expect(codeOf(service.grant(RUN, { ...PR_ASK, ...ask }))).resolves.toEqual({
+      code,
+      status: 409,
+    });
+    expect(repositories.repositoryRef).not.toHaveBeenCalled();
+    expect(client.request).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 });
 

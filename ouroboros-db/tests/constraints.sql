@@ -45472,6 +45472,210 @@ select pg_temp.must_hold(
 
 delete from ouroboros.organization where "id" = 'org-v154';
 
+-- ===========================================================================
+-- V160 — the subject of a queue item and a run: an issue or a pull request (#2114, FQ.1).
+-- ===========================================================================
+insert into ouroboros.organization ("id", "name", "slug", "createdAt") values
+  ('org-v160', 'Subject Works', 'subject-works-v160', now()),
+  ('org-v160-other', 'Subject Elsewhere', 'subject-elsewhere-v160', now());
+insert into ouroboros.github_orgs (id, organization_id, login, enabled) values
+  ('a1600000-0000-0000-0000-00000000000a', 'org-v160', 'subject-v160', true);
+insert into ouroboros.github_repos (id, org_id, name, enabled, default_branch) values
+  ('a160f000-0000-0000-0000-00000000000a', 'a1600000-0000-0000-0000-00000000000a', 'helios-firmware', true, 'main');
+insert into ouroboros.ticket_sources (id, organization_id, kind, display_name, config, status) values
+  ('a1600000-0000-0000-0000-00000000000b', 'org-v160', 'github', 'GitHub · subject-v160',
+   '{"login": "subject-v160", "repos": ["helios-firmware"]}', 'active'),
+  ('a1600000-0000-0000-0000-00000000000c', 'org-v160-other', 'github', 'GitHub · elsewhere-v160',
+   '{"login": "elsewhere-v160", "repos": ["helios-firmware"]}', 'active');
+insert into ouroboros.pull_requests
+    (id, organization_id, source_id, external_number, external_url, title, head_branch, base_branch)
+  values
+    ('a1600000-0000-0000-0000-0000000000f1', 'org-v160', 'a1600000-0000-0000-0000-00000000000b',
+     7, 'https://github.com/subject-v160/helios-firmware/pull/7', 'Tighten the watchdog',
+     'feature/watchdog', 'main'),
+    ('a1600000-0000-0000-0000-0000000000f2', 'org-v160-other', 'a1600000-0000-0000-0000-00000000000c',
+     7, 'https://github.com/elsewhere-v160/helios-firmware/pull/7', 'Somebody else''s',
+     'feature/other', 'main');
+
+-- --- queue_items --------------------------------------------------------------------
+insert into ouroboros.queue_items
+    (id, organization_id, github_repo_id, issue_number, issue_title, effort, workflow_tag, position)
+  values
+  ('a1600000-0000-0000-0000-000000000001', 'org-v160', 'a160f000-0000-0000-0000-00000000000a', 7, 'An issue', 's', 'standard-fix', 1);
+
+select pg_temp.must_hold(
+  (select subject_type = 'issue' and pull_request_id is null from ouroboros.queue_items
+    where id = 'a1600000-0000-0000-0000-000000000001'),
+  'a queue item written without saying is about an issue — the reading every pre-V160 row had');
+
+insert into ouroboros.queue_items
+    (id, organization_id, github_repo_id, issue_number, issue_title, effort, workflow_tag, position,
+     subject_type, pull_request_id)
+  values
+  ('a1600000-0000-0000-0000-000000000002', 'org-v160', 'a160f000-0000-0000-0000-00000000000a', 7,
+   'Tighten the watchdog', 'm', 'code-review', 2, 'pull_request',
+   'a1600000-0000-0000-0000-0000000000f1');
+
+select pg_temp.must_hold(
+  (select count(*) = 2 from ouroboros.queue_items
+    where organization_id = 'org-v160' and issue_number = 7),
+  'an issue and a pull request that share a number are queued side by side');
+
+select pg_temp.must_reject(
+  $$insert into ouroboros.queue_items
+      (organization_id, github_repo_id, issue_number, issue_title, effort, workflow_tag, position,
+       subject_type, pull_request_id)
+    values ('org-v160', 'a160f000-0000-0000-0000-00000000000a', 7, 'Again', 'm', 'code-review', 3,
+            'pull_request', 'a1600000-0000-0000-0000-0000000000f1')$$,
+  'the same pull request cannot be queued twice in one workspace',
+  'queue_items_organization_issue_key');
+
+select pg_temp.must_reject(
+  $$insert into ouroboros.queue_items
+      (organization_id, github_repo_id, issue_number, issue_title, effort, workflow_tag, position,
+       subject_type)
+    values ('org-v160', 'a160f000-0000-0000-0000-00000000000a', 8, 'A draft', 'm', 'code-review', 3,
+            'merge_request')$$,
+  'a queue item''s subject is an issue or a pull request', 'queue_items_subject_type');
+
+select pg_temp.must_reject(
+  $$insert into ouroboros.queue_items
+      (organization_id, github_repo_id, issue_number, issue_title, effort, workflow_tag, position,
+       subject_type)
+    values ('org-v160', 'a160f000-0000-0000-0000-00000000000a', 8, 'No link', 'm', 'code-review', 3,
+            'pull_request')$$,
+  'a pull-request item names its pull request', 'queue_items_subject_pull_request');
+
+select pg_temp.must_reject(
+  $$update ouroboros.queue_items set pull_request_id = 'a1600000-0000-0000-0000-0000000000f1'
+     where id = 'a1600000-0000-0000-0000-000000000001'$$,
+  'an issue item names no pull request', 'queue_items_subject_pull_request');
+
+select pg_temp.must_reject(
+  $$insert into ouroboros.queue_items
+      (organization_id, github_repo_id, issue_number, issue_title, effort, workflow_tag, position,
+       subject_type, pull_request_id)
+    values ('org-v160', 'a160f000-0000-0000-0000-00000000000a', 9, 'Not ours', 'm', 'code-review', 3,
+            'pull_request', 'a1600000-0000-0000-0000-0000000000f2')$$,
+  'a queue item cannot name another workspace''s pull request', 'queue_items_pull_request_fk');
+
+-- --- runs ---------------------------------------------------------------------------
+insert into ouroboros.runs
+    (id, organization_id, github_repo_id, issue_number, issue_title, workflow_tag, model, status,
+     stage_label, stage_index, stage_total, started_at, loop_seq, simulated)
+  values
+    ('a1600000-0000-0000-0000-000000000011', 'org-v160', 'a160f000-0000-0000-0000-00000000000a',
+     7, 'An issue', 'standard-fix', 'coder-max', 'building', 'Build', 5, 7, now(), 1, false);
+insert into ouroboros.runs
+    (id, organization_id, github_repo_id, issue_number, issue_title, workflow_tag, model, status,
+     stage_label, stage_index, stage_total, started_at, loop_seq, simulated,
+     subject_type, pull_request_id, pr_number)
+  values
+    ('a1600000-0000-0000-0000-000000000012', 'org-v160', 'a160f000-0000-0000-0000-00000000000a',
+     7, 'Tighten the watchdog', 'code-review', 'coder-max', 'building', 'Review', 1, 2, now(), 2,
+     false, 'pull_request', 'a1600000-0000-0000-0000-0000000000f1', 7),
+    ('a1600000-0000-0000-0000-000000000013', 'org-v160', 'a160f000-0000-0000-0000-00000000000a',
+     7, 'Tighten the watchdog', 'fix-code', 'coder-max', 'building', 'Fix', 1, 2, now(), 3,
+     false, 'pull_request', 'a1600000-0000-0000-0000-0000000000f1', 7);
+
+select pg_temp.must_hold(
+  (select subject_type = 'issue' and pull_request_id is null from ouroboros.runs
+    where id = 'a1600000-0000-0000-0000-000000000011'),
+  'a run written without saying is about an issue — the reading every pre-V160 run had');
+
+select pg_temp.must_hold(
+  (select count(*) = 2 from ouroboros.runs
+    where pull_request_id = 'a1600000-0000-0000-0000-0000000000f1'),
+  'a pull request links every run that acted on it');
+
+select pg_temp.must_hold(
+  (select run_id is null from ouroboros.pull_requests
+    where id = 'a1600000-0000-0000-0000-0000000000f1'),
+  'a run about a pull request is not the loop that opened it');
+
+select pg_temp.must_hold(
+  (select subject_type = 'pull_request'
+          and pull_request_id = 'a1600000-0000-0000-0000-0000000000f1'
+     from ouroboros.runs_with_stage where id = 'a1600000-0000-0000-0000-000000000012'),
+  'runs_with_stage carries a run''s subject');
+
+select pg_temp.must_reject(
+  $$update ouroboros.runs set subject_type = 'merge_request'
+     where id = 'a1600000-0000-0000-0000-000000000011'$$,
+  'a run''s subject is an issue or a pull request', 'runs_subject_type');
+
+select pg_temp.must_reject(
+  $$update ouroboros.runs set pull_request_id = 'a1600000-0000-0000-0000-0000000000f1'
+     where id = 'a1600000-0000-0000-0000-000000000011'$$,
+  'a run about an issue links no pull request', 'runs_subject_pull_request');
+
+select pg_temp.must_reject(
+  $$update ouroboros.runs set pull_request_id = 'a1600000-0000-0000-0000-0000000000f2'
+     where id = 'a1600000-0000-0000-0000-000000000012'$$,
+  'a run cannot link another workspace''s pull request', 'runs_pull_request_fk');
+
+-- Deleting the mirror row takes the waiting item with it and releases the runs.
+delete from ouroboros.pull_requests where id = 'a1600000-0000-0000-0000-0000000000f1';
+
+select pg_temp.must_hold(
+  (select count(*) = 0 from ouroboros.queue_items
+    where id = 'a1600000-0000-0000-0000-000000000002'),
+  'a queue item does not outlive the pull request it waits on');
+
+select pg_temp.must_hold(
+  (select count(*) = 2 from ouroboros.runs
+    where organization_id = 'org-v160' and subject_type = 'pull_request'
+      and pull_request_id is null),
+  'a run outlives its pull request''s mirror row, keeping its subject and losing only the link');
+
+delete from ouroboros.organization where "id" in ('org-v160', 'org-v160-other');
+
+-- ===========================================================================
+-- V161 — the repository a pull request's head branch lives in (#2114, FQ.1).
+-- ===========================================================================
+insert into ouroboros.organization ("id", "name", "slug", "createdAt") values
+  ('org-v161', 'Fork Works', 'fork-works-v161', now());
+insert into ouroboros.ticket_sources (id, organization_id, kind, display_name, config, status) values
+  ('a1610000-0000-0000-0000-00000000000a', 'org-v161', 'github', 'GitHub · fork-v161',
+   '{"login": "fork-v161", "repos": ["helios-greeter"]}', 'active');
+insert into ouroboros.pull_requests
+    (id, organization_id, source_id, external_number, external_url, title, head_branch, base_branch)
+  values
+    ('a1610000-0000-0000-0000-000000000001', 'org-v161', 'a1610000-0000-0000-0000-00000000000a',
+     1, 'https://github.com/fork-v161/helios-greeter/pull/1', 'Mirrored before V161',
+     'feature/one', 'main');
+
+select pg_temp.must_hold(
+  (select head_repository is null from ouroboros.pull_requests
+    where id = 'a1610000-0000-0000-0000-000000000001'),
+  'a PR written without saying has no head repository — and is read-only until a sync says');
+
+update ouroboros.pull_requests set head_repository = 'a-contributor/helios-greeter'
+ where id = 'a1610000-0000-0000-0000-000000000001';
+
+select pg_temp.must_hold(
+  (select head_repository = 'a-contributor/helios-greeter' from ouroboros.pull_requests
+    where id = 'a1610000-0000-0000-0000-000000000001'),
+  'a sync records the repository the head branch lives in');
+
+select pg_temp.must_reject(
+  $$update ouroboros.pull_requests set head_repository = 'helios-greeter'
+     where id = 'a1610000-0000-0000-0000-000000000001'$$,
+  'a head repository is written owner/name', 'pull_requests_head_repository_shape');
+
+select pg_temp.must_reject(
+  $$update ouroboros.pull_requests set head_repository = 'a/b/c'
+     where id = 'a1610000-0000-0000-0000-000000000001'$$,
+  'a head repository names one owner and one repository', 'pull_requests_head_repository_shape');
+
+select pg_temp.must_hold(
+  (select col_description('ouroboros.pull_requests'::regclass, attnum) like '%#2114%'
+     from pg_attribute
+    where attrelid = 'ouroboros.pull_requests'::regclass and attname = 'head_repository'),
+  'pull_requests.head_repository says what writes it');
+
+delete from ouroboros.organization where "id" = 'org-v161';
+
 -- ---------------------------------------------------------------------------
 -- Nothing is kept. The database is exactly as it was found.
 -- ---------------------------------------------------------------------------

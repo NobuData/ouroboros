@@ -60,6 +60,12 @@ export type ReturnToLoopRequest = components["schemas"]["ReturnToLoopRequest"];
 /** What *Return to loop* answers. */
 export type ReturnToLoop = components["schemas"]["ReturnToLoop"];
 
+/** What queueing a workflow on a pull request is sent with (FQ.1, #2114). */
+export type QueuePullRequestRequest = components["schemas"]["QueuePullRequest"];
+
+/** What queueing a workflow on a pull request answers: the queue item, and the pull request. */
+export type QueuedPullRequest = components["schemas"]["QueuedPullRequest"];
+
 /** What *Request human review* answers. */
 export type PrReviewOutcome = components["schemas"]["PrReviewOutcome"];
 
@@ -505,5 +511,25 @@ export const pullRequests = {
         body: request,
       }),
     );
+  },
+
+  /**
+   * Queue a workflow against an existing pull request — *Run workflow*
+   * ([#2114](https://github.com/NobuData/ouroboros/issues/2114)). The run checks out the pull
+   * request's head branch and may push to that branch only.
+   *
+   * @param request The pull request — by id, or by repository and number — and the workflow.
+   * @param client The client to ask through. Defaults to the request-scoped one.
+   * @returns The queue item, with why it is waiting, and the pull request (`fork` when its head
+   *   branch lives in a fork, which a run can review and cannot push to).
+   * @throws ApiError `403` for a viewer, `404 pull_request_not_found`,
+   *   `409 pull_request_not_open` or `pull_request_already_queued`,
+   *   `422 queue_workflow_unknown` or `workflow_subject_mismatch`.
+   */
+  async queueRun(
+    request: QueuePullRequestRequest,
+    client: ApiClient = api(),
+  ): Promise<QueuedPullRequest> {
+    return unwrap(await client.POST("/api/v1/pull-requests/queue", { body: request }));
   },
 };

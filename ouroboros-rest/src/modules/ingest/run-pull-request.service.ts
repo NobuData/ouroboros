@@ -73,6 +73,7 @@ import type { OpenPullRequestDto } from "./run-pull-request.dto";
 import {
   draftRefused,
   notPushed,
+  pullRequestSubject,
   prCreateFailed,
   prSourceUnavailable,
 } from "./run-pull-request.errors";
@@ -237,6 +238,10 @@ export class RunPullRequestService {
 
     if (answered !== undefined) {
       return { kind: "answered", answer: answered };
+    }
+
+    if (run.subject_type === "pull_request") {
+      throw pullRequestSubject(run.issue_number);
     }
 
     if (run.branch_name === null || !(await this.store.pushed(trx, run))) {

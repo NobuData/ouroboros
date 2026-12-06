@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ouroboros-rest",
-    "version": "0.43.18",
+    "version": "0.43.19",
     "summary": "The public API of Ouroboros — the only boundary between the browser and everything behind it.",
     "description": "The **communications layer** of\n[Ouroboros](https://github.com/NobuData/ouroboros): the one service a browser talks\nto. It owns authentication, sessions, tenant-context resolution, the tenancy API and\nthe gateway to `ouroboros-engine` — and it is the only module that reaches\n`ouroboros-db` or the engine, which is what keeps tenancy enforcement in a single\nauditable place.\n\n**This document describes two families, and a client uses a different library for\neach** ([#711](https://github.com/NobuData/ouroboros/issues/711)).\n\n| Family | Paths | Called through |\n|---|---|---|\n| Auth | `/api/auth/*` — the `identity` and `organizations` tags | **BetterAuth's own client** (`createAuthClient`) |\n| Everything else | `/api/v1/*` | **The client generated from this document** ([#43](https://github.com/NobuData/ouroboros/issues/43)) |\n\nThe split is not a preference. BetterAuth serves those routes itself, from a handler\nmounted ahead of the router, and it ships a typed client that already knows their\nbodies, their cookies and their error codes — so **the auth family is excluded from code\ngeneration**, and calling it through a generated client would mean maintaining a second,\nworse copy of something the library gives away. They are described here anyway, because\na client author has to be able to read them.\n\n**Who is signed in is three calls, and not a fourth.** `GET /api/auth/get-session` is\nthe person, `GET /api/auth/organization/list` is the workspaces they belong to, and\n`GET /api/auth/organization/get-active-member-role` is what they hold in one of them.\nThere is deliberately **no `/api/v1/auth/me`**: there was until #711, and it was deleted\nrather than kept, because two routes answering *who is signed in* are two answers that\ncan disagree — and the one built over this service's own tables would be disagreeing\nwith the session the library actually resolved. Do not add another.\n\nEvery `/api/v1` path sits under that prefix. The version is in the URI because that is\nwhat a generated client, an address bar and a log line can all carry without\nnegotiation, and a controller opts *out* of v1 rather than into it — so a route cannot\nbe published unversioned by omission. The auth family sits *beside* that prefix rather\nthan inside it, because the library versions its own routes and a second version number\nin the path would be a promise this service is not the one keeping.\n\nTwo more paths are deliberately *not* under `/api/v1`: `/health/live` and `/health/ready`.\nThey are read by infrastructure with no notion of an API version — a container's\n`HEALTHCHECK`, a compose healthcheck, an orchestrator's probe — and each of those is\nconfigured once and must keep working when a version is added or retired, which is the\nsame reason `ouroboros-engine`'s liveness route is `/healthz` rather than\n`/v0/healthz`. They are described here anyway, because this document describes\neverything the service serves. So are two more for the same kind of reader: the runner\ninstaller's `/install.sh` and `/runner/{version}/{file}`\n([#248](https://github.com/NobuData/ouroboros/issues/248)), read by `curl` on a build\nmachine in a command copied once and kept for years.\n\n**Every error has one shape** — `{code, message, details}`, from every operation below\nand from `ouroboros-engine` behind it (`docs/ARCHITECTURE.md` § 5.3). `code` is stable\nand machine-readable and is what a client branches on; `message` is written for a\nperson; `details` carries what is specific to the failure, which for a `422` is one\nentry per field that was refused. A constraint the database enforces is answered in the\nsame envelope rather than leaking through it: a duplicate domain is a `409` with\n`code: \"domain_taken\"`, never a PostgreSQL error string.\n\n**Lists are paginated the same way** — `?limit=&offset=`, answering\n`{items, total, limit, offset}`. The window is echoed back so a client that sent\nneither can still compute the next page, and `total` is always counted so a page count\ncan be rendered.\n\nWhat is described below is the whole of the surface today: the heartbeat the scaffold\n([#27](https://github.com/NobuData/ouroboros/issues/27)) landed, the probes\n([#29](https://github.com/NobuData/ouroboros/issues/29)), the tenancy API\n([#31](https://github.com/NobuData/ouroboros/issues/31)), the auth family BetterAuth\nserves ([#701](https://github.com/NobuData/ouroboros/issues/701),\n[#702](https://github.com/NobuData/ouroboros/issues/702),\n[#704](https://github.com/NobuData/ouroboros/issues/704)) and the engine gateway\n([#35](https://github.com/NobuData/ouroboros/issues/35)).\n\n**Everything below requires a session** except the operations that carry\n`security: []` — the routes a signed-out browser has to be able to reach at all (signing\nin, the callback, reading a session that may be absent, signing out) and the three whose\nreader is not a browser. A request without one is a `401` with\n`code: \"unauthenticated\"`, and that is one answer covering every way a session can fail:\nabsent, expired, revoked, forged, or naming a person who no longer exists.\n\n**Every `/api/v1` request also operates in one workspace**\n([#32](https://github.com/NobuData/ouroboros/issues/32),\n[#713](https://github.com/NobuData/ouroboros/issues/713)). It is the session's **active\norganization** — chosen through `/api/auth/organization/set-active` and carried on the\nsession row, so a client cannot assert it — overridden per request by the `{tenantId}` in\nthe path, or by the `X-Ouro-Tenant` header on the operations that have none. A session\nacting in no workspace, on an operation that names none either, is a `400` with\n`code: \"organization_required\"`: the caller is being asked to choose one, which is what\nthe workspace picker is for. A workspace the caller is not a member of answers **`404`,\nnever `403`** — a `403` would confirm that an identifier names something real — and a\nmember whose role is too low gets the one `403` this API does answer, because by then the\nworkspace is no secret from them.",
     "license": {
@@ -43633,6 +43633,172 @@
         }
       }
     },
+    "/api/v1/pull-requests/queue": {
+      "post": {
+        "tags": [
+          "pr-page"
+        ],
+        "summary": "Run a workflow on a pull request — queue it against an existing pull request",
+        "description": "Queue one workflow against one **existing pull request**\n([#2114](https://github.com/NobuData/ouroboros/issues/2114), FQ.1) — the pull request\npage's **Run workflow** action, and the same write for a script that names a pull\nrequest by number.\n\nEvery other run starts from a queued issue and cuts a branch of its own. This one's\n**subject is the pull request**: its run checks out the pull request's head branch, and\nmay push to that branch and to no other.\n\n**Name the pull request one of two ways**, never both: `pullRequestId` — the mirror\nrow's id, which the pull request page has — or `repositoryId` and `number`. A number\nthe mirror has never seen is fetched from the host and mirrored first, so any open pull\nrequest of a connected repository can be queued, whoever opened it.\n\n**`workflow` is required**, and must be one of this workspace's active workflows whose\npublished trigger declares `subject: pull_request`. A workflow written for issues is\nrefused `422 workflow_subject_mismatch` rather than started on a branch it does not\nexpect.\n\n**A pull request from a fork is read-only.** It can be queued — a review workflow reads\nit like any other — and `pullRequest.fork` says so in the answer; a stage that tries to\npush is refused (`fork_pull_request`), because the head branch lives in a repository\nthat is not this workspace's.\n\n**Confirmation and admission are the queue's own, unchanged.** The answer is a queue\nitem, exactly as `GET /api/v1/queue` publishes one. A person holding\n`can_approve_loops` confirms their item for a live run as they queue it; anyone else's\nwaits as `needs_confirmation` until `POST /api/v1/queue/{id}/confirm`. Whether it then\nstarts is decided where an issue's is — the deployment's live switch, a paused\nworkspace, the concurrency ceiling and the repository's dry-run policy all hold it, and\n`item.waiting` names which, in the same vocabulary.\n\n**`member`, `admin` or `owner`**, as for queueing issues.",
+        "operationId": "queuePullRequestRun",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TenantHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueuePullRequest"
+              },
+              "example": {
+                "pullRequestId": "5eed007c-0000-4000-8000-000000000514",
+                "workflow": "code-review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The queue item that was created, with why it is waiting, and the pull request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedPullRequest"
+                },
+                "example": {
+                  "item": {
+                    "id": "7a1c0b90-0000-4000-8000-000000000514",
+                    "issueNumber": 514,
+                    "subject": {
+                      "type": "pull_request",
+                      "number": 514,
+                      "pullRequestId": "5eed007c-0000-4000-8000-000000000514"
+                    },
+                    "issueTitle": "can: fix flaky telemetry frame order under ISR load",
+                    "effort": "m",
+                    "workflowTag": "code-review",
+                    "workflowVersion": 3,
+                    "workflowPinReason": "explicit",
+                    "position": 4,
+                    "estMinutes": null,
+                    "enqueuedAt": "2026-12-06T15:41:12.000Z",
+                    "playbookId": null,
+                    "claimed": null,
+                    "confirmedAt": "2026-12-06T15:41:12.000Z",
+                    "waiting": null
+                  },
+                  "pullRequest": {
+                    "id": "5eed007c-0000-4000-8000-000000000514",
+                    "number": 514,
+                    "fork": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`organization_required` — this session is not acting in any workspace and this\noperation names none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated` — this request carries no session this service will honour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` — a `viewer`. Queueing a run is an `owner`'s, `admin`'s or `member`'s.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`pull_request_not_found` — no such pull request in this workspace (another\nworkspace's is `404`). `pull_request_repository_not_found` — the repository is not\nthis workspace's, or no GitHub ticket source mirrors it. Or `tenant_not_found`.\n\nNothing is queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`pull_request_not_open` — the pull request has merged or closed.\n`pull_request_already_queued` — the queue already holds an item for it.\n\nNothing is queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "pull_request_not_open",
+                  "message": "Pull request #514 is merged; a workflow runs only on an open pull request.",
+                  "details": {
+                    "number": 514,
+                    "state": "merged"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`pull_request_reference_invalid` — the body names neither `pullRequestId` nor both\nof `repositoryId` and `number`, or names both forms. `queue_workflow_unknown` — the\nworkspace has no active workflow by that slug (`details.offered` lists its\nvocabulary). `workflow_subject_mismatch` — the workflow has nothing published, or\nits trigger does not declare `subject: pull_request` (`details.subject` is what it\ndoes declare). Or `validation_failed`, for a body that is malformed.\n\nNothing is queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "workflow_subject_mismatch",
+                  "message": "standard-fix runs on an issue, not on a pull request. Queue a workflow whose trigger declares the pull_request subject.",
+                  "details": {
+                    "workflow": "standard-fix",
+                    "subject": "issue",
+                    "required": "pull_request"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error` — the service itself failed. The message is a constant and `details`\nis empty, deliberately.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The pull request's host refused the sync that precedes the queue write — a number\nthe host does not have among the reasons. The provider's own code and sentence, as\nevery pull request sync answers them. Nothing is queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pull-requests": {
       "get": {
         "tags": [
@@ -59076,6 +59242,9 @@
           },
           "origin": {
             "$ref": "#/components/schemas/DataOrigin"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/RunSubject"
           }
         }
       },
@@ -60267,7 +60436,7 @@
       "QueueItemSummary": {
         "type": "object",
         "title": "QueueItemSummary",
-        "description": "One queued issue, as the *Up next in queue* card draws it.",
+        "description": "One queued issue — or, since FQ.1\n([#2114](https://github.com/NobuData/ouroboros/issues/2114)), one pull request a\nworkflow was queued against — as the *Up next in queue* card draws it. `subject` says\nwhich; `issueNumber` and `issueTitle` are that subject's number and title.",
         "additionalProperties": false,
         "required": [
           "id",
@@ -60293,6 +60462,9 @@
           "issueNumber": {
             "type": "integer",
             "minimum": 1
+          },
+          "subject": {
+            "$ref": "#/components/schemas/RunSubject"
           },
           "issueTitle": {
             "type": "string"
@@ -82762,6 +82934,118 @@
             "examples": [
               9
             ]
+          }
+        }
+      },
+      "RunSubject": {
+        "type": "object",
+        "title": "RunSubject",
+        "description": "What a run or a queue item is about\n([#2114](https://github.com/NobuData/ouroboros/issues/2114), FQ.1): an issue, or an\nexisting pull request the run checks out and may push to.",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "number",
+          "pullRequestId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "issue",
+              "pull_request"
+            ],
+            "description": "`issue` for every run and item before FQ.1, or `pull_request`."
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The subject's number on its host — the same number `issueNumber` carries."
+          },
+          "pullRequestId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The mirrored pull request, which `GET /api/v1/pull-requests/{id}` addresses — set\nfor a `pull_request` subject while its mirror row exists, and `null` for an issue."
+          }
+        }
+      },
+      "QueuePullRequest": {
+        "type": "object",
+        "title": "QueuePullRequest",
+        "description": "One pull request and the workflow to run on it\n([#2114](https://github.com/NobuData/ouroboros/issues/2114)). The pull request is named\nby `pullRequestId`, or by `repositoryId` and `number` — one form or the other.",
+        "additionalProperties": false,
+        "required": [
+          "workflow"
+        ],
+        "properties": {
+          "pullRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The mirrored pull request's id. Instead of `repositoryId` and `number`."
+          },
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "`github_repos.id` — the repository the pull request targets. Sent with `number`."
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The pull request's number on its host. Sent with `repositoryId`. A number the mirror\nhas not seen is fetched from the host and mirrored before it is queued.",
+            "examples": [
+              514
+            ]
+          },
+          "workflow": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The workflow to run — the slug of one of this workspace's active workflows whose\npublished trigger declares `subject: pull_request`.",
+            "examples": [
+              "code-review"
+            ]
+          }
+        }
+      },
+      "QueuedPullRequest": {
+        "type": "object",
+        "title": "QueuedPullRequest",
+        "description": "What queueing a workflow on a pull request answers with.",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "pullRequest"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/QueueItemSummary"
+          },
+          "pullRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "number",
+              "fork"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The mirrored pull request's id."
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fork": {
+                "type": "boolean",
+                "description": "Whether the head branch lives in a fork. A run on a fork pull request can review\nit and cannot push to it."
+              }
+            }
           }
         }
       },

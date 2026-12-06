@@ -62,6 +62,7 @@ import type {
   Run,
   RunIngestOperation,
   RunStage,
+  RunSubjectType,
 } from "../db/schema";
 import { ProtectedPathEmitter } from "../guardrails/protected-path.emitter";
 import { GATE_EVIDENCE, type GateEvidenceSink } from "../pull-requests/gates/gate.evidence";
@@ -86,7 +87,10 @@ import {
   attemptLimitExceeded,
   buildJobNotFound,
   eventsOutOfOrder,
+  pullRequestNotFound,
+  pullRequestNotOpen,
   repositoryNotFound,
+  runSubjectAmbiguous,
   runNotFound,
   stageNotInPin,
   stageReturnNotARetry,
@@ -108,7 +112,8 @@ import {
   type Replay,
 } from "./ingest.receipts";
 import { readPinnedWorkflow, type PinnedStage, type PinnedWorkflow } from "./ingest.pin";
-import { IngestRepository, type Writer } from "./ingest.repository";
+import { IngestRepository, type PullRequestResolution, type Writer } from "./ingest.repository";
+import { isOpenPullRequest } from "./run-subject";
 import type {
   ChangeSetResource,
   CommitsAppendedResource,
@@ -161,21 +166,9 @@ export class IngestService {
     const digest = requestDigest(request);
 
     return this.runs.transaction(async (trx) => {
-      const tickets = await this.runs.ticketsByKey(
-        trx,
-        request.ticket.source,
-        request.ticket.externalKey,
-      );
-
-      if (tickets.length === 0) {
-        throw ticketNotFound(request.ticket.source, request.ticket.externalKey);
-      }
-
-      if (tickets.length > 1) {
-        throw ticketAmbiguous(request.ticket.source, request.ticket.externalKey);
-      }
-
-      const ticket = tickets[0];
+      // What the run is about, and so which workspace it belongs to: a ticket, or — FQ.1, #2114 —
+      // the pull request it was queued against. Everything below reads the subject, never which.
+      const ticket = await this.subjectOf(trx, request);
       const replay = await this.replayed<RunOpenedResource>(
         trx,
         ticket.organizationId,
@@ -192,14 +185,13 @@ export class IngestService {
       // but a workspace that is not `active` opens no run. The ticket stays queued.
       await this.admitNewWork(ticket.organizationId);
 
-      // `issue_number` is an integer and `external_id` is text, which is V008 and V030
-      // disagreeing about what a ticket is. The disagreement is named rather than papered
-      // over: see `ticketNotNumbered`.
-      const issueNumber = Number(ticket.externalId);
-
-      if (!Number.isInteger(issueNumber) || issueNumber < 1) {
-        throw ticketNotNumbered(ticket.externalId);
+      // After the replay, so a retried open of a pull request that has since merged still
+      // answers the run it opened; a fresh one is refused, and the next claim drops the item.
+      if (ticket.pullRequest !== null && !isOpenPullRequest(ticket.pullRequest.state)) {
+        throw pullRequestNotOpen(ticket.number, ticket.pullRequest.state);
       }
+
+      const issueNumber = ticket.number;
 
       if (!(await this.runs.repositoryBelongsTo(trx, ticket.organizationId, request.repository))) {
         throw repositoryNotFound(request.repository);
@@ -226,18 +218,22 @@ export class IngestService {
               organizationId: ticket.organizationId,
               repository: request.repository,
               issueNumber,
+              subjectType: ticket.pullRequest === null ? "issue" : "pull_request",
               workflow: request.workflow,
             });
 
       // A run opened for an issue a playbook queued, under the playbook's pin, is that
-      // playbook's launch (BF.6, #415) — `run 9×` counts it.
-      const playbookId = await this.runs.queuedPlaybook(trx, {
-        organizationId: ticket.organizationId,
-        githubRepoId: request.repository,
-        issueNumber,
-        workflowTag: request.workflow.tag,
-        workflowVersion: request.workflow.version,
-      });
+      // playbook's launch (BF.6, #415) — `run 9×` counts it. A playbook launches issues only.
+      const playbookId =
+        ticket.pullRequest !== null
+          ? null
+          : await this.runs.queuedPlaybook(trx, {
+              organizationId: ticket.organizationId,
+              githubRepoId: request.repository,
+              issueNumber,
+              workflowTag: request.workflow.tag,
+              workflowVersion: request.workflow.version,
+            });
 
       const run = await this.runs.insertRun(trx, {
         organization_id: ticket.organizationId,
@@ -255,7 +251,17 @@ export class IngestService {
         stage_label: pin.firstStage.label,
         stage_index: 0,
         stage_total: pin.stageTotal,
-        branch_name: request.branchName ?? null,
+        // A pull request's run works on its head branch (#2114) — the mirror's word for it, never
+        // the caller's: the push grant allows that branch and no other, so a name taken from the
+        // request would be a branch the caller chose for itself.
+        branch_name:
+          ticket.pullRequest === null
+            ? (request.branchName ?? null)
+            : ticket.pullRequest.headBranch,
+        subject_type: ticket.pullRequest === null ? "issue" : "pull_request",
+        // `pr_number` stays null: it says *this loop opened a PR* (the dry-run policy counts it),
+        // and such a run opened none — the link above is how its pull request is found.
+        pull_request_id: ticket.pullRequest?.id ?? null,
         merge_strategy: request.mergeStrategy ?? null,
         simulated,
         // DJ.1 (#1313): the origin is the principal's too, never the request's — an engine run
@@ -797,6 +803,77 @@ export class IngestService {
   }
 
   /**
+   * What a run is being opened for: the canonical ticket, or the mirrored pull request (FQ.1,
+   * #2114).
+   *
+   * @param trx - The open's transaction.
+   * @param request - The open, naming exactly one of `ticket` and `pullRequest`.
+   * @returns The subject's workspace, number and title, and the pull request when it is one.
+   * @throws {InvalidRequestError} `422 run_subject_ambiguous` — both or neither were named, or a
+   *   pull request without the queue item it was confirmed on.
+   * @throws {NotFoundError} `404 ticket_not_found`, `404 pull_request_not_found`.
+   * @throws {ConflictError} `409 ticket_ambiguous`, `409 ticket_not_numbered`.
+   */
+  private async subjectOf(trx: Transaction<Database>, request: OpenRunDto): Promise<RunSubject> {
+    if (request.pullRequest !== undefined) {
+      if (request.ticket !== undefined) {
+        throw runSubjectAmbiguous("A run is opened for a ticket or on a pull request, not both.");
+      }
+
+      if (request.queueItem === undefined) {
+        throw runSubjectAmbiguous(
+          "A run on a pull request is opened from the queue item it was confirmed on.",
+        );
+      }
+
+      const { source, number } = request.pullRequest;
+      const pullRequest = await this.runs.pullRequestByNumber(trx, source, number);
+
+      if (pullRequest === undefined) {
+        throw pullRequestNotFound(source, number);
+      }
+
+      return {
+        organizationId: pullRequest.organizationId,
+        number: pullRequest.number,
+        title: pullRequest.title,
+        pullRequest,
+      };
+    }
+
+    if (request.ticket === undefined) {
+      throw runSubjectAmbiguous("A run is opened for a ticket or on a pull request; name one.");
+    }
+
+    const { source, externalKey } = request.ticket;
+    const tickets = await this.runs.ticketsByKey(trx, source, externalKey);
+
+    if (tickets.length === 0) {
+      throw ticketNotFound(source, externalKey);
+    }
+
+    if (tickets.length > 1) {
+      throw ticketAmbiguous(source, externalKey);
+    }
+
+    // `issue_number` is an integer and `external_id` is text, which is V008 and V030
+    // disagreeing about what a ticket is. The disagreement is named rather than papered
+    // over: see `ticketNotNumbered`.
+    const number = Number(tickets[0].externalId);
+
+    if (!Number.isInteger(number) || number < 1) {
+      throw ticketNotNumbered(tickets[0].externalId);
+    }
+
+    return {
+      organizationId: tickets[0].organizationId,
+      number,
+      title: tickets[0].title,
+      pullRequest: null,
+    };
+  }
+
+  /**
    * The queue item a run is being opened from, held under the caller's lease and matching the
    * run (#91).
    *
@@ -816,6 +893,7 @@ export class IngestService {
       organizationId: string;
       repository: string;
       issueNumber: number;
+      subjectType: RunSubjectType;
       workflow: { tag: string; version: number };
     },
   ): Promise<QueueItem> {
@@ -1045,6 +1123,18 @@ export function originOf(simulated: boolean): Exclude<DataOrigin, "seeded"> {
   return simulated ? "simulated" : "live";
 }
 
+/** What a run is opened for, whichever kind of subject it is (#2114). */
+interface RunSubject {
+  /** The workspace — resolved from the ticket or the pull request, never claimed. */
+  readonly organizationId: string;
+  /** The subject's number on its host — `runs.issue_number`. */
+  readonly number: number;
+  /** The subject's title — `runs.issue_title`. */
+  readonly title: string;
+  /** The mirrored pull request, or `null` when the subject is a ticket. */
+  readonly pullRequest: PullRequestResolution | null;
+}
+
 /**
  * The first field in which a queue item is not the run being opened from it, if any (#91).
  *
@@ -1053,23 +1143,32 @@ export function originOf(simulated: boolean): Exclude<DataOrigin, "seeded"> {
  *
  * @param item - The queue item.
  * @param run - The run being opened.
- * @returns `workspace`, `repository`, `issue`, `workflow` or `workflow version`, or `undefined`
- *   when the item is this run.
+ * @returns `workspace`, `repository`, `subject`, `issue`, `workflow` or `workflow version`, or
+ *   `undefined` when the item is this run.
  */
 export function queueItemMismatchOf(
   item: Pick<
     QueueItem,
-    "organization_id" | "github_repo_id" | "issue_number" | "workflow_tag" | "workflow_version"
+    | "organization_id"
+    | "github_repo_id"
+    | "issue_number"
+    | "subject_type"
+    | "workflow_tag"
+    | "workflow_version"
   >,
   run: {
     organizationId: string;
     repository: string;
     issueNumber: number;
+    /** What the run is about; an issue when not said, which is every caller before #2114. */
+    subjectType?: RunSubjectType;
     workflow: { tag: string; version: number };
   },
 ): string | undefined {
   if (item.organization_id !== run.organizationId) return "workspace";
   if (item.github_repo_id !== run.repository) return "repository";
+  // An issue and a pull request may share a number (V160): the kind is part of which one.
+  if (item.subject_type !== (run.subjectType ?? "issue")) return "subject";
   if (item.issue_number !== run.issueNumber) return "issue";
   if (item.workflow_tag !== run.workflow.tag) return "workflow";
   if (item.workflow_version !== null && item.workflow_version !== run.workflow.version) {

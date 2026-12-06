@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { QueueCard } from "@/app/dashboard/queue-card";
-import { DASHBOARD_QUEUE_HASH, ISSUES_PATH } from "@/app/paths";
+import { DASHBOARD_QUEUE_HASH, ISSUES_PATH, prPath } from "@/app/paths";
 
 import { dashboardPayload, failed, queueItem, read } from "../helpers/dashboard";
 
@@ -373,5 +373,34 @@ describe("why the queue is waiting (#1312)", () => {
     render(withQueue([queueItem({ waiting: null })]));
 
     expect(within(card()).queryByRole("note")).toBeNull();
+  });
+});
+
+describe("a workflow queued on a pull request (#2114)", () => {
+  const PR_ID = "5eed003a-0000-4000-8000-000000000514";
+
+  it("names the pull request as one and links its page, beside an issue of the same number", () => {
+    render(
+      withQueue([
+        queueItem({ id: "q-issue", issueNumber: 514, issueTitle: "An issue" }),
+        queueItem({
+          id: "q-pr",
+          issueNumber: 514,
+          issueTitle: "Tighten the watchdog",
+          workflowTag: "code-review",
+          subject: { type: "pull_request", number: 514, pullRequestId: PR_ID },
+        }),
+      ]),
+    );
+
+    const [issue, pullRequest] = within(card()).getAllByRole("listitem");
+
+    expect(issue).toHaveTextContent("#514 An issue");
+    expect(within(issue as HTMLElement).queryByRole("link")).toBeNull();
+    expect(pullRequest).toHaveTextContent("PR #514 Tighten the watchdog");
+    expect(within(pullRequest as HTMLElement).getByRole("link", { name: "PR #514" })).toHaveAttribute(
+      "href",
+      prPath(PR_ID, "dashboard"),
+    );
   });
 });

@@ -43,6 +43,9 @@ NOTHING_QUEUED = "nothing_queued"
 #: The claimed item names no mirrored ticket, so no run can be opened for it.
 TICKET_MISSING = "ticket_missing"
 
+#: The claimed item is queued against a pull request the claim did not name (FQ.1, #2114).
+PULL_REQUEST_MISSING = "pull_request_missing"
+
 #: The claimed item has no pinned workflow version.
 WORKFLOW_VERSION_MISSING = "workflow_version_missing"
 
@@ -162,7 +165,9 @@ class ExecutionWorker:
         """Lease a workspace's queue head, open its run, and execute it.
 
         An item that cannot be opened — no ticket, no version, no model — is left alone:
-        its lease lapses and the queue offers it again.
+        its lease lapses and the queue offers it again. An item queued against a pull request
+        (FQ.1, #2114) has no ticket by design: its run is opened on the pull request the claim
+        names instead.
 
         Args:
             workspace: ``organization.id`` or its slug.
@@ -177,7 +182,10 @@ class ExecutionWorker:
             item = self._control.claim(workspace, self._worker, executors=kinds)
             if item is None:
                 return Claimed(claimed=False, reason=NOTHING_QUEUED)
-            if item.ticket is None:
+            on_pull_request = item.subject == "pull_request"
+            if on_pull_request and item.pull_request is None:
+                return Claimed(claimed=False, reason=PULL_REQUEST_MISSING)
+            if not on_pull_request and item.ticket is None:
                 return Claimed(claimed=False, reason=TICKET_MISSING)
             if item.workflow.version is None:
                 return Claimed(claimed=False, reason=WORKFLOW_VERSION_MISSING)
@@ -186,7 +194,12 @@ class ExecutionWorker:
             run = self._control.open_run(
                 OpenRunRequest(
                     idempotency_key=self._control.key("run.create"),
-                    ticket=item.ticket.reference(),
+                    ticket=None
+                    if on_pull_request or item.ticket is None
+                    else item.ticket.reference(),
+                    pull_request=item.pull_request.reference()
+                    if on_pull_request and item.pull_request is not None
+                    else None,
                     repository=item.repository,
                     workflow=WorkflowPin(
                         tag=item.workflow.tag, version=item.workflow.version

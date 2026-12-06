@@ -2,12 +2,31 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PullRequestPage } from "@/app/api/pull-requests";
-import { BUILD_FARM_PATH, runPath } from "@/app/paths";
+import { BUILD_FARM_PATH, DASHBOARD_PATH, runPath } from "@/app/paths";
 import type { PollAnswer } from "@/app/poll";
 import { MERGE_PLAN_ID, MERGE_PLAN_TITLE, handedOff } from "@/app/prs/merge-plan";
-import type { ReturnOutcome, ReviewRequestOutcome } from "@/app/prs/outcomes";
+import type {
+  ReturnOutcome,
+  ReviewRequestOutcome,
+  RunWorkflowOutcome,
+} from "@/app/prs/outcomes";
 import type { PrPollOptions } from "@/app/prs/poll";
-import { PR_CRUMB, PrScreen, type ReturnSender, type ReviewSender } from "@/app/prs/pr-screen";
+import {
+  PR_CRUMB,
+  PrScreen,
+  type ReturnSender,
+  type ReviewSender,
+  type RunWorkflowSender,
+} from "@/app/prs/pr-screen";
+import {
+  RUN_NO_WORKFLOWS,
+  RUN_RECEIPT_LINK,
+  RUN_WORKFLOWS_UNREAD,
+  RUN_WORKFLOW_LABEL,
+  type RunWorkflowOption,
+  runWorkflowTitle,
+} from "@/app/prs/run-workflow";
+import { waitingCopy } from "@/app/queue/waiting-copy";
 import {
   ACTIONS_LABEL,
   ALREADY_ARMED,
@@ -61,6 +80,7 @@ vi.mock("@/app/prs/head-actions", () => ({
   decideApproval: vi.fn(),
   requestHumanReview: vi.fn(),
   returnToLoop: vi.fn(),
+  runWorkflow: vi.fn(),
 }));
 vi.mock("@/app/prs/criteria-actions", () => ({
   addClaim: vi.fn(),
@@ -128,6 +148,8 @@ function draw(
     poll?: PrPollOptions;
     sendReview?: ReviewSender;
     sendReturn?: ReturnSender;
+    sendRunWorkflow?: RunWorkflowSender;
+    workflows?: readonly RunWorkflowOption[] | null;
   } = {},
 ) {
   return render(
@@ -142,6 +164,8 @@ function draw(
       replayKey={() => "press-1"}
       sendReturn={options.sendReturn}
       sendReview={options.sendReview}
+      sendRunWorkflow={options.sendRunWorkflow}
+      workflows={options.workflows}
     />,
   );
 }
@@ -331,6 +355,111 @@ describe("the loop and issue tag", () => {
       "loop/482-canbus-flake → main",
     );
     expect(within(screen.getByRole("heading", { level: 1 })).queryByRole("link")).toBeNull();
+  });
+});
+
+describe("Run workflow (#2114)", () => {
+  const WORKFLOWS = [
+    { slug: "code-review", name: "Code review" },
+    { slug: "fix-code", name: "Fix code" },
+  ];
+
+  /** What the service answers for a workflow queued on PR #514, waiting to be confirmed. */
+  const QUEUED = {
+    ok: true,
+    queued: {
+      item: { workflowTag: "fix-code", waiting: { reason: "needs_confirmation", scope: "item" } },
+      pullRequest: { id: PR_514_ID, number: 514, fork: false },
+    },
+  } as RunWorkflowOutcome;
+
+  /** The open Run workflow dialog. */
+  function runDialog(): HTMLElement {
+    return screen.getByRole("dialog", { name: runWorkflowTitle(514) });
+  }
+
+  it("is not drawn on a surface that offers no workflows", () => {
+    draw();
+
+    expect(within(actions()).queryByRole("button", { name: RUN_WORKFLOW_LABEL })).toBeNull();
+  });
+
+  it("is drawn for a contributor, between the head actions and the merge", () => {
+    draw({ workflows: WORKFLOWS });
+
+    const labels = within(actions())
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+    expect(labels).toEqual([REVIEW_LABEL, RETURN_LABEL, RUN_WORKFLOW_LABEL, MERGE_LABEL]);
+  });
+
+  it("is not drawn for a viewer", () => {
+    draw({ workflows: WORKFLOWS, mayContribute: false, mayArm: false });
+
+    expect(screen.queryByRole("button", { name: RUN_WORKFLOW_LABEL })).toBeNull();
+  });
+
+  it.each([
+    ["the workspace has no published workflow", [], RUN_NO_WORKFLOWS],
+    ["the workflows could not be read", null, RUN_WORKFLOWS_UNREAD],
+  ] as const)("is off, with a visible reason, when %s", (_why, workflows, reason) => {
+    draw({ workflows });
+
+    const button = action(RUN_WORKFLOW_LABEL);
+
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(reason);
+    expect(within(actions()).getByText(reason)).toBeInTheDocument();
+
+    fireEvent.click(button);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("queues the chosen workflow on this PR and says why the item waits, with a link to the queue", async () => {
+    const sendRunWorkflow = vi.fn<RunWorkflowSender>().mockResolvedValue(QUEUED);
+    draw({ workflows: WORKFLOWS, sendRunWorkflow });
+
+    fireEvent.click(action(RUN_WORKFLOW_LABEL));
+    fireEvent.click(within(runDialog()).getByRole("radio", { name: /Fix code/ }));
+    await act(async () => {
+      fireEvent.click(within(runDialog()).getByRole("button", { name: "Queue fix-code" }));
+    });
+
+    expect(sendRunWorkflow).toHaveBeenCalledExactlyOnceWith(PR_514_ID, "fix-code");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const receipt = within(actions()).getByRole("status");
+    expect(receipt).toHaveTextContent("fix-code is queued on PR #514.");
+    expect(receipt).toHaveTextContent(
+      waitingCopy({ reason: "needs_confirmation" }).sentence,
+    );
+    expect(within(receipt).getByRole("link", { name: RUN_RECEIPT_LINK })).toHaveAttribute(
+      "href",
+      DASHBOARD_PATH,
+    );
+  });
+
+  it("draws the service's refusal in the dialog, and no receipt", async () => {
+    const reason = "Pull request #514 is merged; a workflow runs only on an open pull request.";
+    const sendRunWorkflow = vi
+      .fn<RunWorkflowSender>()
+      .mockResolvedValue({ ok: false, status: 409, code: "pull_request_not_open", reason });
+    draw({ workflows: WORKFLOWS, sendRunWorkflow });
+
+    fireEvent.click(action(RUN_WORKFLOW_LABEL));
+    await act(async () => {
+      fireEvent.click(within(runDialog()).getByRole("button", { name: "Queue code-review" }));
+    });
+
+    expect(within(runDialog()).getByRole("alert")).toHaveTextContent(reason);
+    expect(within(actions()).queryByRole("status")).toBeNull();
+  });
+
+  it("is not drawn on a PR that has merged", () => {
+    draw({ workflows: WORKFLOWS, initial: prPage({ pullRequest: { state: "merged" } }) });
+
+    expect(screen.queryByRole("button", { name: RUN_WORKFLOW_LABEL })).toBeNull();
   });
 });
 

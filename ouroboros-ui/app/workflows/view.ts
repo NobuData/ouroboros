@@ -143,6 +143,13 @@ export const TICKET_QUEUED = "ticket_queued";
  */
 export const NO_TRIGGER = "Runs on nothing yet — the definition names no trigger.";
 
+/**
+ * What the subline says for a workflow whose trigger declares the `pull_request` subject (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)): it is started on an existing pull
+ * request — *Run workflow* on the pull request's page — rather than claimed by a queued issue.
+ */
+export const RUNS_ON_PULL_REQUEST = "Runs when it is started on a pull request.";
+
 /** The subject of a trigger with an empty `conditions`, which fires on every queued issue. */
 export const ANY_ISSUE = "any issue";
 
@@ -161,6 +168,8 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = {
 export interface TriggerFacts {
   /** The event, as the document spells it. */
   readonly event: string;
+  /** Whether the trigger's `subject` is `pull_request` (#2114) — an issue otherwise. */
+  readonly onPullRequest: boolean;
   /** The `effort_lte` condition, or `null` when there is none — or when it names no effort. */
   readonly effortLte: Effort | null;
   /** The `labels` condition — every label the ticket must carry. Empty when there is none. */
@@ -212,6 +221,8 @@ export function readTrigger(definition: WorkflowDefinition | null): TriggerFacts
 
   return {
     event: trigger.event,
+    // An issue unless the document says otherwise — every document before FQ.1 (#2114).
+    onPullRequest: trigger.subject === "pull_request",
     effortLte: isEffort(conditions.effort_lte) ? conditions.effort_lte : null,
     labels,
     source: typeof conditions.source === "string" ? conditions.source : null,
@@ -272,6 +283,9 @@ export function triggerSentence(definition: WorkflowDefinition | null): string {
 
   if (facts === null) return NO_TRIGGER;
   if (facts.event !== TICKET_QUEUED) return `Runs on ${facts.event}.`;
+  // A pull-request workflow claims no ticket (#2114): its conditions describe issues, and a
+  // sentence about queued issues would be a claim about runs it never starts.
+  if (facts.onPullRequest) return RUNS_ON_PULL_REQUEST;
 
   return `Runs when ${triggerSubject(facts)} is queued.`;
 }

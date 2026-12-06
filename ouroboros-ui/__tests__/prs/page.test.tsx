@@ -11,6 +11,7 @@ import {
   NO_EPIC,
 } from "@/app/prs/merge-plan";
 import { PR_LOADING_LABEL } from "@/app/prs/pr-loading";
+import { RUN_WORKFLOWS_UNREAD, RUN_WORKFLOW_LABEL } from "@/app/prs/run-workflow";
 import { PR_MISSING_TITLE } from "@/app/prs/pr-missing";
 import { APPROVE_LABEL, AWAITS_APPROVER, DECLINE_LABEL, GATES_TITLE } from "@/app/prs/gates";
 import { ACTIONS_LABEL, MERGE_LABEL, RETURN_LABEL, REVIEW_LABEL } from "@/app/prs/view";
@@ -42,6 +43,7 @@ import {
 const requireWorkspace = vi.fn();
 const readPr = vi.fn();
 const readEpics = vi.fn();
+const readRunWorkflows = vi.fn();
 
 /** What `notFound()` throws, so the case can see it was called. */
 class NotFound extends Error {}
@@ -50,11 +52,13 @@ vi.mock("@/app/api/access", () => ({ requireWorkspace: () => requireWorkspace() 
 vi.mock("@/app/prs/data", () => ({
   readEpics: () => readEpics(),
   readPr: (id: string) => readPr(id),
+  readRunWorkflows: () => readRunWorkflows(),
 }));
 vi.mock("@/app/prs/head-actions", () => ({
   decideApproval: vi.fn(),
   requestHumanReview: vi.fn(),
   returnToLoop: vi.fn(),
+  runWorkflow: vi.fn(),
 }));
 vi.mock("@/app/prs/criteria-actions", () => ({
   addClaim: vi.fn(),
@@ -126,6 +130,7 @@ beforeEach(() => {
   holding(["owner"]);
   readPr.mockReset().mockResolvedValue({ state: "found", value: prPage() });
   readEpics.mockReset().mockResolvedValue([OTA_EPIC, BLE_EPIC]);
+  readRunWorkflows.mockReset().mockResolvedValue([{ slug: "code-review", name: "Code review" }]);
 });
 
 describe("the PR verification route", () => {
@@ -262,7 +267,7 @@ describe("the actions, by role", () => {
       holding([role]);
       const page = await open();
 
-      expect(drawn()).toEqual([REVIEW_LABEL, RETURN_LABEL, MERGE_LABEL]);
+      expect(drawn()).toEqual([REVIEW_LABEL, RETURN_LABEL, RUN_WORKFLOW_LABEL, MERGE_LABEL]);
       page.unmount();
     }
   });
@@ -271,7 +276,17 @@ describe("the actions, by role", () => {
     holding(["member"]);
     await open();
 
-    expect(drawn()).toEqual([REVIEW_LABEL, RETURN_LABEL]);
+    expect(drawn()).toEqual([REVIEW_LABEL, RETURN_LABEL, RUN_WORKFLOW_LABEL]);
+  });
+
+  it("draws Run workflow inert, with the reason, when the workflows cannot be read (#2114)", async () => {
+    readRunWorkflows.mockResolvedValue(null);
+    await open();
+
+    expect(screen.getByRole("button", { name: RUN_WORKFLOW_LABEL })).toHaveAccessibleDescription(
+      RUN_WORKFLOWS_UNREAD,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
 
   it("draws a viewer none", async () => {

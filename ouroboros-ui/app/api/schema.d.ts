@@ -11749,6 +11749,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pull-requests/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a workflow on a pull request — queue it against an existing pull request
+         * @description Queue one workflow against one **existing pull request**
+         *     ([#2114](https://github.com/NobuData/ouroboros/issues/2114), FQ.1) — the pull request
+         *     page's **Run workflow** action, and the same write for a script that names a pull
+         *     request by number.
+         *
+         *     Every other run starts from a queued issue and cuts a branch of its own. This one's
+         *     **subject is the pull request**: its run checks out the pull request's head branch, and
+         *     may push to that branch and to no other.
+         *
+         *     **Name the pull request one of two ways**, never both: `pullRequestId` — the mirror
+         *     row's id, which the pull request page has — or `repositoryId` and `number`. A number
+         *     the mirror has never seen is fetched from the host and mirrored first, so any open pull
+         *     request of a connected repository can be queued, whoever opened it.
+         *
+         *     **`workflow` is required**, and must be one of this workspace's active workflows whose
+         *     published trigger declares `subject: pull_request`. A workflow written for issues is
+         *     refused `422 workflow_subject_mismatch` rather than started on a branch it does not
+         *     expect.
+         *
+         *     **A pull request from a fork is read-only.** It can be queued — a review workflow reads
+         *     it like any other — and `pullRequest.fork` says so in the answer; a stage that tries to
+         *     push is refused (`fork_pull_request`), because the head branch lives in a repository
+         *     that is not this workspace's.
+         *
+         *     **Confirmation and admission are the queue's own, unchanged.** The answer is a queue
+         *     item, exactly as `GET /api/v1/queue` publishes one. A person holding
+         *     `can_approve_loops` confirms their item for a live run as they queue it; anyone else's
+         *     waits as `needs_confirmation` until `POST /api/v1/queue/{id}/confirm`. Whether it then
+         *     starts is decided where an issue's is — the deployment's live switch, a paused
+         *     workspace, the concurrency ceiling and the repository's dry-run policy all hold it, and
+         *     `item.waiting` names which, in the same vocabulary.
+         *
+         *     **`member`, `admin` or `owner`**, as for queueing issues.
+         */
+        post: operations["queuePullRequestRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pull-requests": {
         parameters: {
             query?: never;
@@ -16290,6 +16342,7 @@ export interface components {
              */
             checksTotal: number | null;
             origin: components["schemas"]["DataOrigin"];
+            subject?: components["schemas"]["RunSubject"];
         };
         /**
          * RunPage
@@ -16812,12 +16865,16 @@ export interface components {
         };
         /**
          * QueueItemSummary
-         * @description One queued issue, as the *Up next in queue* card draws it.
+         * @description One queued issue — or, since FQ.1
+         *     ([#2114](https://github.com/NobuData/ouroboros/issues/2114)), one pull request a
+         *     workflow was queued against — as the *Up next in queue* card draws it. `subject` says
+         *     which; `issueNumber` and `issueTitle` are that subject's number and title.
          */
         QueueItemSummary: {
             /** Format: uuid */
             id: string;
             issueNumber: number;
+            subject?: components["schemas"]["RunSubject"];
             issueTitle: string;
             effort: components["schemas"]["QueueEffort"];
             /** @description The workflow the issue is queued under — a slug, and the slug half of its pin. */
@@ -26911,6 +26968,77 @@ export interface components {
              * @example 9
              */
             total: number;
+        };
+        /**
+         * RunSubject
+         * @description What a run or a queue item is about
+         *     ([#2114](https://github.com/NobuData/ouroboros/issues/2114), FQ.1): an issue, or an
+         *     existing pull request the run checks out and may push to.
+         */
+        RunSubject: {
+            /**
+             * @description `issue` for every run and item before FQ.1, or `pull_request`.
+             * @enum {string}
+             */
+            type: "issue" | "pull_request";
+            /** @description The subject's number on its host — the same number `issueNumber` carries. */
+            number: number;
+            /**
+             * Format: uuid
+             * @description The mirrored pull request, which `GET /api/v1/pull-requests/{id}` addresses — set
+             *     for a `pull_request` subject while its mirror row exists, and `null` for an issue.
+             */
+            pullRequestId: string | null;
+        };
+        /**
+         * QueuePullRequest
+         * @description One pull request and the workflow to run on it
+         *     ([#2114](https://github.com/NobuData/ouroboros/issues/2114)). The pull request is named
+         *     by `pullRequestId`, or by `repositoryId` and `number` — one form or the other.
+         */
+        QueuePullRequest: {
+            /**
+             * Format: uuid
+             * @description The mirrored pull request's id. Instead of `repositoryId` and `number`.
+             */
+            pullRequestId?: string;
+            /**
+             * Format: uuid
+             * @description `github_repos.id` — the repository the pull request targets. Sent with `number`.
+             */
+            repositoryId?: string;
+            /**
+             * @description The pull request's number on its host. Sent with `repositoryId`. A number the mirror
+             *     has not seen is fetched from the host and mirrored before it is queued.
+             * @example 514
+             */
+            number?: number;
+            /**
+             * @description The workflow to run — the slug of one of this workspace's active workflows whose
+             *     published trigger declares `subject: pull_request`.
+             * @example code-review
+             */
+            workflow: string;
+        };
+        /**
+         * QueuedPullRequest
+         * @description What queueing a workflow on a pull request answers with.
+         */
+        QueuedPullRequest: {
+            item: components["schemas"]["QueueItemSummary"];
+            pullRequest: {
+                /**
+                 * Format: uuid
+                 * @description The mirrored pull request's id.
+                 */
+                id: string;
+                number: number;
+                /**
+                 * @description Whether the head branch lives in a fork. A run on a fork pull request can review
+                 *     it and cannot push to it.
+                 */
+                fork: boolean;
+            };
         };
         /**
          * QueueSelection
@@ -89931,6 +90059,225 @@ export interface operations {
              *     is empty, deliberately.
              */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    queuePullRequestRun: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The workspace this request is operating in — its slug or its uuid.
+                 *
+                 *     **An override, not the answer.** Since
+                 *     [#713](https://github.com/NobuData/ouroboros/issues/713) the workspace a request acts
+                 *     in is the session's active organization, which is server state: it is set through
+                 *     `/api/auth/organization/set-active`, it is stamped onto every new session, and no
+                 *     header can assert it. This header names a *different* workspace for one request —
+                 *     which is how a client acts outside the active one without changing it for every other
+                 *     request in flight. It is validated exactly as everything else is: a workspace the
+                 *     caller is not a member of is a `404`, the same answer one that does not exist gets.
+                 *
+                 *     On the operations that name a workspace in their path it is **optional and
+                 *     redundant**: the path is the more specific of the two, and a header that names a
+                 *     *different* workspace is a `422` with `code: "tenant_mismatch"` rather than a silent
+                 *     preference for either. It is accepted there so that one client can set it on every
+                 *     request, and it is how the operations that have no workspace in their path say which
+                 *     workspace they mean.
+                 *
+                 *     A caller who omits it is acting in their session's active organization. A session
+                 *     that has none — a person who belongs to no workspace, one whose workspace was
+                 *     deleted, one who was removed from it — gets a `400` with
+                 *     `code: "organization_required"` on any operation that names no workspace of its own.
+                 *     `GET /api/v1/dashboard` ([#70](https://github.com/NobuData/ouroboros/issues/70)) is
+                 *     the first such operation, and it is therefore the first that can answer that code: it
+                 *     is workspace-scoped and has no path to say so in, so this header is the only thing a
+                 *     client can override it with. `GET /api/v1/orgs` names no workspace either and does
+                 *     **not** take this header at all — *which workspaces are yours* is precisely the
+                 *     question somebody in that state is asking, and answering it must not require them to
+                 *     have already chosen one.
+                 *
+                 *     Nothing is inferred from how many workspaces somebody belongs to: the choice is made
+                 *     once, at sign-in or in the picker, and lives on the session.
+                 */
+                "X-Ouro-Tenant"?: components["parameters"]["TenantHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "pullRequestId": "5eed007c-0000-4000-8000-000000000514",
+                 *       "workflow": "code-review"
+                 *     }
+                 */
+                "application/json": components["schemas"]["QueuePullRequest"];
+            };
+        };
+        responses: {
+            /** @description The queue item that was created, with why it is waiting, and the pull request. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "item": {
+                     *         "id": "7a1c0b90-0000-4000-8000-000000000514",
+                     *         "issueNumber": 514,
+                     *         "subject": {
+                     *           "type": "pull_request",
+                     *           "number": 514,
+                     *           "pullRequestId": "5eed007c-0000-4000-8000-000000000514"
+                     *         },
+                     *         "issueTitle": "can: fix flaky telemetry frame order under ISR load",
+                     *         "effort": "m",
+                     *         "workflowTag": "code-review",
+                     *         "workflowVersion": 3,
+                     *         "workflowPinReason": "explicit",
+                     *         "position": 4,
+                     *         "estMinutes": null,
+                     *         "enqueuedAt": "2026-12-06T15:41:12.000Z",
+                     *         "playbookId": null,
+                     *         "claimed": null,
+                     *         "confirmedAt": "2026-12-06T15:41:12.000Z",
+                     *         "waiting": null
+                     *       },
+                     *       "pullRequest": {
+                     *         "id": "5eed007c-0000-4000-8000-000000000514",
+                     *         "number": 514,
+                     *         "fork": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["QueuedPullRequest"];
+                };
+            };
+            /**
+             * @description `organization_required` — this session is not acting in any workspace and this
+             *     operation names none.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `unauthenticated` — this request carries no session this service will honour. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `forbidden` — a `viewer`. Queueing a run is an `owner`'s, `admin`'s or `member`'s. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `pull_request_not_found` — no such pull request in this workspace (another
+             *     workspace's is `404`). `pull_request_repository_not_found` — the repository is not
+             *     this workspace's, or no GitHub ticket source mirrors it. Or `tenant_not_found`.
+             *
+             *     Nothing is queued.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `pull_request_not_open` — the pull request has merged or closed.
+             *     `pull_request_already_queued` — the queue already holds an item for it.
+             *
+             *     Nothing is queued.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "pull_request_not_open",
+                     *       "message": "Pull request #514 is merged; a workflow runs only on an open pull request.",
+                     *       "details": {
+                     *         "number": 514,
+                     *         "state": "merged"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `pull_request_reference_invalid` — the body names neither `pullRequestId` nor both
+             *     of `repositoryId` and `number`, or names both forms. `queue_workflow_unknown` — the
+             *     workspace has no active workflow by that slug (`details.offered` lists its
+             *     vocabulary). `workflow_subject_mismatch` — the workflow has nothing published, or
+             *     its trigger does not declare `subject: pull_request` (`details.subject` is what it
+             *     does declare). Or `validation_failed`, for a body that is malformed.
+             *
+             *     Nothing is queued.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "workflow_subject_mismatch",
+                     *       "message": "standard-fix runs on an issue, not on a pull request. Queue a workflow whose trigger declares the pull_request subject.",
+                     *       "details": {
+                     *         "workflow": "standard-fix",
+                     *         "subject": "issue",
+                     *         "required": "pull_request"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `internal_error` — the service itself failed. The message is a constant and `details`
+             *     is empty, deliberately.
+             */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description The pull request's host refused the sync that precedes the queue write — a number
+             *     the host does not have among the reasons. The provider's own code and sentence, as
+             *     every pull request sync answers them. Nothing is queued.
+             */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

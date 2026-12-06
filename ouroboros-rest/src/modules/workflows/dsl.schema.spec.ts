@@ -22,6 +22,7 @@ import {
   SUPPORTED_DSL_VERSIONS,
   TERM_ACTIONS,
   TERM_OPTION_SCHEMAS,
+  DEFAULT_TRIGGER_SUBJECT,
   TriggerSchema,
   WorkflowRootSchema,
 } from "./dsl.schema";
@@ -68,6 +69,26 @@ describe("TriggerSchema", () => {
   it("accepts an empty conditions object — a trigger that fires on every occurrence", () => {
     expect(accepts(TriggerSchema, { event: "ticket_queued", conditions: {} })).toBe(true);
   });
+
+  it.each(["issue", "pull_request"])("accepts the %s subject (#2114)", (subject) => {
+    expect(accepts(TriggerSchema, { event: "ticket_queued", subject, conditions: {} })).toBe(true);
+  });
+
+  it("keeps a document without a subject valid, and does not write one into it (#2114)", () => {
+    const parsed = TriggerSchema.parse({ event: "ticket_queued", conditions: {} });
+
+    expect(parsed).not.toHaveProperty("subject");
+    expect(DEFAULT_TRIGGER_SUBJECT).toBe("issue");
+  });
+
+  it.each([["merge_request"], ["pull_request_opened"], [""], [null], [1]])(
+    "refuses %p as a subject — event triggers are not a subject (#2114)",
+    (subject) => {
+      expect(accepts(TriggerSchema, { event: "ticket_queued", subject, conditions: {} })).toBe(
+        false,
+      );
+    },
+  );
 
   it("accepts decision P8's three conditions together", () => {
     expect(

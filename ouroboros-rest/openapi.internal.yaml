@@ -24,7 +24,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest (internal)
-  version: "0.43.18"
+  version: "0.43.19"
   summary: What ouroboros-engine may ask the control plane for — and what it is never given.
   description: |-
     The **engine-facing** surface of
@@ -1023,8 +1023,9 @@ paths:
         "404":
           description: |-
             `ticket_not_found` — the canonical mirror holds no ticket with that key in that
-            source — or `repository_not_found`, or `workflow_pin_not_found` when no such
-            version is published in the ticket's workspace.
+            source — or `pull_request_not_found`, the same for a run opened on a pull request
+            (#2114) — or `repository_not_found`, or `workflow_pin_not_found` when no such
+            version is published in the subject's workspace.
           content:
             application/json:
               schema:
@@ -1044,6 +1045,8 @@ paths:
             `active` (#489): the queue holds, so keep the ticket queued and ask again later. A
             replay of a run already opened still answers with its receipt.
             `queue_claim_lost` — the `queueItem` is no longer held under that lease: claim again.
+            `pull_request_not_open` — the pull request merged or closed after it was queued
+            (#2114); the next claim drops the item.
           content:
             application/json:
               schema:
@@ -1059,7 +1062,9 @@ paths:
             `validation_failed` — a field is missing or the wrong shape, or the body carries
             one this operation does not define. `details` has one entry per field refused.
             `queue_item_mismatch` — the `queueItem` is another workspace's, repository's,
-            issue's or pin's; nothing was opened and the lease is kept.
+            subject's, issue's or pin's; nothing was opened and the lease is kept.
+            `run_subject_ambiguous` — the body names both `ticket` and `pullRequest`, neither,
+            or a `pullRequest` without the `queueItem` it was confirmed on (#2114).
           content:
             application/json:
               schema:
@@ -2220,8 +2225,15 @@ paths:
 
         1. **`409 force_push_refused`** — the request asked for force. A run's branch only moves
            forward.
-        2. **`409 branch_mismatch`** — the branch is not `runs.branch_name`.
-        3. **`409 not_a_run_branch`** — the run's branch is not under `ouro/run-*`.
+        2. **`409 branch_mismatch`** — the branch is not the run's one branch:
+           `runs.branch_name` for a run about an issue; for a run about a pull request (#2114),
+           that pull request's head branch as the mirror holds it now — which the run must also
+           have been opened on. A pull-request run whose mirror row is gone has no branch.
+        3. **`409 not_a_run_branch`** — an issue run's branch is not under `ouro/run-*`. Or
+           **`409 fork_pull_request`** — a pull-request run's pull request comes from a fork, or
+           from a repository the mirror cannot name: it is read-only, reviewed and never pushed
+           to. The `ouro/run-*` rule does not apply to a pull request's own head branch, and
+           applies to nothing else such a run could name.
         4. **`409 default_branch`** — the branch is the repository's default branch.
         5. **`409 changes_not_evaluated`** — `change_set_seq` is not the run's latest change-set,
            or a guardrail check has no verdict about it yet, or one is `pending`.
@@ -2753,7 +2765,7 @@ paths:
                 details:
                   run: 5eed0009-0000-4000-8000-000000000999
         "409":
-          description: "`fenced`, `run_not_executable`, `idempotency_key_reused`, `not_pushed` (the branch has no recorded successful push), `pr_source_unavailable` (no ticket source can open a PR for the issue, or no default branch), `draft_refused` (the host would not hold it as a draft)."
+          description: "`fenced`, `run_not_executable`, `idempotency_key_reused`, `pull_request_subject` (the run works on an existing pull request and opens none, #2114), `not_pushed` (the branch has no recorded successful push), `pr_source_unavailable` (no ticket source can open a PR for the issue, or no default branch), `draft_refused` (the host would not hold it as a draft)."
           content:
             application/json:
               schema:
@@ -4562,6 +4574,25 @@ components:
           maxLength: 128
           description: "`tickets.external_key` — the display form: `#482`, `PROJ-142`, `ENG-123`."
 
+    PullRequestReference:
+      type: object
+      title: PullRequestReference
+      description: |-
+        Which mirrored pull request a run is opened on (#2114) — and, by resolution, which
+        workspace. The mirror row's natural key, as the queue claim answers it.
+      additionalProperties: false
+      required: [source, number]
+      properties:
+        source:
+          type: string
+          format: uuid
+          description: "`ticket_sources.id` — the git-host source the pull request lives on."
+        number:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: "`pull_requests.external_number` — the host's number."
+
     WorkflowPin:
       type: object
       title: WorkflowPin
@@ -4596,13 +4627,20 @@ components:
 
         No `organizationId` — the workspace is the ticket's — and no `simulated`, which
         follows the principal. Both absences are the contract rather than an oversight.
+
+        **Exactly one of `ticket` and `pullRequest`** says what the run is about (#2114). A run
+        on a pull request is always opened from the `queueItem` it was confirmed on; a body
+        naming both, neither, or a pull request without its queue item is
+        `422 run_subject_ambiguous`.
       additionalProperties: false
-      required: [idempotencyKey, ticket, repository, workflow, model]
+      required: [idempotencyKey, repository, workflow, model]
       properties:
         idempotencyKey:
           $ref: "#/components/schemas/IdempotencyKey"
         ticket:
           $ref: "#/components/schemas/TicketReference"
+        pullRequest:
+          $ref: "#/components/schemas/PullRequestReference"
         repository:
           type: string
           format: uuid
@@ -4621,7 +4659,9 @@ components:
           type: string
           maxLength: 255
           pattern: "^\\S(.*\\S)?$"
-          description: The branch the loop works on. Absent until the run has one.
+          description: |-
+            The branch the loop works on. Absent until the run has one. Ignored for a run opened
+            on a pull request, whose branch is that pull request's head branch (#2114).
         mergeStrategy:
           $ref: "#/components/schemas/RunMergeStrategy"
         queueItem:
@@ -4704,8 +4744,27 @@ components:
           description: "`github_repos.id` — the open's `repository`."
         issueNumber:
           type: integer
+          description: The subject's number — an issue's, or a pull request's when `subject` says so.
         issueTitle:
           type: string
+        subject:
+          type: string
+          enum: [issue, pull_request]
+          description: What the item is about (#2114). Absent on an answer stored before it existed, which is an issue.
+        pullRequest:
+          type: [object, "null"]
+          description: |-
+            The pull request to open the run on — the open's `pullRequest` (#2114) — set exactly
+            for a `pull_request` subject, null for an issue.
+          additionalProperties: false
+          required: [source, number]
+          properties:
+            source:
+              type: string
+              format: uuid
+            number:
+              type: integer
+              minimum: 1
         workflow:
           type: object
           additionalProperties: false
@@ -4723,7 +4782,8 @@ components:
           type: [object, "null"]
           description: |-
             The ticket to open the run for — the open's `ticket` — or null when no source has
-            mirrored the issue yet: the run cannot be opened, so let the lease run out.
+            mirrored the issue yet: the run cannot be opened, so let the lease run out. Always
+            null for a `pull_request` subject, whose open names `pullRequest` instead.
           additionalProperties: false
           required: [source, externalKey]
           properties:
@@ -5751,6 +5811,52 @@ components:
           type: boolean
           description: False when the run already had this PR (the idempotent path).
 
+    RunStartedSubject:
+      type: object
+      title: RunStartedSubject
+      description: |-
+        What a run is about (#2114): an issue, or an existing pull request the engine checks out
+        instead of cutting a branch.
+      additionalProperties: false
+      required: [type, number, pull_request]
+      properties:
+        type:
+          type: string
+          enum: [issue, pull_request]
+        number:
+          type: integer
+          minimum: 1
+          description: The subject's number — the same as `issue_number`.
+        pull_request:
+          type: [object, "null"]
+          description: |-
+            The pull request, for a `pull_request` subject; null for an issue, and for a
+            pull-request run whose mirror row is gone — which cannot be checked out.
+          additionalProperties: false
+          required: [number, url, head_branch, base_branch, head_repository, fork]
+          properties:
+            number:
+              type: integer
+              minimum: 1
+              description: The host's number — the `<n>` of `refs/pull/<n>/head`, which names its head commit.
+            url:
+              type: string
+              description: The pull request's page.
+            head_branch:
+              type: string
+              description: The branch it merges from — the run's branch, and the only one it may push.
+            base_branch:
+              type: string
+              description: The branch it merges into — what a review compares the head against.
+            head_repository:
+              type: [string, "null"]
+              description: "`owner/name` of the repository the head branch lives in, or null when not known."
+            fork:
+              type: boolean
+              description: |-
+                Whether the head branch lives outside the run's repository. A fork is read-only:
+                the run may review it, and a push is refused with `409 fork_pull_request`.
+
     RunStarted:
       type: object
       title: RunStarted
@@ -5772,11 +5878,14 @@ components:
           type: string
         issue_number:
           type: integer
+          description: The subject's number — an issue's, or a pull request's when `subject` says so.
         issue_title:
           type: string
+        subject:
+          $ref: "#/components/schemas/RunStartedSubject"
         issue_body:
           type: [string, "null"]
-          description: The canonical ticket's body, or null when it has none or no source mirrored the issue.
+          description: The canonical ticket's body, or null when it has none, no source mirrored the issue, or the run is about a pull request.
         labels:
           type: array
           items:

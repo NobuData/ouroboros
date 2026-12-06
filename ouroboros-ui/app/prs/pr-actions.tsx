@@ -13,6 +13,8 @@ export interface PrActionsProps {
   readonly view: ActionsView;
   /** What became of the last press, or `null`. */
   readonly outcome: OutcomeView | null;
+  /** Open *Run workflow*'s dialog (#2114). */
+  readonly onRunWorkflow: () => void;
   /** Ask for a human review. */
   readonly onRequestReview: () => void;
   /** Open *Return to loop*'s dialog. */
@@ -33,7 +35,9 @@ export interface PrActionsProps {
  * description. A reason several actions share is printed once.
  *
  * *Return to loop* opens a dialog and *Merge when all gates green* is a hand-off: neither acts on
- * the press alone. What was decided is `view.ts`'s; this file only draws it.
+ * the press alone. Nor does **Run workflow**
+ * ([#2114](https://github.com/NobuData/ouroboros/issues/2114)), drawn between them: it opens the
+ * dialog that queues a workflow against this PR. What was decided is `view.ts`'s; this file only draws it.
  *
  * **A blocked PR leads with the way back** ([#370](https://github.com/NobuData/ouroboros/issues/370)):
  * *Return to loop* is drawn first, and the merge gives up the primary treatment — one per view,
@@ -42,7 +46,14 @@ export interface PrActionsProps {
  * @param props See {@link PrActionsProps}.
  * @returns The actions.
  */
-export function PrActions({ view, outcome, onRequestReview, onReturn, onMerge }: PrActionsProps) {
+export function PrActions({
+  view,
+  outcome,
+  onRunWorkflow,
+  onRequestReview,
+  onReturn,
+  onMerge,
+}: PrActionsProps) {
   const notes = useId();
   const returning = view.promoted === "returnToLoop";
   // Each reason once, in the buttons' order: several actions switched off for one reason are
@@ -50,8 +61,8 @@ export function PrActions({ view, outcome, onRequestReview, onReturn, onMerge }:
   const reasons = [
     ...new Set(
       (returning
-        ? [view.returnToLoop, view.review, view.merge]
-        : [view.review, view.returnToLoop, view.merge]
+        ? [view.returnToLoop, view.review, view.runWorkflow, view.merge]
+        : [view.review, view.returnToLoop, view.runWorkflow, view.merge]
       ).flatMap((action) => (action === null || action.reason === null ? [] : [action.reason])),
     ),
   ];
@@ -93,6 +104,17 @@ export function PrActions({ view, outcome, onRequestReview, onReturn, onMerge }:
       <div className="prv-actions__row">
         {returning ? returnToLoop : review}
         {returning ? review : returnToLoop}
+        {view.runWorkflow !== null && (
+          <Button
+            aria-describedby={described(view.runWorkflow)}
+            aria-haspopup="dialog"
+            onClick={onRunWorkflow}
+            reason={view.runWorkflow.reason ?? undefined}
+            tone="ghost"
+          >
+            {view.runWorkflow.label}
+          </Button>
+        )}
         {view.merge !== null && (
           <Button
             aria-describedby={described(view.merge)}

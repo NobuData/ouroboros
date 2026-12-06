@@ -260,6 +260,14 @@ A live run writes to your repository in one way only: it pushes **one branch**,
 `ouro/run-<run id>-<issue number>`, fast-forward only. It never force-pushes, never deletes the
 branch, and never pushes to the default branch or to a branch your host protects.
 
+**A run started on a pull request is the one exception to the branch name.** It checks out that
+pull request's head commit and pushes to the pull request's **head branch** — that branch and
+no other, fast-forward only — and opens no pull request of its own. The branch a run may push
+is read from the pull request as your host reports it, never from the run's own word. A pull
+request from a **fork** is read-only: its head branch lives in another repository, so a run
+may review it and every push is refused. See
+[Running a workflow on a pull request](../user-guide/pull-requests.mdx#running-a-workflow-on-a-pull-request).
+
 **When it pushes.** When the run reaches a build stage, so the build runs on the run's own
 changes, and when it reaches its pull-request stage. A correction round — a failed build sent
 back to the implement stage — adds commits on top of the ones already pushed.
@@ -277,7 +285,9 @@ shows a commit's parts.
 a credential, and refuses:
 
 - a force push;
-- a branch that is not the run's own, or one outside `ouro/run-*`;
+- a branch that is not the run's own, or one outside `ouro/run-*` — for a run started on a pull
+  request, any branch but that pull request's head branch;
+- any push to a pull request that comes from a fork;
 - the repository's default branch;
 - a branch your host reports as protected;
 - changes the guardrails have not evaluated for the run's current changes, or that a guardrail
@@ -285,7 +295,8 @@ a credential, and refuses:
 - a workspace with no GitHub credential.
 
 The engine refuses, on its side, a push of more than one ref, a forced ref, or any ref outside
-`refs/heads/ouro/run-`.
+`refs/heads/ouro/run-` — or, for a run started on a pull request, any ref but that pull
+request's head branch, and every push when the pull request comes from a fork.
 
 **The credential.** The workspace's GitHub token is handed to the engine for that one push and
 used in memory. It is never written to the run's working tree, its git configuration, the
@@ -327,7 +338,8 @@ The engine gives every live run its own **working tree** to edit, under
 - **One tree per run, never shared.** Two runs on the same repository have two trees and
   never see each other's files. A tree is open in one engine at a time.
 - **Made from the clone the engine already keeps.** The tree is checked out at the run's base
-  commit, on a branch named `ouro/run-<run id>-<issue number>`. It borrows git objects from
+  commit, on a branch named `ouro/run-<run id>-<issue number>` — or, for a run started on a
+  pull request, at that pull request's head commit on its head branch. It borrows git objects from
   the repository's clone under <EnvVar name="OURO_ENGINE_CLONE_DIR" /> instead of copying
   them, so a run costs only its checkout and its edits. Keep both directories on volumes.
 - **No credential is stored.** The tree and its git configuration hold no token and no

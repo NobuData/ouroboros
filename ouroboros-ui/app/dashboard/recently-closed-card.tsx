@@ -216,7 +216,12 @@ const COLUMNS: readonly Column<Completion>[] = [
     cell: (run) => (
       <span className="dash-closed__issue">
         <span className="dash-closed__pair">
-          {run.linked === null ? (
+          {run.linked === null && run.subjectHref !== null ? (
+            // A run started on a pull request (#2114): the pair is that pull request, linked.
+            <Link className="dash-closed__pr" href={run.subjectHref}>
+              {run.pair}
+            </Link>
+          ) : run.linked === null ? (
             run.pair
           ) : (
             // The same characters as `run.pair`, with the pull request a link to its verification

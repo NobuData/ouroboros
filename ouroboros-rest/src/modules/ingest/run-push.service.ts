@@ -112,11 +112,16 @@ export class RunPushService {
         throw repositoryNotFound(run.github_repo_id);
       }
 
+      const pullRequest = await this.pushes.pullRequestOf(trx, run);
       const refusal = pushRefusal({
         branch: request.branch,
         force: request.force === true,
         changeSetSeq: request.change_set_seq,
         runBranch: run.branch_name,
+        subject: run.subject_type,
+        // The repository the pull request targets is the run's own: `repository.slug`.
+        pullRequest:
+          pullRequest === undefined ? null : { ...pullRequest, repository: repository.slug },
         runChangeSetSeq: run.change_set_seq,
         defaultBranch: repository.defaultBranch,
         guardrails: await this.pushes.latestGuardrails(trx, runId),

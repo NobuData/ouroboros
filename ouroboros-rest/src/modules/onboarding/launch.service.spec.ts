@@ -131,6 +131,8 @@ class FakeLoop {
       claim_key: null,
       confirmed_at: null,
       confirmed_by: null,
+      subject_type: "issue",
+      pull_request_id: null,
       position: this.items.size + 1,
       est_minutes: 15,
       enqueued_at: new Date("2026-09-30T10:00:00.000Z"),

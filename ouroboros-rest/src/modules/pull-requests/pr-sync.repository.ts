@@ -180,6 +180,8 @@ export class PrMirrorRepository implements PrMirrorStore {
       merged_by: snapshot.mergedBy,
       // V152 (#1311): the host's draft flag, on every sync — a PR marked ready clears it.
       draft: snapshot.draft,
+      // V161 (#2114): where the head branch lives, on every sync — what tells a fork PR apart.
+      head_repository: snapshot.headRepository,
     };
 
     // Kept out of `content`: the stamp differs on every sync, and is not what *changed* asks.

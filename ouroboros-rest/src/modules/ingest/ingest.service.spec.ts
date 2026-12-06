@@ -8,7 +8,7 @@ import type { GuardrailCheck, GuardrailMode } from "../db/schema";
 import type { GuardrailRequest, GuardrailScheduler } from "./ingest.guardrails";
 import { INGEST_ERRORS } from "./ingest.errors";
 import { requestDigest } from "./ingest.idempotency";
-import type { IngestRepository } from "./ingest.repository";
+import type { IngestRepository, PullRequestResolution } from "./ingest.repository";
 import {
   IngestService,
   RECEIPT_KEY_CONSTRAINT,
@@ -110,6 +110,8 @@ function run(over: Partial<Run> = {}): Run {
     exec_checkpoint_at: null,
     started_by: null,
     default_pool_id: null,
+    subject_type: "issue",
+    pull_request_id: null,
     ...over,
   };
 }
@@ -161,6 +163,13 @@ function stubRepository() {
             title: "Fix flaky CAN-bus telemetry test",
           },
         ]),
+    ),
+    pullRequestByNumber: jest.fn(
+      (
+        _writer: unknown,
+        _source: string,
+        _number: number,
+      ): Promise<PullRequestResolution | undefined> => Promise.resolve(undefined),
     ),
     repositoryBelongsTo: jest.fn((_w: unknown, _o: string, _r: string) => Promise.resolve(true)),
     pinnedDefinition: jest.fn(
@@ -343,6 +352,8 @@ function leasedItem(overrides: Partial<QueueItem> = {}): QueueItem {
     claim_key: "worker-a-claim-1",
     confirmed_at: new Date("2026-10-15T09:00:00.000Z"),
     confirmed_by: null,
+    subject_type: "issue",
+    pull_request_id: null,
     ...overrides,
   };
 }
@@ -443,6 +454,162 @@ describe("opening a run from a claimed queue item (#91)", () => {
     );
 
     expect(spy.removeQueueItem).toHaveBeenCalled();
+  });
+});
+
+/** FQ.1 (#2114): a run whose subject is an existing pull request. */
+describe("opening a run on a pull request (#2114)", () => {
+  const PULL_REQUEST: PullRequestResolution = {
+    id: "5eed007c-0000-4000-8000-000000000514",
+    organizationId: WORKSPACE,
+    number: 514,
+    title: "can: fix flaky telemetry frame order under ISR load",
+    headBranch: "feature/watchdog",
+    state: "open",
+  };
+  const { ticket: _ticket, ...WITHOUT_TICKET } = OPEN;
+  const OPEN_ON_PR = {
+    ...WITHOUT_TICKET,
+    pullRequest: { source: SOURCE, number: 514 },
+    queueItem: LEASE,
+  };
+  const PR_ITEM = {
+    issue_number: 514,
+    subject_type: "pull_request" as const,
+    pull_request_id: PULL_REQUEST.id,
+  };
+
+  /** A repository holding the pull request and its leased queue item. */
+  function rig(pullRequest: PullRequestResolution | undefined = PULL_REQUEST) {
+    const stub = stubRepository();
+    stub.spy.pullRequestByNumber.mockResolvedValue(pullRequest);
+    stub.spy.lockQueueItem.mockResolvedValue(leasedItem(PR_ITEM));
+
+    return {
+      ...stub,
+      service: new IngestService(stub.repository, stubGuardrails(), ACTIVE_STATES),
+    };
+  }
+
+  it("resolves the workspace, number and title from the mirror row, and reads no ticket", async () => {
+    const { service, spy } = rig();
+
+    await service.openRun(OPEN_ON_PR, false);
+
+    expect(spy.pullRequestByNumber.mock.calls[0].slice(1)).toEqual([SOURCE, 514]);
+    expect(spy.ticketsByKey).not.toHaveBeenCalled();
+    expect(spy.insertRun.mock.calls[0][1]).toMatchObject({
+      organization_id: WORKSPACE,
+      issue_number: 514,
+      issue_title: PULL_REQUEST.title,
+      subject_type: "pull_request",
+      pull_request_id: PULL_REQUEST.id,
+    });
+  });
+
+  it("opens the run on the pull request's head branch, never on a branch the caller named", async () => {
+    const { service, spy } = rig();
+
+    await service.openRun({ ...OPEN_ON_PR, branchName: "main" }, false);
+
+    expect(spy.insertRun.mock.calls[0][1]).toMatchObject({ branch_name: "feature/watchdog" });
+  });
+
+  it("does not record the run as a loop that opened a pull request", async () => {
+    const { service, spy } = rig();
+
+    await service.openRun(OPEN_ON_PR, false);
+
+    expect(spy.insertRun.mock.calls[0][1]).not.toHaveProperty("pr_number");
+  });
+
+  it("asks no playbook: a playbook launches issues", async () => {
+    const { service, spy } = rig();
+
+    await service.openRun(OPEN_ON_PR, false);
+
+    expect(spy.queuedPlaybook).not.toHaveBeenCalled();
+    expect(spy.insertRun.mock.calls[0][1]).toMatchObject({ playbook_id: null });
+  });
+
+  it("consumes the queue item it was confirmed on", async () => {
+    const { service, spy } = rig();
+
+    await service.openRun(OPEN_ON_PR, false);
+
+    expect(spy.removeQueueItem).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an issue run exactly as it was: a ticket, its own branch, an issue subject", async () => {
+    const { repository, spy } = stubRepository();
+
+    await new IngestService(repository, stubGuardrails(), ACTIVE_STATES).openRun(
+      { ...OPEN, branchName: "ouro/run-custom" },
+      false,
+    );
+
+    expect(spy.pullRequestByNumber).not.toHaveBeenCalled();
+    expect(spy.insertRun.mock.calls[0][1]).toMatchObject({
+      issue_number: 482,
+      branch_name: "ouro/run-custom",
+      subject_type: "issue",
+      pull_request_id: null,
+    });
+  });
+
+  it.each([
+    [
+      "both a ticket and a pull request",
+      { ...OPEN, pullRequest: OPEN_ON_PR.pullRequest, queueItem: LEASE },
+    ],
+    [
+      "a pull request without its queue item",
+      { ...WITHOUT_TICKET, pullRequest: OPEN_ON_PR.pullRequest },
+    ],
+    ["neither", WITHOUT_TICKET],
+  ])("refuses a body naming %s with run_subject_ambiguous", async (_what, body) => {
+    const { service, spy } = rig();
+
+    await expect(service.openRun(body, false)).rejects.toMatchObject({
+      code: "run_subject_ambiguous",
+    });
+    expect(spy.insertRun).not.toHaveBeenCalled();
+  });
+
+  it("refuses a pull request the mirror does not hold", async () => {
+    const stub = stubRepository();
+    const service = new IngestService(stub.repository, stubGuardrails(), ACTIVE_STATES);
+
+    await expect(service.openRun(OPEN_ON_PR, false)).rejects.toMatchObject({
+      code: "pull_request_not_found",
+      details: { source: SOURCE, number: 514 },
+    });
+    expect(stub.spy.insertRun).not.toHaveBeenCalled();
+  });
+
+  it.each(["merged", "closed"] as const)(
+    "refuses a pull request that has %s since it was queued, and opens nothing",
+    async (state) => {
+      const { service, spy } = rig({ ...PULL_REQUEST, state });
+
+      await expect(service.openRun(OPEN_ON_PR, false)).rejects.toMatchObject({
+        code: "pull_request_not_open",
+        details: { number: 514, state },
+      });
+      expect(spy.insertRun).not.toHaveBeenCalled();
+      expect(spy.removeQueueItem).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses an issue's queue item of the same number with queue_item_mismatch", async () => {
+    const { service, spy } = rig();
+    spy.lockQueueItem.mockResolvedValue(leasedItem({ issue_number: 514 }));
+
+    await expect(service.openRun(OPEN_ON_PR, false)).rejects.toMatchObject({
+      code: "queue_item_mismatch",
+      details: { field: "subject" },
+    });
+    expect(spy.insertRun).not.toHaveBeenCalled();
   });
 });
 

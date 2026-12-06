@@ -3,6 +3,7 @@ import {
   resolveWorkflow,
   triggerMatches,
   triggerSpecificity,
+  triggerSubject,
   type TicketFacts,
   type TriggerCandidate,
   type WorkflowChoice,
@@ -53,6 +54,25 @@ function choice(overrides: Partial<WorkflowChoice> = {}): WorkflowChoice {
     ...overrides,
   };
 }
+
+describe("the trigger's subject (#2114)", () => {
+  it("is an issue when the trigger names none — every document before the field", () => {
+    expect(triggerSubject(trigger())).toBe("issue");
+    expect(triggerSubject({ ...trigger(), subject: "issue" })).toBe("issue");
+    expect(triggerSubject({ ...trigger(), subject: "pull_request" })).toBe("pull_request");
+  });
+
+  it("never lets a pull-request workflow claim a ticket, whatever its conditions", () => {
+    const facts = ticket({ effort: "s", labels: ["docs"], source: "github" });
+
+    expect(triggerMatches(trigger(), facts)).toBe(true);
+    expect(triggerMatches({ ...trigger(), subject: "issue" }, facts)).toBe(true);
+    expect(triggerMatches({ ...trigger(), subject: "pull_request" }, facts)).toBe(false);
+    expect(
+      triggerMatches({ ...trigger({ labels: ["docs"] }), subject: "pull_request" }, facts),
+    ).toBe(false);
+  });
+});
 
 describe("effort conditions", () => {
   // Every threshold against every effort: 25 cases, each named for where the effort sits.

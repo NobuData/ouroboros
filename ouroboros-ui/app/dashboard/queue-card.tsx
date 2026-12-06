@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { Dashboard } from "@/app/api/dashboard";
 import { DASHBOARD_QUEUE_HASH, ISSUES_PATH } from "@/app/paths";
 import { WaitingChip, WaitingNotice } from "@/app/queue/waiting";
@@ -99,7 +101,14 @@ function QueueRow({ item, showWaiting }: Readonly<{ item: QueuedIssue; showWaiti
   return (
     <li className="dash-queue__row">
       <span className="dash-queue__issue">
-        <span className="dash-queue__number">{`#${item.issueNumber}`}</span>
+        {/* `#485`, or `PR #514` — linked — for a workflow queued on a pull request (#2114). */}
+        {item.subject.href === null ? (
+          <span className="dash-queue__number">{item.subject.label}</span>
+        ) : (
+          <Link className="dash-queue__number dash-queue__subject" href={item.subject.href}>
+            {item.subject.label}
+          </Link>
+        )}
         {/*
           A real space between the number and the title, which the flex gap does not supply: a
           whitespace-only text node is not laid out as a flex item, so this changes nothing on

@@ -92,15 +92,17 @@ the loop and issue it came from, and its state with a gate count — such as
 - **merged** or **closed** — the page is now a record; nothing can be armed, waived or
   approved.
 
-Three actions sit beside it:
+Four actions sit beside it:
 
 - **Request human review** — makes **Human approval** required on this pull request.
 - **Return to loop** — sends a blocked pull request back to the loop for a correction round.
+- **Run workflow** — queues a workflow against this pull request (see
+  [Running a workflow on a pull request](#running-a-workflow-on-a-pull-request)).
 - **Merge when all gates green** — takes you to the [merge plan](#merging).
 
-Owners, admins and members can request a review and return a pull request; only owners and
-admins merge. Viewers read the page. None of the actions appear once a pull request has merged
-or closed.
+Owners, admins and members can request a review, return a pull request and run a workflow on
+it; only owners and admins merge. Viewers read the page. None of the actions appear once a pull
+request has merged or closed.
 
 ## Revisions
 
@@ -217,6 +219,49 @@ gates to send — **Red gates to send as context** — and confirm. The loop sta
 round with them. Nothing is discarded: the branch and the pull request stay as they are, and
 the next push is verified as a new revision.
 
+## Running a workflow on a pull request
+
+Most runs start from a queued issue and work on a branch of their own. **Run workflow** starts
+one on an **existing pull request** instead — to review it, or to fix it in place. The run
+checks out the pull request's **head branch** rather than cutting a new one, and can push to
+that branch only.
+
+1. On the pull request's page, choose **Run workflow**. **Run a workflow on PR #514** opens.
+2. Under **Workflow to run on this pull request**, choose a workflow. The list is your
+   workspace's published workflows.
+3. Choose **Queue &lt;workflow&gt;** — for example **Queue code-review**. **Keep on this page**
+   closes the dialog without queueing anything.
+
+Under the buttons, the page then says what was queued — **code-review is queued on PR #514.** —
+with **Open the queue →**. The pull request waits in **Up next in queue** on the dashboard like
+a queued issue, shown as **PR #514**.
+
+**Only a workflow written for pull requests can run here.** A workflow's trigger says what its
+runs are about; one whose trigger declares the `pull_request` subject can be chosen, and any
+other is refused with the reason (see
+[Workflows as code](./workflows/code.mdx#a-short-primer-on-the-dsl)). In the Workflow Studio,
+such a workflow's page head reads **Runs when it is started on a pull request.**
+
+**It starts under the same rules as a queued issue.** If you can approve loops, your run is
+confirmed for a live run as you queue it; otherwise it waits to be confirmed. A paused
+workspace, the limit on concurrent live runs and a repository's dry-run policy hold it exactly
+as they hold an issue, and the page says which in the same words — see
+[Why a queued issue is waiting](./issues.mdx#why-a-queued-issue-is-waiting).
+
+**What the run does to your repository.** It pushes its commits to the pull request's head
+branch, fast-forward only, on top of the commit it checked out. It never force-pushes, never
+pushes to any other branch, and opens no pull request of its own. If somebody pushes to the
+pull request while the run is working, the run's push is refused rather than forced.
+
+**A pull request from a fork is read-only.** You can run a workflow on it — a review reads it
+like any other — and the page says **This pull request comes from a fork, so the run can review
+it and cannot push to it.** A run that tries to push to a fork's pull request ends as failed,
+with that reason.
+
+You can also queue a run by number through the API, without opening the page:
+`POST /api/v1/pull-requests/queue` with the repository, the pull request's number and the
+workflow. A pull request Ouroboros has not seen yet is read from your host first.
+
 ## Merging
 
 **Merge plan** says how the pull request will merge: the **Strategy** (such as
@@ -248,6 +293,18 @@ re-check.
 The merge is made with your workspace's configured token, not a bot account.
 
 ## What can go wrong
+
+- **Run workflow is greyed out.** **This workspace has no published workflow to run.** means
+  nothing is published yet — publish a workflow in the Workflow Studio. **The workspace's
+  workflows could not be read.** means the list could not be loaded; reload the page.
+- **"&lt;workflow&gt; runs on an issue, not on a pull request."** The workflow's trigger does not
+  declare the `pull_request` subject. Choose a workflow that does, or add `subject:
+  "pull_request"` to the trigger of a workflow meant for pull requests and publish it.
+- **"Pull request #514 is already queued."** A run on this pull request is already waiting. It
+  starts when its turn comes; see the dashboard's **Up next in queue**.
+- **"Pull request #514 is merged; a workflow runs only on an open pull request."** The pull
+  request merged or closed on your host. A run that was queued before that is removed from the
+  queue without starting.
 
 - **"PR #514 has never been synced with its host."** or **"… may be out of date."** Ouroboros
   could not read the pull request from your host — the host may be unreachable, the

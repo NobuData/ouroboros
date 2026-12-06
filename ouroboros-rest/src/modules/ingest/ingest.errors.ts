@@ -114,6 +114,15 @@ export const INGEST_ERRORS = {
   /** The queue item a run is opened from is for another issue, repository or pin (#91). */
   queueItemMismatch: "queue_item_mismatch",
 
+  /** The open named both a ticket and a pull request, or a pull request without its queue item (#2114). */
+  runSubjectAmbiguous: "run_subject_ambiguous",
+
+  /** No such pull request is mirrored on that source (#2114). */
+  pullRequestNotFound: "pull_request_not_found",
+
+  /** The pull request has merged or closed, so no run can be opened on it (#2114). */
+  pullRequestNotOpen: "pull_request_not_open",
+
   /** Only live runs execute; this one is simulated or seeded (#160). */
   runSimulated: "run_simulated",
 
@@ -593,5 +602,45 @@ export function baseCommitMismatch(current: string, offered: string): ConflictEr
     INGEST_ERRORS.baseCommitMismatch,
     "This run's base commit is already set to another commit. Nothing was saved.",
     { current, offered },
+  );
+}
+
+/**
+ * `422` — the open does not say what the run is about in exactly one way (FQ.1, #2114).
+ *
+ * @param problem - What is wrong with the body, as a sentence.
+ * @returns The error to throw.
+ */
+export function runSubjectAmbiguous(problem: string): InvalidRequestError {
+  return new InvalidRequestError(INGEST_ERRORS.runSubjectAmbiguous, problem, {});
+}
+
+/**
+ * `404` — no pull request by that number is mirrored on that source (FQ.1, #2114).
+ *
+ * @param source - `ticket_sources.id`, as the caller named it.
+ * @param number - The host's number.
+ * @returns The error to throw.
+ */
+export function pullRequestNotFound(source: string, number: number): NotFoundError {
+  return new NotFoundError(
+    INGEST_ERRORS.pullRequestNotFound,
+    "No such pull request on that source. A run is opened on a pull request the mirror holds.",
+    { source, number },
+  );
+}
+
+/**
+ * `409` — the pull request merged or closed after it was queued (FQ.1, #2114).
+ *
+ * @param number - The host's number.
+ * @param state - Where the pull request stands.
+ * @returns The error to throw. The next queue claim drops the item.
+ */
+export function pullRequestNotOpen(number: number, state: string): ConflictError {
+  return new ConflictError(
+    INGEST_ERRORS.pullRequestNotOpen,
+    `Pull request #${String(number)} is ${state}, so no run can be opened on it.`,
+    { number, state },
   );
 }

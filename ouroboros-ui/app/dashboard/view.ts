@@ -39,6 +39,7 @@ import {
 } from "@/app/format";
 import type { PullRequestRef } from "@/app/api/pull-requests";
 import { prPath } from "@/app/paths";
+import { subjectKey, subjectKind } from "@/app/runs/subject";
 import type { QueueWaiting } from "@/app/queue/waiting-copy";
 import type { StatTone } from "@/app/ui/stat-card";
 
@@ -721,8 +722,10 @@ function failedStat(id: string, label: string): Stat {
 export interface ActiveLoop {
   /** The run — the React key, and what the run console will be addressed by. */
   readonly id: string;
-  /** The issue's number, drawn in mono. */
+  /** The subject's number — the issue's, or the pull request's (see {@link subject}). */
   readonly issueNumber: number;
+  /** What the run is about, as the row names it — and, for a pull request, where it is. */
+  readonly subject: SubjectRef;
   /** Its title, as it was when the run started. */
   readonly issueTitle: string;
   /** The workflow's label, as free text — opaque, so it is rendered rather than parsed. */
@@ -848,6 +851,7 @@ export function activeLoops(
     return {
       id: run.id,
       issueNumber: run.issueNumber,
+      subject: subjectRef(run),
       issueTitle: run.issueTitle,
       workflowTag: run.workflowTag,
       model: run.model,
@@ -1190,6 +1194,12 @@ export interface Completion {
     readonly pullRequest: string;
     readonly href: string;
   } | null;
+  /**
+   * For a run that was started on a pull request (#2114): that pull request's verification
+   * page, which {@link Completion.pair} — then `PR #514` alone — links to. `null` for a run
+   * about an issue, and for one whose pull request is no longer mirrored.
+   */
+  readonly subjectHref: string | null;
   /** The issue's title, as it was when the run started. */
   readonly issueTitle: string;
   /**
@@ -1266,6 +1276,43 @@ export function issuePair(issueNumber: number, prNumber: number | null): string 
   return prNumber === null
     ? issueLabel(issueNumber)
     : `${issueLabel(issueNumber)} ${PAIR_ARROW} ${pullRequestLabel(prNumber)}`;
+}
+
+/** What an active row's link to the pull request it was started on says (#2114). */
+export const PULL_REQUEST_LINK = "View pull request";
+
+/** What a row is about, as it is named and — for a pull request — linked (FQ.1, #2114). */
+export interface SubjectRef {
+  /** `#482` for an issue, `PR #514` for a pull request. Drawn in mono. */
+  readonly label: string;
+  /**
+   * The pull request's verification page, for a pull-request subject Ouroboros still mirrors;
+   * `null` for an issue, which the dashboard does not link.
+   */
+  readonly href: string | null;
+}
+
+/**
+ * What a run or a queued item is about.
+ *
+ * An issue and a pull request share one number space on their host, so the row says which it
+ * is: a queue holding issue `#514` of one repository and pull request `#514` of another must not
+ * draw two rows a person cannot tell apart.
+ *
+ * @param row A run or a queue item — anything carrying the contract's `subject`.
+ * @returns Its label and, for a mirrored pull request, the page it links to.
+ */
+export function subjectRef(row: Pick<RunSummary, "subject" | "issueNumber">): SubjectRef {
+  const kind = subjectKind(row);
+  const pullRequestId = row.subject?.pullRequestId ?? null;
+
+  return {
+    label: subjectKey(row.issueNumber, kind),
+    href:
+      kind === "pull_request" && pullRequestId !== null
+        ? prPath(pullRequestId, COMPLETION_ORIGIN)
+        : null,
+  };
 }
 
 /**
@@ -1418,8 +1465,13 @@ export function recentCompletions(
 
     return {
       id: run.id,
-      pair: issuePair(run.issueNumber, run.prNumber),
+      // A run started on a pull request opened none: its subject is the whole of the pair.
+      pair:
+        subjectKind(run) === "pull_request"
+          ? subjectRef(run).label
+          : issuePair(run.issueNumber, run.prNumber),
       linked: linkedPair(run, pullRequests.get(run.id)),
+      subjectHref: subjectRef(run).href,
       issueTitle: run.issueTitle,
       model: run.model,
       status: run.status,
@@ -1476,8 +1528,10 @@ const EFFORT_LABEL: Record<QueueEffort, EffortSize> = {
 export interface QueuedIssue {
   /** The queue item — the React key, and what a reorder will address. */
   readonly id: string;
-  /** The issue's number, drawn in mono. */
+  /** The subject's number — the issue's, or the pull request's (see {@link subject}). */
   readonly issueNumber: number;
+  /** What is queued, as the row names it — and, for a pull request, where it is. */
+  readonly subject: SubjectRef;
   /** Its title, as the queue recorded it. */
   readonly issueTitle: string;
   /** The size somebody put on it, as the chip prints it. */
@@ -1512,6 +1566,7 @@ export function queueRows(items: readonly QueueItemSummary[]): readonly QueuedIs
   return items.map((item) => ({
     id: item.id,
     issueNumber: item.issueNumber,
+    subject: subjectRef(item),
     issueTitle: item.issueTitle,
     effort: EFFORT_LABEL[item.effort],
     workflowTag: item.workflowTag,

@@ -48,6 +48,7 @@ import {
   PREDICATE_SCHEMAS,
   SourceKindSchema,
   TERM_OPTION_SCHEMAS,
+  TriggerSubjectSchema,
   type LlmConfig,
   type NodeCommon,
   type Predicate,
@@ -243,11 +244,24 @@ export const PREDICATE: fc.Arbitrary<Predicate> = fc.oneof(
   }).map(({ op, globs }): Predicate => ({ kind: "paths", op, globs })),
 );
 
-/** The root trigger: `ticket_queued`, with any subset of its three conditions. */
-const TRIGGER: fc.Arbitrary<TriggerSpec> = record(
-  { effort_lte: EFFORT, labels: fc.array(LABEL, { minLength: 1, maxLength: 3 }), source: SOURCE },
-  { requiredKeys: [] },
-).map((conditions): TriggerSpec => ({ event: "ticket_queued", conditions }));
+/** The root trigger: `ticket_queued`, a subject or none, and any subset of its three conditions. */
+const TRIGGER: fc.Arbitrary<TriggerSpec> = fc
+  .tuple(
+    fc.option(fc.constantFrom(...TriggerSubjectSchema.options), { nil: undefined }),
+    record(
+      {
+        effort_lte: EFFORT,
+        labels: fc.array(LABEL, { minLength: 1, maxLength: 3 }),
+        source: SOURCE,
+      },
+      { requiredKeys: [] },
+    ),
+  )
+  .map(([subject, conditions]): TriggerSpec => ({
+    event: "ticket_queued",
+    ...(subject === undefined ? {} : { subject }),
+    conditions,
+  }));
 
 /**
  * A canvas coordinate inside `PositionSchema`'s bounds: integers, fractions from a drag, the

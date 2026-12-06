@@ -7,7 +7,7 @@
  */
 
 import type { CodeRepositoryRef } from "../engine/engine.code.contract";
-import type { QueueEffort, RunStatus } from "../db/schema";
+import type { QueueEffort, RunStatus, RunSubjectType } from "../db/schema";
 
 /** The pinned workflow, as stored. */
 export interface ExecutionWorkflowResource {
@@ -51,14 +51,54 @@ export interface ExecutionStarterResource {
   readonly email: string;
 }
 
+/**
+ * The pull request a run is about (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — what the engine checks out
+ * instead of cutting a branch.
+ */
+export interface ExecutionPullRequestResource {
+  /** The host's number — the `<n>` of `refs/pull/<n>/head`, which names its head commit. */
+  readonly number: number;
+  /** The pull request's page. */
+  readonly url: string;
+  /** The branch it merges from: the run's branch, and the only one it may push. */
+  readonly head_branch: string;
+  /** The branch it merges into — what a review compares the head against. */
+  readonly base_branch: string;
+  /** `owner/name` of the repository the head branch lives in, or `null` when not known. */
+  readonly head_repository: string | null;
+  /**
+   * Whether the head branch lives outside the run's repository. A fork is read-only: the run may
+   * review it, and a push is refused (`409 fork_pull_request`) — the engine does not ask.
+   */
+  readonly fork: boolean;
+}
+
+/** What a run is about (#2114). */
+export interface ExecutionSubjectResource {
+  /** `issue`, or `pull_request`. */
+  readonly type: RunSubjectType;
+  /** The subject's number — the same as `issue_number`. */
+  readonly number: number;
+  /**
+   * The pull request, for a `pull_request` subject; `null` for an issue, and for a pull-request
+   * run whose mirror row is gone — which the engine cannot check out, and ends.
+   */
+  readonly pull_request: ExecutionPullRequestResource | null;
+}
+
 /** `POST /internal/runs/:id/start` → `200`. */
 export interface RunStartedResource {
   readonly run_id: string;
   /** The epoch this start took — every later write carries it. */
   readonly epoch: number;
   readonly organization_id: string;
+  /** The subject's number: the issue's, or the pull request's when {@link subject} says so. */
   readonly issue_number: number;
+  /** The subject's title. */
   readonly issue_title: string;
+  /** What the run is about — an issue, or the pull request it checks out (#2114). */
+  readonly subject: ExecutionSubjectResource;
   /** The canonical ticket's body, or `null`. */
   readonly issue_body: string | null;
   /**
@@ -89,7 +129,10 @@ export interface RunStartedResource {
    * the run's commits — or `null` when no person did.
    */
   readonly started_by: ExecutionStarterResource | null;
-  /** `runs.branch_name` — `ouro/run-<id>-<issue>` unless the run was opened with one. */
+  /**
+   * `runs.branch_name` — `ouro/run-<id>-<issue>` unless the run was opened with one; the pull
+   * request's head branch for a run about a pull request.
+   */
   readonly branch_name: string;
   readonly workflow: ExecutionWorkflowResource;
   readonly repository: ExecutionRepositoryResource;

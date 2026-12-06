@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireWorkspace } from "@/app/api/access";
 import { mayAdminister, mayContribute } from "@/app/api/membership";
 import { PR_HUNK_PARAM, PR_REVISION_PARAM, RUN_ORIGIN_PARAM } from "@/app/paths";
-import { readEpics, readPr } from "@/app/prs/data";
+import { readEpics, readPr, readRunWorkflows } from "@/app/prs/data";
 import { hunkParam } from "@/app/prs/hunk";
 import { PrScreen } from "@/app/prs/pr-screen";
 import { revisionParam } from "@/app/prs/strip";
@@ -22,6 +22,11 @@ import { runOrigin } from "@/app/runs/origin";
  * *Merge when all gates green* is drawn for an owner or admin only — `mayAdminister` — so a member
  * sees no arm affordance. The screen is handed two booleans rather than a role, and the service
  * checks again on every press.
+ *
+ * **Run workflow** ([#2114](https://github.com/NobuData/ouroboros/issues/2114)) is a head action
+ * too, drawn for the same three roles: it queues a workflow against this PR. The workspace's
+ * published workflows are read beside the page for its dialog, and a list that cannot be read
+ * costs the action — it is drawn inert with the reason — never the page.
  *
  * **The Merge plan card is drawn for every reader** (#369): reading a plan is every member's. An
  * owner or admin edits, arms and merges it; a member may disarm it; a viewer reads. The roadmap's
@@ -56,7 +61,11 @@ export default async function Page({
   const { id } = await params;
   const query = await searchParams;
   const origin = runOrigin(query[RUN_ORIGIN_PARAM]);
-  const [reading, epics] = await Promise.all([readPr(id), readEpics()]);
+  const [reading, epics, workflows] = await Promise.all([
+    readPr(id),
+    readEpics(),
+    readRunWorkflows(),
+  ]);
 
   if (reading.state === "missing") notFound();
 
@@ -73,6 +82,7 @@ export default async function Page({
       mayContribute={mayContribute(membership.roles)}
       origin={origin}
       prId={id}
+      workflows={workflows}
       readAt={reading.state === "found" ? reading.readAt : null}
     />
   );

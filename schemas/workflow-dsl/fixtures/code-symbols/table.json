@@ -39,6 +39,11 @@
           "symbol": "trigger.on"
         },
         {
+          "label": "subject",
+          "kind": "property",
+          "symbol": "trigger.subject"
+        },
+        {
           "label": "when",
           "kind": "property",
           "symbol": "trigger.when"
@@ -50,6 +55,19 @@
       "completions": [
         {
           "label": "issue.queued",
+          "kind": "value"
+        }
+      ]
+    },
+    {
+      "scope": "trigger.subject",
+      "completions": [
+        {
+          "label": "issue",
+          "kind": "value"
+        },
+        {
+          "label": "pull_request",
           "kind": "value"
         }
       ]
@@ -912,6 +930,24 @@
           "role": "type"
         }
       ]
+    },
+    {
+      "symbol": "trigger.subject",
+      "signature": [
+        {
+          "text": "subject",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "\"issue\" | \"pull_request\"",
+          "role": "type"
+        }
+      ],
+      "doc": "What a run of this workflow is about. An issue when absent, which is every document written before the field existed. A pull_request workflow is started on an existing pull request: its run checks out that pull request's head branch and may push to that branch and no other."
     },
     {
       "symbol": "trigger.when",

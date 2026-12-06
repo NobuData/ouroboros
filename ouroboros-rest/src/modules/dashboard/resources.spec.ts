@@ -52,6 +52,8 @@ const LIVE: Run = {
   exec_checkpoint_at: null,
   started_by: null,
   default_pool_id: null,
+  subject_type: "issue",
+  pull_request_id: null,
 };
 
 /** Its counterpart on the completions card — the same table, the other half of decision F2. */
@@ -88,6 +90,8 @@ const QUEUED: QueueItem = {
   claim_key: null,
   confirmed_at: null,
   confirmed_by: null,
+  subject_type: "issue",
+  pull_request_id: null,
   position: 12,
   est_minutes: null,
   enqueued_at: new Date("2026-08-13T13:37:41.000Z"),
@@ -100,6 +104,7 @@ describe("a run, as a card draws it", () => {
     expect(runSummary(LIVE)).toEqual({
       id: LIVE.id,
       issueNumber: 482,
+      subject: { type: "issue", number: 482, pullRequestId: null },
       issueTitle: "Fix flaky CAN-bus telemetry test",
       workflowTag: "standard-fix",
       model: "claude-fable-5",
@@ -156,6 +161,7 @@ describe("a queued issue", () => {
     expect(queueItemSummary(QUEUED, null)).toEqual({
       id: QUEUED.id,
       issueNumber: 496,
+      subject: { type: "issue", number: 496, pullRequestId: null },
       issueTitle: "Telemetry: split ingest into a worker pool",
       effort: "m",
       workflowTag: "feature-loop",

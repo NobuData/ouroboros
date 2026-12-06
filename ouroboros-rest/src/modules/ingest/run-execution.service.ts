@@ -63,6 +63,7 @@ import type {
   RunStartedResource,
 } from "./run-execution.resources";
 import { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
+import { isForkPullRequest } from "./run-subject";
 import { taskModels } from "./run-task-models";
 
 /** Where each finish outcome leaves the run. */
@@ -163,9 +164,19 @@ export class RunExecutionService {
         throw repositoryNotFound(started.github_repo_id);
       }
 
-      const ticket = await this.execution.ticketOf(trx, started);
-      const criteria = await this.execution.acceptanceCriteriaOf(trx, started, ticket.id);
-      const estimate = await this.execution.latestEstimate(trx, started);
+      // A run about a pull request has no ticket, criteria or estimate of its own (#2114): each
+      // of those reads matches by issue number, and its number is a pull request's.
+      const onPullRequest = started.subject_type === "pull_request";
+      const pullRequest = await this.execution.pullRequestOf(trx, started);
+      const ticket = onPullRequest
+        ? { id: null, body: null, labels: [] }
+        : await this.execution.ticketOf(trx, started);
+      const criteria = onPullRequest
+        ? []
+        : await this.execution.acceptanceCriteriaOf(trx, started, ticket.id);
+      const estimate = onPullRequest
+        ? undefined
+        : await this.execution.latestEstimate(trx, started);
       const starter = await this.execution.starterOf(trx, started);
       const protectedPaths = await this.guardrails.effectiveProtectedPaths(trx, {
         organizationId: started.organization_id,
@@ -180,6 +191,7 @@ export class RunExecutionService {
         version,
         document: pinned.definition,
         repository,
+        pullRequest,
         ticket,
         criteria,
         effort: estimate?.effort ?? null,
@@ -200,6 +212,21 @@ export class RunExecutionService {
       organization_id: started.organization_id,
       issue_number: started.issue_number,
       issue_title: started.issue_title,
+      subject: {
+        type: started.subject_type,
+        number: started.issue_number,
+        pull_request:
+          context.pullRequest === undefined
+            ? null
+            : {
+                number: context.pullRequest.number,
+                url: context.pullRequest.url,
+                head_branch: context.pullRequest.headBranch,
+                base_branch: context.pullRequest.baseBranch,
+                head_repository: context.pullRequest.headRepository,
+                fork: isForkPullRequest(context.pullRequest.headRepository, repository.slug),
+              },
+      },
       issue_body: context.ticket.body,
       labels: [...context.ticket.labels],
       effort: context.effort,
