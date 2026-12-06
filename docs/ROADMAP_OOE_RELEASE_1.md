@@ -101,7 +101,7 @@ Positions refer to the table below.
 
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
-| 9 | ⬜ [#1416](https://github.com/NobuData/ouroboros/issues/1416) | S | DU.3 · `ouroboros-ui` | Removes the same withdrawn claims (SOC 2, SSO/SAML) from the application's sign-in page, which the hosted server will show. |
+| 9 | ✅ [#1416](https://github.com/NobuData/ouroboros/issues/1416) | S | DU.3 · `ouroboros-ui` | Removes the same withdrawn claims (SOC 2, SSO/SAML) from the application's sign-in page, which the hosted server will show. |
 
 #### ▶ You do this — Deploy the first workers for testing
 

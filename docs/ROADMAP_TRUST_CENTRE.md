@@ -454,7 +454,6 @@ Every issue below carries this **standard acceptance block**, referred to as **[
 |---|---|---|---|---|---|---|---|---|---|
 | DU.1 | #1414 | 🟡 Open | ouroboros: [DU.1] Claims register & withdrawn-claims list | `docs/CLAIMS.md` from the inventory; `docs/claims/withdrawn.yml` with patterns, reasons, lifting conditions | mvp, trust, documentation | N (first) | Y | S | docs |
 | DU.2 | #1415 | 🟡 Open | ouroboros-web: [DU.2] Remove withdrawn certification, identity & residency claims | Enterprise section and badge row rewritten to what ships (C01–C02, C04–C11, C33) | mvp, trust, web | Y (after DU.1) | Y | S | ouroboros-web |
-| DU.3 | #1416 | 🟡 Open | ouroboros-ui: [DU.3] Remove withdrawn claims from the login trust row | "SOC 2 Type II" and "SSO / SAML" leave the sign-in page; absence test; screenshot recaptured (C03) | mvp, trust, ui, auth | Y (after DU.1) | Y | S | ouroboros-ui, tests, ouroboros-docs |
 | DU.4 | #1417 | 🟡 Open | ouroboros-web: [DU.4] Remove or label demo statistics & mockup imagery | Hero numbers out; demo-data labels beside every figure and image (C12–C16) | mvp, trust, web, design | Y (after DU.1) | Y | S | ouroboros-web |
 | DU.5 | #1418 | 🟡 Open | ouroboros-web: [DU.5] Correct capability copy to shipped state | Lede, loop, tiles, deep dives and metadata say what ships and mark the rest Planned (C17–C42) | mvp, trust, web | N (after DU.1; ∥ DU.2, DU.4 by section) | Y | M | ouroboros-web |
 | DU.6 | #1419 | 🟡 Open | ouroboros-web: [DU.6] Fix dead links, calls to action & footer | Docs, Security, Pricing, "Start free", YouTube, deployed-site read (C21–C22, C43, C45, C49) | mvp, trust, web | Y (after DU.1) | Y | XS | ouroboros-web |
@@ -559,7 +558,7 @@ AFTER   [self-hosted][Apache-2.0][Self-hostable runners]
 
 ### Issue DU.3 — ouroboros-ui: [DU.3] Remove withdrawn claims from the login trust row
 
-> **GitHub issue:** #1416 · **Status:** 🟡 Open · **Parent epic:** #1408
+> **GitHub issue:** #1416 · **Status:** ✅ Closed · **Parent epic:** #1408
 
 **Problem Statement.** `ouroboros-ui/app/login/brand-panel.tsx:35` renders
 `["SOC 2 Type II", "SSO / SAML", "Self-hostable"]` on the sign-in page of **every

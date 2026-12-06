@@ -277,13 +277,7 @@ export const SECURITY_STRIP_TAG = "self-hosted";
 /** The strip's link out. */
 export const SECURITY_MODEL_LINK = "Read the security model ↗";
 
-/**
- * The two certifications mockup 07 drew and § 7.3 withdrew.
- *
- * Asserted **absent**, which is the only way a truth correction stays corrected: a badge
- * nobody is looking for is a badge somebody pastes back in from the artwork.
- */
-export const WITHDRAWN_BADGES: readonly string[] = ["SOC 2 Type II", "ISO 27001"];
+export { WITHDRAWN_BADGES } from "./claims";
 
 /* ------------------------------------------------------------------ the stub provider */
 
