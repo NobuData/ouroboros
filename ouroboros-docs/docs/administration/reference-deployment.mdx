@@ -1,0 +1,105 @@
+---
+title: "Reference deployment"
+sidebar_label: "Reference deployment"
+sidebar_position: 18
+description: "The one installation the project runs itself: its topology, size, duration and what it found."
+---
+
+The project runs one real installation of Ouroboros, at `ouroboros.build`, and keeps a dated log
+of everything that happens to it. This page summarises that installation, so you can see which
+topology has actually been run, at what size, and for how long.
+
+It is **not** a customer deployment, a Kubernetes deployment or a high-availability deployment.
+It is one machine running the published images with Docker Compose, as
+[Deploying with Docker Compose](./deploy/compose.mdx) describes.
+
+The full record is the evidence log,
+[`docs/reference-deployment/LOG.md`](https://github.com/NobuData/ouroboros/blob/main/docs/reference-deployment/LOG.md).
+The log is append-only: entries are added, never edited. This page is a summary of it, and the
+log is the authority where they differ.
+
+:::info[In preparation]
+
+The installation is being prepared. Its 30-day window starts with a passing
+[preflight](../cli/preflight.mdx) and a first GitHub sign-in, and has not started yet. Figures below that say *not yet
+recorded* are filled in from the log as it grows.
+
+:::
+
+## Topology
+
+| Part | What the reference deployment uses |
+| --- | --- |
+| Host | One self-hosted Linux machine: 8 cores, 16 GB of memory, 512 GB of disk, Docker 29.10.1 |
+| Stack | Images tagged `latest`, started with Docker Compose |
+| Domain | `ouroboros.build` |
+| HTTPS proxy | nginx, with certificates issued by certbot |
+| Sign-in | A GitHub OAuth app |
+| Email | SendGrid, over SMTP — not configured yet |
+| Database | PostgreSQL 17, in the stack |
+| Artifact store | S3-compatible, one REST replica |
+| Backups | `pg_dump`, copied to another system |
+| Build farm | One runner, on the same machine as the stack |
+| Workspace | Pointed at the `NobuData/ouroboros` repository |
+
+Two optional settings are **off**: single sign-on, and KMS custody of the vault key. The vault
+key is the environment key, <EnvVar name="OURO_VAULT_MASTER_KEY" />.
+
+The services and the network between them are the ones on
+[Deploying Ouroboros](./deploy/overview.mdx).
+
+## Size
+
+| | At 2026-12-06 |
+| --- | --- |
+| Members | 1 |
+| Repositories | 3 |
+| Runs | 0 |
+| Audit rows | 0 |
+
+When the log counts runs, it says what kind each was: a live run, or one from the run simulator.
+
+## Duration
+
+| | |
+| --- | --- |
+| Preparation started | 2026-12-06 |
+| 30-day window started | Not yet recorded |
+| Days of operation | 0 |
+| Downtime | None recorded |
+| Release upgrades | 0 of at least 2 |
+| Restore drills | 0 of 1 |
+
+## Resource use
+
+Steady-state CPU, memory, database size and artifact size are recorded in the log once a week.
+None is recorded yet.
+
+## Findings
+
+The [preflight](../cli/preflight.mdx) passes, from inside the stack and from outside: 13 checks
+pass and 3 are skipped. `/internal/*` is unreachable on both hostnames, the engine and database
+ports are closed, and the farm gateway presents a trusted certificate and refuses a runner with no
+client certificate. It took five attempts to get there, all in the log.
+
+One incident is recorded, with no downtime: for three days the registry the host pulls from
+received no new images, so the host's `ouroboros-rest` image was older than the `preflight`
+command and the first two attempts could not run. It is closed.
+
+Four things are open:
+
+- **The images are not a stack release.** The stack runs images tagged `latest`. No stack release
+  has been tagged yet, so the preflight skips its
+  [`schema-version`](../cli/preflight.mdx#schema-version) check.
+- **Email is not configured.** <EnvVar name="OURO_SMTP_URL" /> is unset.
+- **The 30-day window has not started.** The preflight passes; the window starts when the first
+  GitHub sign-in is recorded.
+- **The runner shares the stack's machine.** The reference deployment is meant to have a runner
+  on a separate machine; that is not in place yet.
+
+## See also
+
+- [Deploying Ouroboros](./deploy/overview.mdx) — the services and what may reach them.
+- [Go-live checklist](./deploy/checklist.mdx) — what to verify before people sign in.
+- [Operations](./operations.mdx) — upgrades, backups, health and logs.
+- [preflight](../cli/preflight.mdx) — the command whose output the log records.
