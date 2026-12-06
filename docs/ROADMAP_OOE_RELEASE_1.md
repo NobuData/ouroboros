@@ -46,9 +46,11 @@ loop features, then cut **one** public release at FL.1 (#1859).
 **✅** = closed on GitHub, **⬜** = open. GitHub wins over this file. Epics are not rows:
 each closes with its `[X.V]` validation ticket. 3 of 107 are done (#2122 is closed by the pull request that lands this file).
 
-**▶ You do this** rows are not tickets. They mark when to set up the hosted site, when to
-deploy workers, and when to hook up the hosted team, at the point in the order where the
-next ticket needs them.
+**▶ You do this** blocks are not tickets. They sit inside the order at the point where the
+next ticket needs them, each with its own checklist: set up the hosted site, deploy
+workers, hook up the hosted team. Hostnames follow [`HOSTING.md`](../HOSTING.md) § 1
+(`app` and `farm` on the release's domain); change them if you prefer others. The table
+numbering continues across the blocks — this page is one list, top to bottom.
 
 **Size** is the ticket's own *Level of effort* (XS, S, M, L), for choosing the model to run
 `/implement` with; a `*` marks the three tickets that state none, sized here by their
@@ -67,61 +69,6 @@ Positions refer to the table below.
 | 2026-12-21 | The three skills chained and run on the hosted server — **self-building** | #2118, #2119, #2120 | ▶ Hook up the hosted team; ▶ deploy the self-build workers; queue the first issue and merge the first loop-built pull request |
 | 2026-12-28 | The loop works its own backlog; the benchmark starts | UI polish #2038 onward, #2126 (before the site image is deployed), #1857, #1329 | Queue from the Issues tab; name the benchmark's reviewer and criteria |
 
-## What you set up, and when
-
-Four steps are yours, not a ticket's. Each appears in the table below as a **▶ You do this**
-row at the point where the next ticket needs it. Hostnames are the ones [`HOSTING.md`](../HOSTING.md)
-§ 1 calls `app` and `farm`, on the release's domain; change them if you prefer others.
-
-### 1. Set up the hosted site
-
-**When:** after #58 (runbook) and #1611 (preflight) are merged, before #1612. Target: week of 2026-12-14.
-
-- [ ] A host with Docker, reachable on 443, and nothing else published
-- [ ] DNS: `app.ouroboros.build` → the application; `farm.ouroboros.build` → the build-farm gateway (`ouroboros.build` itself stays the marketing site)
-- [ ] TLS certificates for both names; the farm gateway also verifies runner client certificates (`HOSTING.md` § 4)
-- [ ] A GitHub OAuth app whose callback is on `app.ouroboros.build`, with `BETTER_AUTH_URL` set to that origin, not REST's address
-- [ ] Production secrets generated — none of the `.env.example` values
-- [ ] The stack started from the published images: `db`, `flyway` (once), `engine`, `rest`, `ui` (`HOSTING.md` § 6)
-- [ ] SMTP for invitations and Needs You email
-- [ ] Left off for this release: SSO and KMS custody
-
-**Done when:** the preflight passes, a full GitHub sign-in works, `/internal/*` is unreachable from outside, and `ouroboros.users` holds no demo accounts (`HOSTING.md` § *Things to verify before going live*).
-
-### 2. Deploy the first workers for testing
-
-**When:** after #1416, before #1850 (the acceptance run uses them). Target: week of 2026-12-14.
-
-- [ ] The runner release that carries the #2100 fix is published
-- [ ] Two machines other than the host
-- [ ] On the Build Farm page, mint an enrollment token for each and run the install one-liner (`https://farm.ouroboros.build/install.sh`); run one of the two as the container image
-- [ ] A pool containing both, set as the workspace default
-
-**Done when:** both show **online** on the Build Farm page with a version and a memory figure, and a submitted build runs on each.
-
-### 3. Hook up the hosted team for testing the build
-
-**When:** after #2118 (the skill templates), before #2119. Target: week of 2026-12-21.
-
-- [ ] A workspace for Ouroboros on `app.ouroboros.build`, with the people who will test invited and given roles (at least one with loop approval)
-- [ ] The backlog source connected to `NobuData/ouroboros` with a GitHub token that can push a branch and open a pull request
-- [ ] A model provider key, an alias and a route for each stage the three workflows use
-- [ ] The three templates instantiated and published: `implement`, `code-review`, `fix-code`
-- [ ] Live execution switched on for the deployment; the workspace left in dry-run, so every pull request is a draft
-- [ ] Slack connected for Needs You questions
-
-**Done when:** the Get Started readiness check shows nothing blocking, and an issue from this repository appears, sized, on the Issues tab.
-
-### 4. Deploy the self-build workers
-
-**When:** with step 3, before #2119 (its first run is on this pool). Target: week of 2026-12-21.
-
-- [ ] A runner (or pool) with what this repository builds with: Node and yarn, Python and uv, Go, and PostgreSQL 17 for `ouroboros-db`'s tests
-- [ ] The pool bound as the Ouroboros workspace's default for build and test nodes
-- [ ] The workspace build configuration set to the per-module commands the `implement` skill lists, with the half-CPU test cap
-
-**Done when:** a manually submitted build of `main` passes lint, typecheck and unit tests for each module on that pool.
-
 ## The order
 
 | # | Issue | Size | Ref · module | What it does |
@@ -136,10 +83,40 @@ row at the point where the next ticket needs it. Hostnames are the ones [`HOSTIN
 | 6 | ⬜ [#2100](https://github.com/NobuData/ouroboros/issues/2100) | S* | AG.V · `ouroboros` | Fixes the runner heartbeat reporting no memory figure on macOS 27. |
 | 7 | ⬜ [#58](https://github.com/NobuData/ouroboros/issues/58) | S | 7.4 · `ouroboros` | Writes the deployment runbook: compose on one host from published images, TLS, production env checklist, backup and upgrade. |
 | 8 | ⬜ [#1611](https://github.com/NobuData/ouroboros/issues/1611) | M | EQ.2 · `ouroboros-rest` | Turns HOSTING.md's go-live checklist into a `preflight` command that fails on a misconfigured deployment. |
-| ▶ | **You do this** | | operator step | **Set up the hosted site.** Bring the stack up at `ouroboros.build` from the published images, following the runbook (#58) and passing the preflight (#1611): host, DNS and TLS, the GitHub OAuth app, the model key. #1612 records it. |
+
+#### ▶ You do this — Set up the hosted site
+
+**When:** after #58 (runbook) and #1611 (preflight) are merged, before #1612. Target: week of 2026-12-14.
+
+- [ ] A host with Docker, reachable on 443, and nothing else published
+- [ ] DNS: `app.ouroboros.build` → the application; `farm.ouroboros.build` → the build-farm gateway (`ouroboros.build` itself stays the marketing site)
+- [ ] TLS certificates for both names; the farm gateway also verifies runner client certificates (`HOSTING.md` § 4)
+- [ ] A GitHub OAuth app whose callback is on `app.ouroboros.build`, with `BETTER_AUTH_URL` set to that origin, not REST's address
+- [ ] Production secrets generated — none of the `.env.example` values
+- [ ] The stack started from the published images: `db`, `flyway` (once), `engine`, `rest`, `ui` (`HOSTING.md` § 6)
+- [ ] SMTP for invitations and Needs You email
+- [ ] Left off for this release: SSO and KMS custody
+
+**Done when:** the preflight passes, a full GitHub sign-in works, `/internal/*` is unreachable from outside, and `ouroboros.users` holds no demo accounts (`HOSTING.md` § *Things to verify before going live*).
+
+| # | Issue | Size | Ref · module | What it does |
+|--:|-------|:----:|--------------|--------------|
 | 9 | ⬜ [#1612](https://github.com/NobuData/ouroboros/issues/1612) | L | EQ.3 · `ouroboros` | Stands up the hosted reference deployment (real domain, TLS, GitHub OAuth, a runner on another machine) at `ouroboros.build`, pointed at `NobuData/ouroboros`; SSO and KMS custody are optional configuration, and it stays open for its 30-day evidence window. |
 | 10 | ⬜ [#1416](https://github.com/NobuData/ouroboros/issues/1416) | S | DU.3 · `ouroboros-ui` | Removes the same withdrawn claims (SOC 2, SSO/SAML) from the application's sign-in page, which the hosted server will show. |
-| ▶ | **You do this** | | operator step | **Deploy the first workers for testing.** Enroll two runners on machines other than the host, one of them as a container, on the runner release that carries the #2100 fix; confirm both heartbeat on the Build Farm page. The acceptance run (#1850) uses them. |
+
+#### ▶ You do this — Deploy the first workers for testing
+
+**When:** after #1416, before #1850 (the acceptance run uses them). Target: week of 2026-12-14.
+
+- [ ] The runner release that carries the #2100 fix is published
+- [ ] Two machines other than the host
+- [ ] On the Build Farm page, mint an enrollment token for each and run the install one-liner (`https://farm.ouroboros.build/install.sh`); run one of the two as the container image
+- [ ] A pool containing both, set as the workspace default
+
+**Done when:** both show **online** on the Build Farm page with a version and a memory figure, and a submitted build runs on each.
+
+| # | Issue | Size | Ref · module | What it does |
+|--:|-------|:----:|--------------|--------------|
 | 11 | ⬜ [#1850](https://github.com/NobuData/ouroboros/issues/1850) | M | FI.1 · `ouroboros` | Records the acceptance run on the hosted server with two outside runners, a planned build failure and a draft pull request; its recorded image set is the checkpoint the upgrade drill starts from. |
 | 12 | ⬜ [#2012](https://github.com/NobuData/ouroboros/issues/2012) | S | FI.V · `ouroboros` | Validates Epic FI on one `main` commit and closes it. |
 | | **P2 — Fast path to self-building: the three skills (`implement` → `code-review` → `fix-code`)** | | | |
@@ -147,8 +124,32 @@ row at the point where the next ticket needs it. Hostnames are the ones [`HOSTIN
 | 14 | ⬜ [#2115](https://github.com/NobuData/ouroboros/issues/2115) | L | FQ.2 · `ouroboros-engine` | Ships `code-review` as a workflow that starts when `implement` opens its pull request, posts one review with severity-tagged suggested diffs, and never approves or merges. |
 | 15 | ⬜ [#2116](https://github.com/NobuData/ouroboros/issues/2116) | L | FQ.3 · `ouroboros-engine` | Ships `fix-code` as a workflow that starts itself when the code review completes with findings, fixes them, builds, pushes to the same branch and reports per comment. |
 | 16 | ⬜ [#2118](https://github.com/NobuData/ouroboros/issues/2118) | M | FQ.5 · `ouroboros-db` | Seeds `implement`, `code-review` and `fix-code` as chained product templates bound to registry skills, with the repository's own copy taking precedence. |
-| ▶ | **You do this** | | operator step | **Hook up the hosted team for testing the build.** On `ouroboros.build`, create the Ouroboros workspace: invite the people who will test, connect `NobuData/ouroboros` as its repository, add the model key and routes, instantiate the three skill templates (#2118), and connect Slack for Needs You. |
-| ▶ | **You do this** | | operator step | **Deploy the self-build workers.** Add a runner pool that can build and unit-test every module of this repository (Node and yarn, Python and uv, Go, PostgreSQL 17), bind it as the workspace's default pool, and set the half-CPU test cap in the build configuration. #2119 is the first run on it. |
+
+#### ▶ You do this — Hook up the hosted team for testing the build
+
+**When:** after #2118 (the skill templates), before #2119. Target: week of 2026-12-21.
+
+- [ ] A workspace for Ouroboros on `app.ouroboros.build`, with the people who will test invited and given roles (at least one with loop approval)
+- [ ] The backlog source connected to `NobuData/ouroboros` with a GitHub token that can push a branch and open a pull request
+- [ ] A model provider key, an alias and a route for each stage the three workflows use
+- [ ] The three templates instantiated and published: `implement`, `code-review`, `fix-code`
+- [ ] Live execution switched on for the deployment; the workspace left in dry-run, so every pull request is a draft
+- [ ] Slack connected for Needs You questions
+
+**Done when:** the Get Started readiness check shows nothing blocking, and an issue from this repository appears, sized, on the Issues tab.
+
+#### ▶ You do this — Deploy the self-build workers
+
+**When:** with step 3, before #2119 (its first run is on this pool). Target: week of 2026-12-21.
+
+- [ ] A runner (or pool) with what this repository builds with: Node and yarn, Python and uv, Go, and PostgreSQL 17 for `ouroboros-db`'s tests
+- [ ] The pool bound as the Ouroboros workspace's default for build and test nodes
+- [ ] The workspace build configuration set to the per-module commands the `implement` skill lists, with the half-CPU test cap
+
+**Done when:** a manually submitted build of `main` passes lint, typecheck and unit tests for each module on that pool.
+
+| # | Issue | Size | Ref · module | What it does |
+|--:|-------|:----:|--------------|--------------|
 | 17 | ⬜ [#2119](https://github.com/NobuData/ouroboros/issues/2119) | M | FQ.6 · `ouroboros` | Runs the three-skill chain once against `NobuData/ouroboros` on `ouroboros.build` and counts every human action it needed. |
 | 18 | ⬜ [#2120](https://github.com/NobuData/ouroboros/issues/2120) | S | FQ.V · `ouroboros` | Validates Epic FQ on one `main` commit and closes it. |
 | | **Self-building from here — every ticket below can be queued from the Issues tab on `ouroboros.build` and implemented by the loop** | | | |
