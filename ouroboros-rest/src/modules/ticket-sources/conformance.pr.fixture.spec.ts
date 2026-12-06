@@ -7,6 +7,7 @@ import {
 } from "./conformance.pr.fixture";
 import {
   IN_MEMORY_DEFAULT_BRANCH,
+  IN_MEMORY_REPOSITORY,
   InMemoryPrHost,
   InMemoryPrTicketSourceProvider,
   pullUrl,
@@ -54,6 +55,7 @@ const SNAPSHOT: PullRequestSnapshot = {
   mergedBy: null,
   mergeable: true,
   draft: false,
+  headRepository: IN_MEMORY_REPOSITORY,
   updatedAt: new Date("2026-09-24T10:00:00.000Z"),
 };
 

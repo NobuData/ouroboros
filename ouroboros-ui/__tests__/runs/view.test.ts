@@ -25,6 +25,35 @@ import { SEEDED_ELAPSED_SECONDS, SEEDED_STARTED_AT, runConsole } from "../helper
  * `runHead` against the mockup's own strings.
  */
 
+describe("the head of a run started on a pull request (#2114)", () => {
+  const PULL_REQUEST = {
+    type: "pull_request",
+    number: 514,
+    pullRequestId: "5eed003a-0000-4000-8000-000000000514",
+  } as const;
+
+  it("names the pull request as the subject, and links it rather than an issue", () => {
+    const view = runHead(
+      runConsole({
+        run: { issueNumber: 514, issueTitle: "Tighten the watchdog", subject: PULL_REQUEST },
+      }),
+    );
+
+    expect(view.headline).toBe("PR #514 — Tighten the watchdog");
+    expect(view.trackerUrl).toBe("https://github.com/acme/helios-firmware/pull/514");
+  });
+
+  it("leaves a run about an issue exactly as it was, with or without a subject", () => {
+    const stated = runHead(
+      runConsole({ run: { subject: { type: "issue", number: 482, pullRequestId: null } } }),
+    );
+
+    expect(stated.headline).toBe("#482 — Fix flaky CAN-bus telemetry test");
+    expect(stated.trackerUrl).toBe("https://github.com/acme/helios-firmware/issues/482");
+    expect(runHead(runConsole()).headline).toBe(stated.headline);
+  });
+});
+
 describe("the seeded head", () => {
   it("reads as the mockup: eyebrow, headline and all five meta elements", () => {
     const view = runHead(runConsole());
@@ -134,6 +163,11 @@ describe("the pieces", () => {
 
   it("sets the headline as key — title", () => {
     expect(runHeadline(12, "Fix it")).toBe("#12 — Fix it");
+    expect(runHeadline(12, "Fix it", "issue")).toBe("#12 — Fix it");
+    // A run started on a pull request (#2114) names it as one.
+    expect(runHeadline(514, "Tighten the watchdog", "pull_request")).toBe(
+      "PR #514 — Tighten the watchdog",
+    );
   });
 
   it("pins the workflow's version, and invents none when nothing was pinned", () => {
@@ -161,6 +195,7 @@ describe("the tracker link", () => {
 
   it("is absent rather than guessed when the repository or the number cannot make one", () => {
     expect(trackerUrl(undefined, 482)).toBeNull();
+    expect(trackerUrl(undefined, 514, "pull_request")).toBeNull();
     expect(trackerUrl({ owner: "acme", name: "x" }, 0)).toBeNull();
     expect(trackerUrl({ owner: "acme", name: "x" }, 1.5)).toBeNull();
     expect(runHead(runConsole({ head: { repository: undefined } })).trackerUrl).toBeNull();

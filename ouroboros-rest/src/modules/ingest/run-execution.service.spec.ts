@@ -8,7 +8,7 @@ import type { ResolutionService } from "../routing/resolution.service";
 import { routeNotFound } from "../routing/routing.errors";
 import type { IngestRepository } from "./ingest.repository";
 import { requestDigest } from "./ingest.idempotency";
-import type { RunExecutionRepository } from "./run-execution.repository";
+import type { RunExecutionRepository, RunPullRequestFacts } from "./run-execution.repository";
 import type { FinishRunDto } from "./run-execution.dto";
 import { FINISH_STATUS, RunExecutionService } from "./run-execution.service";
 import type { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
@@ -58,6 +58,8 @@ function run(overrides: Partial<Run> = {}): Run {
     exec_base_commit: null,
     exec_checkpoint: null,
     exec_checkpoint_at: null,
+    subject_type: "issue",
+    pull_request_id: null,
     ...overrides,
   } as Run;
 }
@@ -96,6 +98,8 @@ function rig(
     criteria?: { id: string; text: string }[];
     starter?: { name: string; email: string } | undefined;
     resolve?: jest.Mock;
+    /** The pull request the run links (#2114); absent for an issue run. */
+    pullRequest?: RunPullRequestFacts;
   } = {},
 ) {
   const row = "row" in options ? options.row : run();
@@ -131,6 +135,7 @@ function rig(
           ? options.repository
           : { id: REPO, slug: REF.slug, name: "helios-firmware", defaultBranch: "main" },
       ),
+    pullRequestOf: jest.fn().mockResolvedValue(options.pullRequest),
     ticketOf: jest.fn().mockResolvedValue({
       id: TICKET,
       body: "The CAN-bus test flakes.",
@@ -185,6 +190,81 @@ describe("the run-execution service (#160)", () => {
     jest.restoreAllMocks();
   });
 
+  describe("starting a run about a pull request (#2114)", () => {
+    const ON_PULL_REQUEST = run({
+      subject_type: "pull_request",
+      pull_request_id: "5eed007c-0000-4000-8000-000000000514",
+      issue_number: 514,
+      issue_title: "can: fix flaky telemetry frame order under ISR load",
+      branch_name: "feature/watchdog",
+    });
+    const PULL_REQUEST: RunPullRequestFacts = {
+      number: 514,
+      url: "https://github.com/acme-robotics/helios-firmware/pull/514",
+      headBranch: "feature/watchdog",
+      baseBranch: "main",
+      headRepository: "acme-robotics/helios-firmware",
+    };
+
+    it("hands the engine the pull request to check out, on its head branch", async () => {
+      const { service } = rig({ row: ON_PULL_REQUEST, pullRequest: PULL_REQUEST });
+
+      const started = await service.start(RUN, { worker: "engine-worker-b" });
+
+      expect(started.branch_name).toBe("feature/watchdog");
+      expect(started.subject).toEqual({
+        type: "pull_request",
+        number: 514,
+        pull_request: {
+          number: 514,
+          url: PULL_REQUEST.url,
+          head_branch: "feature/watchdog",
+          base_branch: "main",
+          head_repository: "acme-robotics/helios-firmware",
+          fork: false,
+        },
+      });
+    });
+
+    it.each<[string, string | null]>([
+      ["a fork", "a-contributor/helios-firmware"],
+      ["a repository the mirror cannot name", null],
+    ])("marks a pull request from %s as a fork — read-only", async (_what, headRepository) => {
+      const { service } = rig({
+        row: ON_PULL_REQUEST,
+        pullRequest: { ...PULL_REQUEST, headRepository },
+      });
+
+      const started = await service.start(RUN, { worker: "engine-worker-b" });
+
+      expect(started.subject.pull_request?.fork).toBe(true);
+    });
+
+    it("reads no ticket, criteria or estimate by the pull request's number", async () => {
+      const { service, execution } = rig({ row: ON_PULL_REQUEST, pullRequest: PULL_REQUEST });
+
+      const started = await service.start(RUN, { worker: "engine-worker-b" });
+
+      expect(execution.ticketOf).not.toHaveBeenCalled();
+      expect(execution.acceptanceCriteriaOf).not.toHaveBeenCalled();
+      expect(execution.latestEstimate).not.toHaveBeenCalled();
+      expect(started).toMatchObject({
+        issue_body: null,
+        labels: [],
+        effort: null,
+        acceptance_criteria: [],
+      });
+    });
+
+    it("answers no pull request when the mirror row is gone, so the engine checks out nothing", async () => {
+      const { service } = rig({ row: ON_PULL_REQUEST });
+
+      const started = await service.start(RUN, { worker: "engine-worker-b" });
+
+      expect(started.subject).toEqual({ type: "pull_request", number: 514, pull_request: null });
+    });
+  });
+
   describe("starting", () => {
     it("takes a new epoch and answers everything the interpreter needs", async () => {
       const { service, execution, code, guardrails, runs } = rig();
@@ -213,6 +293,7 @@ describe("the run-execution service (#160)", () => {
         organization_id: ORG,
         issue_number: 482,
         issue_title: "Fix flaky CAN-bus telemetry test",
+        subject: { type: "issue", number: 482, pull_request: null },
         issue_body: "The CAN-bus test flakes.",
         labels: ["flaky", "telemetry"],
         effort: "m",

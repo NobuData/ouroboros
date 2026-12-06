@@ -20,7 +20,14 @@ import {
 } from "@/app/ui";
 
 import { Elapsed } from "./elapsed";
-import { type ActiveLoop, NO_VALUE, type Reading, activeLoops, moreActiveLoops } from "./view";
+import {
+  type ActiveLoop,
+  NO_VALUE,
+  PULL_REQUEST_LINK,
+  type Reading,
+  activeLoops,
+  moreActiveLoops,
+} from "./view";
 
 /**
  * *Active loops* ([#82](https://github.com/NobuData/ouroboros/issues/82)) — the mockup's `c-8`
@@ -233,24 +240,39 @@ const COLUMNS: readonly Column<ActiveLoop>[] = [
     key: "issue",
     header: "Issue",
     cell: (run) => (
-      // The whole cell is the link, so the number and the title lead to the same console.
-      <Link className="dash-run__issue" href={runPath(run.id, DASHBOARD_ORIGIN.id)}>
-        <span className="dash-run__number">{`#${run.issueNumber}`}</span>
+      <>
+        {/* The whole link is the row's: the number and the title lead to the same console. */}
+        <Link className="dash-run__issue" href={runPath(run.id, DASHBOARD_ORIGIN.id)}>
+          {/* `#482`, or `PR #514` for a run started on a pull request (#2114). */}
+          <span className="dash-run__number">{run.subject.label}</span>
+          {/*
+            A real space between the two, which the flex gap does not supply: a whitespace-only
+            text node is not laid out as a flex item, so this changes nothing on screen and
+            keeps a screen reader from reading "#482Fix flaky…" as one word. It is the mockup's
+            own `&nbsp;`, in the one form that survives both layouts.
+          */}{" "}
+          <span className="dash-run__title">{run.issueTitle}</span>
+          {/* A non-live row says so in words beside its title (DJ.3); a live row carries nothing. */}
+          {run.origin !== "live" && (
+            <>
+              {" "}
+              <OriginBadge className="dash-run__origin" origin={run.origin} />
+            </>
+          )}
+        </Link>
         {/*
-          A real space between the two, which the flex gap does not supply: a whitespace-only
-          text node is not laid out as a flex item, so this changes nothing on screen and
-          keeps a screen reader from reading "#482Fix flaky…" as one word. It is the mockup's
-          own `&nbsp;`, in the one form that survives both layouts.
-        */}{" "}
-        <span className="dash-run__title">{run.issueTitle}</span>
-        {/* A non-live row says so in words beside its title (DJ.3); a live row carries nothing. */}
-        {run.origin !== "live" && (
+          A run started on a pull request (#2114) names it beside the console link: the pull
+          request's own page, as a second link rather than a link inside a link.
+        */}
+        {run.subject.href !== null && (
           <>
             {" "}
-            <OriginBadge className="dash-run__origin" origin={run.origin} />
+            <Link className="dash-run__pr" href={run.subject.href}>
+              {PULL_REQUEST_LINK}
+            </Link>
           </>
         )}
-      </Link>
+      </>
     ),
   },
   {

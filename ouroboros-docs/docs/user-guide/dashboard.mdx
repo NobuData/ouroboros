@@ -52,7 +52,8 @@ nothing is guessed. For trends over longer ranges, see [Insights](./insights.mdx
 **Active loops** lists every run in flight, with a **live** tag while there are any:
 
 - **Issue** — the issue's number and title. Choose it to open that loop's
-  [run console](./runs/console.mdx).
+  [run console](./runs/console.mdx). A loop that was started on a pull request shows
+  **PR #514** instead, with **View pull request** beside it.
 - **Workflow** — the workflow running it.
 - **Stage** — the stage it is in and how far along the workflow it is, such as
   **Implementing · 4/6**, with a bar.
@@ -130,6 +131,10 @@ Ouroboros installation.
 up, each with its size (**XS** to **XL**) and the workflow that will run it. When more are
 waiting than fit, a button such as **+7 queued →** shows how many more. Both it and
 **Manage queue →** open [Issues](./issues.mdx), where you queue and size issues.
+
+A workflow queued on a pull request waits here too, shown as **PR #514** rather than **#514**;
+its number links to the pull request's page (see
+[Running a workflow on a pull request](./pull-requests.mdx#running-a-workflow-on-a-pull-request)).
 
 ## A new workspace
 

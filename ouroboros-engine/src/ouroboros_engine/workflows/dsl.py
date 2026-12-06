@@ -136,6 +136,8 @@ class Trigger(_Model):
     """What starts a run — decision **P8**, structured rather than free code."""
 
     event: Literal["ticket_queued"]
+    subject: Literal["issue", "pull_request"] | None = None
+    """What a run is about (FQ.1, #2114). ``None`` is an issue — every document before the field."""
     conditions: TriggerConditions
 
 

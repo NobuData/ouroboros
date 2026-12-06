@@ -57,7 +57,14 @@
  */
 
 import type { QueueWorkflowPinReason } from "../db/schema";
-import { EffortSchema, type Effort, type SourceKind, type TriggerSpec } from "./dsl.schema";
+import {
+  DEFAULT_TRIGGER_SUBJECT,
+  EffortSchema,
+  type Effort,
+  type SourceKind,
+  type TriggerSpec,
+  type TriggerSubject,
+} from "./dsl.schema";
 
 /** Every effort, smallest first — a position in this list is a rank. */
 const EFFORT_ORDER: readonly Effort[] = EffortSchema.options;
@@ -126,6 +133,16 @@ export interface WorkflowPin {
 }
 
 /**
+ * What a trigger's runs are about.
+ *
+ * @param trigger - A workflow's root `trigger`.
+ * @returns Its `subject`, or `issue` when it names none.
+ */
+export function triggerSubject(trigger: Pick<TriggerSpec, "subject">): TriggerSubject {
+  return trigger.subject ?? DEFAULT_TRIGGER_SUBJECT;
+}
+
+/**
  * Does a trigger fire for a ticket?
  *
  * @param trigger - A workflow's root `trigger`, already validated against `TriggerSchema`.
@@ -133,6 +150,9 @@ export interface WorkflowPin {
  * @returns `true` when every present condition holds — including when there are none.
  */
 export function triggerMatches(trigger: TriggerSpec, facts: TicketFacts): boolean {
+  // A workflow about pull requests claims no ticket (FQ.1, #2114): it is started on a pull request.
+  if (triggerSubject(trigger) !== "issue") return false;
+
   const { effort_lte: effortLte, labels, source } = trigger.conditions;
 
   if (effortLte !== undefined) {

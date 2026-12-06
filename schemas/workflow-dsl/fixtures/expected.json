@@ -92,6 +92,14 @@
       "warnings": []
     },
     {
+      "name": "pull-request-subject",
+      "about": "A trigger that declares the pull_request subject (#2114): a workflow started on an existing pull request rather than claimed by a ticket.",
+      "document": "valid/pull-request-subject.json",
+      "valid": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
       "name": "infra-bare",
       "about": "An infra stage with neither a pool nor a command, which the issue specifies as legal.",
       "document": "valid/infra-bare.json",
@@ -656,6 +664,19 @@
             "from": "build",
             "to": "done"
           }
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "trigger-subject-unknown",
+      "about": "The trigger's subject is a closed pair, issue or pull_request (#2114); an event name is not a subject.",
+      "document": "invalid/trigger-subject-unknown.json",
+      "valid": false,
+      "errors": [
+        {
+          "code": "schema.enum",
+          "path": "/trigger/subject"
         }
       ],
       "warnings": []

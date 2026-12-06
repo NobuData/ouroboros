@@ -17,7 +17,7 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: () => {} }));
 
-const { readEpics, readPr, runPullRequests } = await import("@/app/prs/data");
+const { readEpics, readPr, readRunWorkflows, runPullRequests } = await import("@/app/prs/data");
 
 describe("readPr", () => {
   it("finds the page of the PR the id names, and says when it was read (#370)", async () => {
@@ -97,6 +97,42 @@ describe("runPullRequests", () => {
     await expect(
       runPullRequests([SEEDED_RUN_ID], vi.fn().mockRejectedValue(bug)),
     ).rejects.toBe(bug);
+  });
+});
+
+describe("readRunWorkflows (#2114)", () => {
+  /** A rail entry, reduced to what the reader reads. */
+  function entry(slug: string, over: Record<string, unknown> = {}) {
+    return { slug, name: `The ${slug} loop`, status: "active", currentVersion: 3, ...over };
+  }
+
+  it("offers the active workflows that have a published version, by slug and name, in order", async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValue([
+        entry("code-review"),
+        entry("draft-only", { currentVersion: null }),
+        entry("paused-loop", { status: "paused" }),
+        entry("fix-code"),
+      ]);
+
+    expect(await readRunWorkflows(read)).toEqual([
+      { slug: "code-review", name: "The code-review loop" },
+      { slug: "fix-code", name: "The fix-code loop" },
+    ]);
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it("answers none for a workspace with nothing published — which is not a failed read", async () => {
+    expect(await readRunWorkflows(vi.fn().mockResolvedValue([]))).toEqual([]);
+  });
+
+  it("is best-effort: a refused read is null, so the page is still drawn, and a bug is rethrown", async () => {
+    const down = new ApiError(503, "unavailable", "The database is down.");
+    expect(await readRunWorkflows(vi.fn().mockRejectedValue(down))).toBeNull();
+
+    const bug = new TypeError("x is undefined");
+    await expect(readRunWorkflows(vi.fn().mockRejectedValue(bug))).rejects.toBe(bug);
   });
 });
 

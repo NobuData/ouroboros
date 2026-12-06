@@ -1,7 +1,7 @@
 import { ConflictError } from "../errors/error.envelope";
 import type { AdmitNext } from "../admission/admission.service";
 import type { AppConfigService } from "../config/config.service";
-import type { QueueItem, WorkspaceLifecycleState } from "../db/schema";
+import type { PullRequestState, QueueItem, WorkspaceLifecycleState } from "../db/schema";
 import type { WorkspaceStateReader } from "../lifecycle/lifecycle.state";
 import type { ClaimQueueItemDto } from "./ingest.dto";
 import type { IngestRepository } from "./ingest.repository";
@@ -36,6 +36,8 @@ function item(overrides: Partial<QueueItem> = {}): QueueItem {
     claim_key: null,
     confirmed_at: null,
     confirmed_by: null,
+    subject_type: "issue",
+    pull_request_id: null,
     ...overrides,
   };
 }
@@ -65,6 +67,8 @@ function rig(
     admitted?: AdmitNext;
     leasedBy?: QueueItem | undefined;
     ticket?: typeof TICKET | undefined;
+    /** The mirror row a pull-request item names (#2114); absent when it is gone. */
+    pullRequest?: { source: string; number: number; state: PullRequestState };
   } = {},
 ) {
   const repository = {
@@ -77,6 +81,8 @@ function rig(
     ),
     ticketOfQueuedIssue: jest.fn().mockResolvedValue("ticket" in options ? options.ticket : TICKET),
     pinnedDefinition: jest.fn().mockResolvedValue({ definition: PINNED }),
+    pullRequestOfQueueItem: jest.fn().mockResolvedValue(options.pullRequest),
+    removeQueueItem: jest.fn().mockResolvedValue(undefined),
   };
   const config = {
     liveExecutionEnabled: options.live ?? true,
@@ -126,9 +132,11 @@ describe("claiming the head of a workspace's queue (#91)", () => {
       repository: "5eed0003-0000-4000-8000-000000000001",
       issueNumber: 482,
       issueTitle: "Fix flaky CAN-bus telemetry test",
+      subject: "issue",
       workflow: { tag: "standard-fix", version: 14 },
       playbookId: null,
       ticket: TICKET,
+      pullRequest: null,
       model: "coder-max",
     });
   });
@@ -285,4 +293,98 @@ describe("claiming the head of a workspace's queue (#91)", () => {
       expect(repository.lease).toHaveBeenCalled();
     });
   });
+});
+
+/** FQ.1 (#2114): an item queued against a pull request. */
+describe("claiming an item queued against a pull request (#2114)", () => {
+  const PR_ID = "5eed007c-0000-4000-8000-000000000514";
+  const PR_SOURCE = "5eed0030-0000-4000-8000-000000000001";
+  const PR_ITEM = item({
+    id: "5eed0008-0000-4000-8000-000000000514",
+    issue_number: 514,
+    issue_title: "can: fix flaky telemetry frame order under ISR load",
+    subject_type: "pull_request",
+    pull_request_id: PR_ID,
+    workflow_tag: "code-review",
+  });
+
+  /** A rig whose lease keeps the item's own columns, as the real update does. */
+  function pullRequestRig(options: Parameters<typeof rig>[0] = {}) {
+    const built = rig({ admitted: { refused: null, item: PR_ITEM } as AdmitNext, ...options });
+
+    built.repository.lease.mockImplementation(
+      async (_trx: unknown, id: string, lease: Partial<QueueItem>) =>
+        Promise.resolve({ ...PR_ITEM, id, ...lease }),
+    );
+
+    return built;
+  }
+
+  it("answers the pull request to open the run on, and no ticket", async () => {
+    const { service, repository } = pullRequestRig({
+      pullRequest: { source: PR_SOURCE, number: 514, state: "open" },
+    });
+
+    const claimed = await service.claim(REQUEST, NOW);
+
+    expect(claimed).toMatchObject({
+      id: PR_ITEM.id,
+      issueNumber: 514,
+      subject: "pull_request",
+      ticket: null,
+      pullRequest: { source: PR_SOURCE, number: 514 },
+    });
+    expect(repository.ticketOfQueuedIssue).not.toHaveBeenCalled();
+    expect(repository.removeQueueItem).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, { source: string; number: number; state: PullRequestState } | undefined]>([
+    ["has merged", { source: PR_SOURCE, number: 514, state: "merged" }],
+    ["has closed", { source: PR_SOURCE, number: 514, state: "closed" }],
+    ["is no longer mirrored", undefined],
+  ])("drops an item whose pull request %s, and admits the next", async (_why, pullRequest) => {
+    const next = item({ id: "5eed0008-0000-4000-8000-000000000002" });
+    const { service, repository, admission } = pullRequestRig({ pullRequest });
+    admission.admitNext
+      .mockResolvedValueOnce({ refused: null, item: PR_ITEM })
+      .mockResolvedValueOnce({ refused: null, item: next });
+    repository.lease.mockImplementation(
+      async (_trx: unknown, id: string, lease: Partial<QueueItem>) =>
+        Promise.resolve(item({ id, ...lease })),
+    );
+
+    const claimed = await service.claim(REQUEST, NOW);
+
+    expect(repository.removeQueueItem).toHaveBeenCalledWith("trx", PR_ITEM);
+    expect(admission.admitNext).toHaveBeenCalledTimes(2);
+    expect(claimed?.id).toBe(next.id);
+    expect(claimed?.subject).toBe("issue");
+  });
+
+  it("answers nothing when the dropped item was the last one", async () => {
+    const { service, repository, admission } = pullRequestRig({
+      pullRequest: { source: PR_SOURCE, number: 514, state: "merged" },
+    });
+    admission.admitNext
+      .mockResolvedValueOnce({ refused: null, item: PR_ITEM })
+      .mockResolvedValueOnce({ refused: null, item: undefined });
+
+    await expect(service.claim(REQUEST, NOW)).resolves.toBeUndefined();
+    expect(repository.removeQueueItem).toHaveBeenCalledTimes(1);
+    expect(repository.lease).not.toHaveBeenCalled();
+  });
+
+  it.each(["workspace_paused", "concurrency_ceiling", "no_executor"] as const)(
+    "is refused for %s exactly as an issue's item is — admission is asked first",
+    async (reason) => {
+      const { service, repository } = pullRequestRig({
+        admitted: { refused: reason, taken: 2, ceiling: 2 } as AdmitNext,
+        pullRequest: { source: PR_SOURCE, number: 514, state: "open" },
+      });
+
+      await expect(service.claim(REQUEST, NOW)).rejects.toMatchObject({ code: reason });
+      expect(repository.pullRequestOfQueueItem).not.toHaveBeenCalled();
+      expect(repository.lease).not.toHaveBeenCalled();
+    },
+  );
 });

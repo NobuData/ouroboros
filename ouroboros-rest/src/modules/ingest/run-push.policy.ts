@@ -10,13 +10,22 @@
  *
  * ```
  * 1  force_push_refused     the request asked for force
- * 2  branch_mismatch        branch ≠ runs.branch_name
- * 3  not_a_run_branch       the run's branch is not ouro/run-…
+ * 2  branch_mismatch        branch ≠ the run's one branch (below)
+ * 3  not_a_run_branch       an issue run's branch is not ouro/run-…
+ *    fork_pull_request      a pull-request run's pull request comes from a fork
  * 4  default_branch         branch = github_repos.default_branch
  * 5  changes_not_evaluated  the change-set is not the run's latest, or a check is missing or pending
  * 6  guardrail_blocking     a latest check failed in block mode
  * 7  github_not_configured  the workspace has no GitHub token
  * ```
+ *
+ * **A run has exactly one branch it may push, and which one depends on its subject** (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)). A run about an issue pushes the
+ * branch it cut — `runs.branch_name`, which must be `ouro/run-…`. A run about a pull request
+ * pushes that pull request's head branch, **read from the mirror row the run links**, never from
+ * `runs.branch_name` alone: the pattern cannot vouch for a branch a person named, so the mirror
+ * has to. Such a run whose mirror row is gone has no branch at all, and a pull request from a
+ * fork has one it may not write to. Force and every other ref stay refused for both.
  *
  * **"Evaluated" means every check has judged this change-set.** The guardrail service (#305)
  * writes all four checks together on each non-empty change-set report, stamping the three
@@ -27,17 +36,19 @@
  */
 
 import type { DomainError } from "../errors/error.envelope";
-import type { GuardrailCheck, GuardrailMode, GuardrailVerdict } from "../db/schema";
+import type { GuardrailCheck, GuardrailMode, GuardrailVerdict, RunSubjectType } from "../db/schema";
 import { GUARDRAIL_CHECKS } from "../db/schema";
 import {
   branchMismatch,
   changesNotEvaluated,
   defaultBranch,
   forcePushRefused,
+  forkPullRequest,
   githubNotConfigured,
   guardrailBlocking,
   notARunBranch,
 } from "./run-push.errors";
+import { isForkPullRequest } from "./run-subject";
 
 /** The only branches Ouroboros pushes: `ouro/run-<run id>-<issue>` and its kin. */
 export const RUN_BRANCH_PATTERN = /^ouro\/run-[A-Za-z0-9_-]+$/;
@@ -54,6 +65,16 @@ export interface LatestGuardrail {
   readonly changeSetSeq: number | null;
 }
 
+/** The pull request a run is about, as the push grant reads it (#2114). */
+export interface PushPullRequest {
+  /** `pull_requests.head_branch` — the one branch such a run may push. */
+  readonly headBranch: string;
+  /** `pull_requests.head_repository` — `owner/name`, or null when the mirror does not say. */
+  readonly headRepository: string | null;
+  /** The repository the pull request targets — the run's own — as `owner/name`. */
+  readonly repository: string;
+}
+
 /** Everything the refusals are decided from. */
 export interface PushFacts {
   /** The branch the engine asked to push. */
@@ -64,6 +85,16 @@ export interface PushFacts {
   readonly changeSetSeq: number;
   /** `runs.branch_name`. */
   readonly runBranch: string | null;
+  /**
+   * What the run is about — `runs.subject_type`. Absent means an issue, which is every run
+   * before #2114.
+   */
+  readonly subject?: RunSubjectType;
+  /**
+   * The pull request a `pull_request` run links, or null when it links none (its mirror row was
+   * deleted). Not read for an issue run.
+   */
+  readonly pullRequest?: PushPullRequest | null;
   /** `runs.change_set_seq` — the run's latest reported change-set. */
   readonly runChangeSetSeq: number;
   /** `github_repos.default_branch`, when known. */
@@ -87,12 +118,29 @@ export function pushRefusal(facts: PushFacts): DomainError | undefined {
     return forcePushRefused(branch);
   }
 
-  if (facts.runBranch === null || branch !== facts.runBranch) {
-    return branchMismatch(branch, facts.runBranch);
-  }
+  if (facts.subject === "pull_request") {
+    const pullRequest = facts.pullRequest ?? null;
+    // Both must agree: the mirror says which branch, and the run was opened on that branch.
+    const allowed =
+      pullRequest !== null && pullRequest.headBranch === facts.runBranch
+        ? pullRequest.headBranch
+        : null;
 
-  if (!RUN_BRANCH_PATTERN.test(branch)) {
-    return notARunBranch(branch);
+    if (pullRequest === null || allowed === null || branch !== allowed) {
+      return branchMismatch(branch, allowed);
+    }
+
+    if (isForkPullRequest(pullRequest.headRepository, pullRequest.repository)) {
+      return forkPullRequest(branch, pullRequest.headRepository);
+    }
+  } else {
+    if (facts.runBranch === null || branch !== facts.runBranch) {
+      return branchMismatch(branch, facts.runBranch);
+    }
+
+    if (!RUN_BRANCH_PATTERN.test(branch)) {
+      return notARunBranch(branch);
+    }
   }
 
   if (facts.defaultBranch !== null && branch === facts.defaultBranch) {

@@ -176,6 +176,14 @@ export interface PullRequestSnapshot {
    * `false`.
    */
   readonly draft: boolean;
+  /**
+   * `owner/name` of the repository the head branch lives in — the PR's own repository for an
+   * ordinary PR, another one for a PR from a fork, and `null` when the host no longer has it (a
+   * deleted fork). The mirror writes it on every sync (V161, FQ.1
+   * [#2114](https://github.com/NobuData/ouroboros/issues/2114)); a run may push to a PR's head
+   * branch only when this names the repository the PR targets.
+   */
+  readonly headRepository: string | null;
   /** When the host last changed it. */
   readonly updatedAt: Date;
 }

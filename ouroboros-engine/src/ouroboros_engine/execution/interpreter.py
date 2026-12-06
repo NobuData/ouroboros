@@ -71,7 +71,12 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
-from ouroboros_engine.code.clones import CloneError, CloneStore, RepositoryRef
+from ouroboros_engine.code.clones import (
+    CloneError,
+    CloneStore,
+    RepositoryRef,
+    pull_head_ref,
+)
 from ouroboros_engine.code.repo import RefNotFoundError
 from ouroboros_engine.control_plane.client import ControlPlaneError
 from ouroboros_engine.control_plane.execution import FinishOutcome, RunStarted
@@ -306,6 +311,17 @@ class Interpreter:
             )
             return
         run.graph = WorkflowGraph(verdict.document)
+        pull_request = run.started.pull_request
+        if run.started.on_pull_request and pull_request is None:
+            # The mirror row is gone: there is no head branch to check out, and cutting a
+            # branch of the run's own would be a different run than the one that was queued.
+            await self._end(
+                run,
+                "failed",
+                f"Pull request #{run.started.issue_number} is no longer mirrored, so its "
+                "head branch cannot be checked out.",
+            )
+            return
         try:
             base_commit = run.started.base_commit or await self._base_commit(run)
             run.workspace = await asyncio.to_thread(
@@ -315,6 +331,12 @@ class Interpreter:
                     issue_number=run.started.issue_number,
                     base_commit=base_commit,
                     repository=repository_ref(run.started),
+                    head_branch=None
+                    if pull_request is None
+                    else pull_request.head_branch,
+                    fetch_refs=()
+                    if pull_request is None
+                    else (pull_head_ref(pull_request.number),),
                 ),
             )
             await self._walk(run)
@@ -339,10 +361,19 @@ class Interpreter:
             run: The execution.
 
         Returns:
-            The default branch's commit, 40-hex.
+            The default branch's commit, 40-hex — or, for a run about a pull request (FQ.1,
+            #2114), that pull request's head commit as the host has it now.
         """
         ref = repository_ref(run.started)
-        branch = run.started.repository.default_branch or "HEAD"
+        pull_request = run.started.pull_request
+        # ``refs/pull/<n>/head`` names the head whether the branch is in the repository or in
+        # a fork, and is fetched by name: a clone mirrors only branches and tags otherwise.
+        extra = () if pull_request is None else (pull_head_ref(pull_request.number),)
+        branch = (
+            run.started.repository.default_branch or "HEAD"
+            if pull_request is None
+            else extra[0].decode("ascii")
+        )
 
         def resolve() -> str:
             """Open the clone and read the branch's commit.
@@ -350,7 +381,11 @@ class Interpreter:
             Returns:
                 The commit id.
             """
-            opened = self._clones.open(ref)
+            # Forced for a pull request: its head is whatever was pushed last, and a clone
+            # still inside its refresh window would answer a commit the head has moved off.
+            opened = self._clones.open(
+                ref, force=pull_request is not None, extra_refs=extra
+            )
             try:
                 return opened.repo.resolve(branch)
             finally:
@@ -601,6 +636,7 @@ class Interpreter:
             started.issue_title,
             started.issue_body,
             started.acceptance_criteria,
+            started.pull_request,
         )
         context = StageContext(
             run_id=started.run_id,
@@ -1175,7 +1211,16 @@ class Interpreter:
         if not await self._publish(run, node.id):
             return
         reason = unpublished
-        if self._publisher is not None:
+        pull_request = run.started.pull_request
+        if self._publisher is not None and pull_request is not None:
+            # A run about a pull request opens none (FQ.1, #2114): what it had to say is on
+            # that pull request's own branch now, or — for a review, or a fork — nowhere new.
+            pushed = run.workspace.published() is not None
+            reason = (
+                f"{lead}; {'pushed to' if pushed else 'nothing was pushed to'} pull request "
+                f"#{pull_request.number}: {pull_request.url}."
+            )
+        elif self._publisher is not None:
             opened = await self._open_pull_request(run, node.id)
             if opened is None:
                 return
@@ -1328,12 +1373,18 @@ def _publish_run(run: _Run) -> PublishRun:
         for node in run.graph.document.nodes
         if isinstance(node.config, LlmConfig)
     }
+    pull_request = started.pull_request
     return PublishRun(
         run_id=started.run_id,
         issue_number=started.issue_number,
         issue_title=started.issue_title,
-        branch=started.branch_name
-        or f"ouro/run-{started.run_id}-{started.issue_number}",
+        # The pull request's head branch for a run about one — the control plane's word for
+        # it, and the branch the tree was checked out on. Never a generated name.
+        branch=pull_request.head_branch
+        if pull_request is not None
+        else started.branch_name or f"ouro/run-{started.run_id}-{started.issue_number}",
+        pull_request=pull_request is not None,
+        fork=pull_request is not None and pull_request.fork,
         workflow_tag=started.workflow.tag,
         workflow_version=started.workflow.version,
         default_alias=started.model,

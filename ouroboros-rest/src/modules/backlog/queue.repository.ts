@@ -122,6 +122,13 @@ export interface QueueAppendRow {
    * item waits as `needs_confirmation`.
    */
   readonly confirmedBy?: string | null;
+  /**
+   * The mirrored pull request the row is queued against (V160, FQ.1
+   * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — which makes the row's subject a
+   * `pull_request`, and its `issueNumber` and `issueTitle` that pull request's. Absent or `null`
+   * for an issue, which is every row this file wrote before.
+   */
+  readonly pullRequestId?: string | null;
 }
 
 @Injectable()
@@ -207,6 +214,9 @@ export class BacklogQueueRepository {
       .selectFrom("queue_items")
       .select("issue_number")
       .where("organization_id", "=", organizationId)
+      // The key's own scope since V160 (#2114): a queued pull request that shares a number with
+      // an issue of another repository is not that issue, and does not make it *already queued*.
+      .where("subject_type", "=", "issue")
       .where("issue_number", "in", [...numbers])
       .execute();
 
@@ -247,6 +257,11 @@ export class BacklogQueueRepository {
                 playbook_id: row.playbookId ?? null,
                 confirmed_by: row.confirmedBy ?? null,
                 confirmed_at: (row.confirmedBy ?? null) === null ? null : new Date(),
+                subject_type:
+                  (row.pullRequestId ?? null) === null
+                    ? ("issue" as const)
+                    : ("pull_request" as const),
+                pull_request_id: row.pullRequestId ?? null,
               })),
             )
             .returningAll()

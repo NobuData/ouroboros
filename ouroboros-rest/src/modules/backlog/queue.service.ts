@@ -102,6 +102,25 @@ export interface QueueLaunch {
   readonly playbookId: string;
 }
 
+/** The size chip a queued pull request carries — it has no estimate to take one from (#2114). */
+export const PULL_REQUEST_EFFORT: QueueAppendRow["effort"] = "m";
+
+/** What {@link BacklogQueueService.queuePullRequest} appends. */
+export interface QueuePullRequestTarget {
+  /** `pull_requests.id` — the mirror row the item is queued against. */
+  readonly pullRequestId: string;
+  /** `github_repos.id` — the repository the pull request targets. */
+  readonly githubRepoId: string;
+  /** The host's number. */
+  readonly number: number;
+  /** The pull request's title, copied into the row. */
+  readonly title: string;
+  /** The workflow's slug. */
+  readonly workflow: string;
+  /** The workflow's published version in force, which the row pins. */
+  readonly workflowVersion: number;
+}
+
 /** A candidate that passed every check — the four nullable fields narrowed by having done so. */
 interface QueueableIssue extends QueueCandidate {
   readonly effort: NonNullable<QueueCandidate["effort"]>;
@@ -216,6 +235,58 @@ export class BacklogQueueService {
       // also removed while this request was failing over it — three writers in one instant, and
       // an empty list is more honest than a guess about which of them collided.
       throw queueIssuesConflict(await this.conflicts(organizationId, queueable));
+    }
+  }
+
+  /**
+   * Queue one workflow against one pull request (FQ.1,
+   * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — the same write, confirmation
+   * and waiting reasons as a queued issue, for a row whose subject is a pull request.
+   *
+   * The caller (`pull-requests/run/`) has already found and synced the pull request and held the
+   * workflow to the workspace's vocabulary and to a `pull_request` trigger; what stays here is
+   * what must not have two implementations — who confirms an enqueue, the positioned append and
+   * why the item waits.
+   *
+   * @param organizationId - The workspace, established by the tenant guard.
+   * @param target - The pull request, its repository and the workflow pin to queue it under.
+   * @param caller - The signed-in person queueing, when one is — see {@link queueSelection}.
+   * @returns The created queue item, with why it is waiting, or `undefined` when the queue
+   *   already holds an item for that pull request (`queue_items_organization_issue_key`).
+   */
+  async queuePullRequest(
+    organizationId: string,
+    target: QueuePullRequestTarget,
+    caller?: { readonly userId: string; readonly roles: readonly string[] },
+  ): Promise<QueueItemSummary | undefined> {
+    const confirmedBy = await this.admission.confirmerFor(organizationId, caller);
+
+    try {
+      const appended = await this.queue.append(organizationId, [
+        {
+          githubRepoId: target.githubRepoId,
+          issueNumber: target.number,
+          issueTitle: target.title,
+          // A pull request is not sized: the queue's column is `not null`, so it takes the same
+          // middle chip a re-queued, never-estimated issue takes, and no estimate.
+          effort: PULL_REQUEST_EFFORT,
+          workflowTag: target.workflow,
+          workflowVersion: target.workflowVersion,
+          workflowPinReason: "explicit",
+          estMinutes: null,
+          pullRequestId: target.pullRequestId,
+          confirmedBy,
+        },
+      ]);
+      const [summary] = await this.admission.summaries(organizationId, appended);
+
+      return summary;
+    } catch (error) {
+      if (!isQueuedTwice(error)) {
+        throw error;
+      }
+
+      return undefined;
     }
   }
 

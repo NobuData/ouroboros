@@ -66,7 +66,7 @@ describe("fixtures — the trigger block", () => {
   it.each<[string, string, string[]]>([
     ["defineLoop's keys", loop("  ¦"), ["dsl", "trigger", "stages"]],
     ["the dsl version", loop('  dsl: "¦'), ["1.0"]],
-    ["the trigger's keys", loop("  trigger: {\n    ¦"), ["on", "when"]],
+    ["the trigger's keys", loop("  trigger: {\n    ¦"), ["on", "subject", "when"]],
     ["the event", loop("  trigger: {\n    on: ¦"), ["issue.queued"]],
     [
       "the condition forms",

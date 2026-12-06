@@ -142,10 +142,41 @@ def test_claim_opens_the_run_from_the_lease_and_executes_it() -> None:
     assert executed.runs == [RUN]
 
 
+def test_claim_opens_a_pull_request_item_on_its_pull_request_not_a_ticket() -> None:
+    # FQ.1 (#2114): an item queued against a pull request has no ticket by design.
+    control = _control()
+    control.claimed = QueueItemClaimed.model_validate(
+        {
+            **CLAIMED,
+            "subject": "pull_request",
+            "ticket": None,
+            "pullRequest": {"source": "source-1", "number": 7},
+        }
+    )
+    control.opened = RunOpened.model_validate(OPENED)
+    registry = ExecutorRegistry()
+    registry.register("native", _native)
+    executed = Executed()
+    executed.release.set()
+    worker = ExecutionWorker(control, registry, executed, worker="engine-a")
+
+    answer = worker.claim("acme")
+
+    assert (answer.claimed, answer.run_id, answer.reason) == (True, RUN, None)
+    opened = control.bodies("open_run")[0]
+    assert opened.ticket is None
+    assert (opened.pull_request.source, opened.pull_request.number) == ("source-1", 7)
+    assert opened.queue_item.id == "queue-1", (
+        "always opened from the item it was queued on"
+    )
+    assert worker.wait(RUN, 5)
+
+
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
         ({"ticket": None}, "ticket_missing"),
+        ({"subject": "pull_request", "ticket": None}, "pull_request_missing"),
         (
             {"workflow": {"tag": "docs-loop", "version": None}},
             "workflow_version_missing",

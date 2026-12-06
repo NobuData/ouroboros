@@ -91,6 +91,10 @@
       "required": ["event", "conditions"],
       "properties": {
         "event": { "enum": ["ticket_queued"] },
+        "subject": {
+          "description": "What a run of this workflow is about. An issue when absent, which is every document written before the field existed. A pull_request workflow is started on an existing pull request: its run checks out that pull request's head branch and may push to that branch and no other.",
+          "enum": ["issue", "pull_request"]
+        },
         "conditions": {
           "description": "All present conditions must hold. An empty object is a trigger that fires on every occurrence of the event, which is a thing an author may legitimately mean.",
           "type": "object",

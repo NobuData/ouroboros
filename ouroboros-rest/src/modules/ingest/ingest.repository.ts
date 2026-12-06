@@ -42,8 +42,9 @@ import { sql, type Kysely, type Transaction } from "kysely";
 import { DatabaseService } from "../db/db.service";
 import type {
   DataOrigin,
-  QueueItem,
   Database,
+  PullRequestState,
+  QueueItem,
   Run,
   RunFileStatus,
   RunIngestOperation,
@@ -51,6 +52,7 @@ import type {
   RunStageReturnKind,
   RunStageReturnReason,
   RunStageStatus,
+  RunSubjectType,
 } from "../db/schema";
 import { readSpendTotals, type SpendTotals } from "../runs/run.spend";
 import { enqueueRunEvent } from "../webhooks/webhook.run-events";
@@ -66,6 +68,22 @@ export interface TicketResolution {
   readonly externalId: string;
   /** The title, which `runs.issue_title` freezes a copy of. */
   readonly title: string;
+}
+
+/** The mirrored pull request a run is opened on, reduced to what a run needs from it (#2114). */
+export interface PullRequestResolution {
+  /** `pull_requests.id` — what the run links. */
+  readonly id: string;
+  /** The workspace — resolved, never claimed. */
+  readonly organizationId: string;
+  /** The host's number, which `runs.issue_number` carries. */
+  readonly number: number;
+  /** The title, which `runs.issue_title` freezes a copy of. */
+  readonly title: string;
+  /** The head branch — the run's branch, and the only one it may push to. */
+  readonly headBranch: string;
+  /** Where the pull request stands. */
+  readonly state: PullRequestState;
 }
 
 /** What a stage's current row says, or the absence of one. */
@@ -195,6 +213,39 @@ export class IngestRepository {
       externalId: row.external_id,
       title: row.title,
     }));
+  }
+
+  /**
+   * The mirrored pull request a run is being opened on (FQ.1, #2114).
+   *
+   * @param writer - The transaction.
+   * @param source - `ticket_sources.id`.
+   * @param number - The host's number. With the source it is `pull_requests`' natural key, so at
+   *   most one row matches.
+   * @returns The pull request, or `undefined` when the mirror holds none by that key.
+   */
+  async pullRequestByNumber(
+    writer: Writer,
+    source: string,
+    number: number,
+  ): Promise<PullRequestResolution | undefined> {
+    const row = await writer
+      .selectFrom("pull_requests")
+      .select(["id", "organization_id", "external_number", "title", "head_branch", "state"])
+      .where("source_id", "=", source)
+      .where("external_number", "=", number)
+      .executeTakeFirst();
+
+    return row === undefined
+      ? undefined
+      : {
+          id: row.id,
+          organizationId: row.organization_id,
+          number: row.external_number,
+          title: row.title,
+          headBranch: row.head_branch,
+          state: row.state,
+        };
   }
 
   /**
@@ -336,6 +387,10 @@ export class IngestRepository {
       queue_item_id?: string | null;
       /** The person who confirmed that item (V151, #1310), or null. */
       started_by?: string | null;
+      /** What the run is about (V160, #2114); an issue when not said. */
+      subject_type?: RunSubjectType;
+      /** The pull request a `pull_request` run was opened on (V160, #2114), or null. */
+      pull_request_id?: string | null;
     },
   ): Promise<Run> {
     return writer
@@ -383,6 +438,8 @@ export class IngestRepository {
       .select("playbook_id")
       .where("organization_id", "=", pin.organizationId)
       .where("github_repo_id", "=", pin.githubRepoId)
+      // A playbook launches issues: a queued pull request sharing the number is not one (#2114).
+      .where("subject_type", "=", "issue")
       .where("issue_number", "=", pin.issueNumber)
       .where("workflow_tag", "=", pin.workflowTag)
       .where("workflow_version", "=", pin.workflowVersion)
@@ -1038,5 +1095,23 @@ export class IngestRepository {
       .executeTakeFirst();
 
     return row;
+  }
+
+  /**
+   * The pull request a queue item is queued against, as the open names it (FQ.1, #2114).
+   *
+   * @param writer - The transaction.
+   * @param pullRequest - `queue_items.pull_request_id`.
+   * @returns The mirror row's source, number and state, or `undefined` when it is gone.
+   */
+  async pullRequestOfQueueItem(
+    writer: Writer,
+    pullRequest: string,
+  ): Promise<{ source: string; number: number; state: PullRequestState } | undefined> {
+    return writer
+      .selectFrom("pull_requests")
+      .select(["source_id as source", "external_number as number", "state"])
+      .where("id", "=", pullRequest)
+      .executeTakeFirst();
   }
 }

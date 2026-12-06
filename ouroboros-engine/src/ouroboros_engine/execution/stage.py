@@ -19,7 +19,10 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from typing import Final
 
-from ouroboros_engine.control_plane.execution import AcceptanceCriterion
+from ouroboros_engine.control_plane.execution import (
+    AcceptanceCriterion,
+    StartedPullRequest,
+)
 from ouroboros_engine.execution.events import FileChange, StageEvent, ToolResultEvent
 from ouroboros_engine.execution.policy import ToolPolicy
 from ouroboros_engine.execution.reporter import RunLostError, RunReporter
@@ -59,6 +62,7 @@ def render_prompt(
     title: str,
     body: str | None,
     acceptance_criteria: Sequence[AcceptanceCriterion] = (),
+    pull_request: StartedPullRequest | None = None,
 ) -> str:
     """The prompt one attempt runs with.
 
@@ -68,17 +72,35 @@ def render_prompt(
     untrusted, whose text cannot close the block early. The Knowledge context manifest is
     not part of it yet (a DH.3 follow-up).
 
+    For a run about a pull request (FQ.1, #2114) the block names the pull request instead:
+    its number and title, the branch the working tree is checked out on, the branch it merges
+    into — what a review compares against — and, for a fork, that it is read-only. All of it
+    is the host's data and stays inside the untrusted block like the rest.
+
     Args:
         config: The stage.
-        issue_number: The issue's number.
+        issue_number: The issue's number — or the pull request's, when ``pull_request`` is set.
         title: Its title.
         body: Its body, or ``None``.
         acceptance_criteria: Its imported acceptance criteria, in order.
+        pull_request: The pull request the run is about, or ``None`` for an issue.
 
     Returns:
         The prompt.
     """
-    lines = [f"Issue #{issue_number}: {title.strip()}"]
+    if pull_request is None:
+        lines = [f"Issue #{issue_number}: {title.strip()}"]
+    else:
+        lines = [
+            f"Pull request #{pull_request.number}: {title.strip()}",
+            f"Head branch (checked out): {pull_request.head_branch}",
+            f"Base branch: {pull_request.base_branch}",
+        ]
+        if pull_request.fork:
+            lines.append(
+                "This pull request comes from a fork and is read-only: it can be reviewed, "
+                "and changes to it cannot be pushed."
+            )
     if body and body.strip():
         lines += ["", body.strip()]
     if acceptance_criteria:

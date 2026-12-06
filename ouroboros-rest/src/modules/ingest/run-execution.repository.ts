@@ -58,6 +58,20 @@ export interface RequeuedItem {
   readonly id: string | null;
 }
 
+/** The pull request a run is about, as the start hands it to the engine (#2114). */
+export interface RunPullRequestFacts {
+  /** The host's number. */
+  readonly number: number;
+  /** The pull request's page. */
+  readonly url: string;
+  /** The branch it merges from — what the run checks out and may push. */
+  readonly headBranch: string;
+  /** The branch it merges into — what a review compares against. */
+  readonly baseBranch: string;
+  /** `owner/name` of the repository the head branch lives in, or null when not known. */
+  readonly headRepository: string | null;
+}
+
 @Injectable()
 export class RunExecutionRepository {
   /** @param database - The tenancy database. */
@@ -70,7 +84,8 @@ export class RunExecutionRepository {
 
   /**
    * Start the run: raise its epoch, name the worker, stamp the heartbeat, and give it a branch
-   * when it has none — `ouro/run-<id>-<issue>`.
+   * when it has none — `ouro/run-<id>-<issue>`. A run about a pull request was opened with its
+   * branch (the pull request's head branch, #2114), so it never takes the generated name.
    *
    * @param writer - The start's transaction, holding the run's lock.
    * @param run - The run.
@@ -228,6 +243,41 @@ export class RunExecutionRepository {
           slug: `${row.login}/${row.name}`,
           name: row.name,
           defaultBranch: row.defaultBranch,
+        };
+  }
+
+  /**
+   * The pull request a run is about, as the mirror holds it (FQ.1,
+   * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — what the engine checks out.
+   *
+   * @param writer - The connection.
+   * @param run - The run.
+   * @returns The pull request, or `undefined` when the run links none — an issue run, or one
+   *   whose mirror row was deleted.
+   */
+  async pullRequestOf(
+    writer: Writer,
+    run: Pick<Run, "organization_id" | "pull_request_id">,
+  ): Promise<RunPullRequestFacts | undefined> {
+    if (run.pull_request_id === null) {
+      return undefined;
+    }
+
+    const row = await writer
+      .selectFrom("pull_requests")
+      .select(["external_number", "external_url", "head_branch", "base_branch", "head_repository"])
+      .where("id", "=", run.pull_request_id)
+      .where("organization_id", "=", run.organization_id)
+      .executeTakeFirst();
+
+    return row === undefined
+      ? undefined
+      : {
+          number: row.external_number,
+          url: row.external_url,
+          headBranch: row.head_branch,
+          baseBranch: row.base_branch,
+          headRepository: row.head_repository,
         };
   }
 
@@ -394,7 +444,16 @@ export class RunExecutionRepository {
    * @returns The new item's id, or `null` when the issue was already queued.
    */
   async requeue(writer: Writer, run: Run): Promise<RequeuedItem> {
-    const estimate = await this.latestEstimate(writer, run);
+    const onPullRequest = run.subject_type === "pull_request";
+
+    // A queue item names its pull request (V160): a run whose mirror row is gone has nothing
+    // left to queue against, so nothing is written — the same answer as *already queued*.
+    if (onPullRequest && run.pull_request_id === null) {
+      return { id: null };
+    }
+
+    // An estimate sizes an issue; a pull request has none, and its number must not be read as one.
+    const estimate = onPullRequest ? undefined : await this.latestEstimate(writer, run);
 
     const tail = await writer
       .selectFrom("queue_items")
@@ -417,8 +476,12 @@ export class RunExecutionRepository {
         position: (tail?.last ?? 0) + 1,
         est_minutes: estimate?.estMinutes ?? null,
         playbook_id: run.playbook_id,
+        subject_type: run.subject_type,
+        pull_request_id: run.pull_request_id,
       })
-      .onConflict((conflict) => conflict.columns(["organization_id", "issue_number"]).doNothing())
+      .onConflict((conflict) =>
+        conflict.columns(["organization_id", "subject_type", "issue_number"]).doNothing(),
+      )
       .returning("id")
       .executeTakeFirst();
 

@@ -151,6 +151,9 @@ class PublishRun:
         default_alias: The model a checkpoint names when its stage pins none — the run's.
         aliases: The routing alias per model stage.
         started_by: Who started the run — the co-author — or ``None``.
+        pull_request: Whether the run is about an existing pull request (FQ.1, #2114), so
+            ``branch`` is that pull request's head branch rather than a run branch.
+        fork: Whether that pull request comes from a fork — read-only, never pushed to.
     """
 
     run_id: str
@@ -162,6 +165,8 @@ class PublishRun:
     default_alias: str
     aliases: Mapping[str, str]
     started_by: StartedBy | None
+    pull_request: bool = False
+    fork: bool = False
 
 
 @dataclass(frozen=True)
@@ -246,21 +251,27 @@ def attribute(
     return made
 
 
-def check_refspec(refspec: str, branch: str) -> bytes:
+def check_refspec(refspec: str, branch: str, *, pull_request: bool = False) -> bytes:
     """Hold the control plane's refspec to the one shape this engine pushes.
 
-    Refused before any network call: more than one ref, a ``+`` (force), either side outside
-    ``refs/heads/ouro/run-``, or a branch other than the run's.
+    Refused before any network call: more than one ref, a ``+`` (force), a branch other than
+    the run's, and — for a run about an issue — either side outside ``refs/heads/ouro/run-``.
+
+    A run about a pull request pushes that pull request's head branch, which a person named
+    and the ``ouro/run-`` rule cannot describe; for it the rule is the stricter half only: the
+    refspec is exactly that one branch, both sides, unforced.
 
     Args:
         refspec: The grant's refspec.
-        branch: The run branch.
+        branch: The run's one branch.
+        pull_request: Whether the run is about a pull request, so ``branch`` is its head
+            branch rather than a run branch.
 
     Returns:
         The remote ref to update.
 
     Raises:
-        PublishError: The refspec is not exactly the run branch, unforced.
+        PublishError: The refspec is not exactly the run's branch, unforced.
     """
     parts = refspec.split()
     if len(parts) != 1:
@@ -272,7 +283,7 @@ def check_refspec(refspec: str, branch: str) -> bytes:
         )
     source, colon, target = spec.partition(":")
     expected = f"refs/heads/{branch}"
-    if not colon or not RUN_BRANCH_PATTERN.match(branch):
+    if not colon or not (pull_request or RUN_BRANCH_PATTERN.match(branch)):
         raise PublishError(f"The push is not to a run branch: {spec!r}.")
     if source != expected or target != expected:
         raise PublishError(f"The push names {spec!r}, not the run's branch {branch!r}.")
@@ -518,6 +529,15 @@ class Publisher:
         checkpoints = await asyncio.to_thread(workspace.unpublished_checkpoints)
         if not checkpoints:
             return None
+        if run.fork:
+            # Before anything is asked of the control plane or the host: the head branch of a
+            # fork's pull request is in somebody else's repository (FQ.1, #2114).
+            raise PublishError(
+                f"The push of {run.branch} was refused: pull request #{run.issue_number} "
+                "comes from a fork, and a pull request from a fork is read-only — it can be "
+                "reviewed, not pushed to.",
+                "fork_pull_request",
+            )
         made = await asyncio.to_thread(
             attribute, workspace, run, self._identity, checkpoints
         )
@@ -534,7 +554,7 @@ class Publisher:
                 f"ouroboros-rest refused the push ({refused.code}): {refused}",
                 refused.code,
             ) from None
-        target = check_refspec(grant.refspec, run.branch)
+        target = check_refspec(grant.refspec, run.branch, pull_request=run.pull_request)
 
         try:
             await asyncio.to_thread(

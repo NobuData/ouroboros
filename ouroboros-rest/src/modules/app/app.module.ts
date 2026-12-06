@@ -85,6 +85,7 @@ import { TenancyModule } from "../tenancy/tenancy.module";
 import { VaultModule } from "../vault/vault.module";
 import { PlanningModule } from "../planning/planning.module";
 import { PullRequestsModule } from "../pull-requests/pull-requests.module";
+import { PullRequestRunsModule } from "../pull-requests/run/run.module";
 import { TestResultsModule } from "../test-results/test-results.module";
 import { FlakesModule } from "../flakes/flakes.module";
 import { TriageModule } from "../triage/triage.module";
@@ -602,6 +603,11 @@ export class AppModule {
         // into V052's mirror. After `TicketSourcesModule` for the same reasons as the push; it
         // declares no route yet, so its position carries no routing rule.
         PullRequestsModule,
+        // FQ.1 ([#2114](https://github.com/NobuData/ouroboros/issues/2114)) — `POST
+        // /api/v1/pull-requests/queue`: a workflow queued against an existing pull request, through
+        // the backlog's queue write. After `PullRequestsModule`, whose sync it calls; its one
+        // route is a literal `POST` no `:id` route of that module shadows.
+        PullRequestRunsModule,
         // AT.3 ([#331](https://github.com/NobuData/ouroboros/issues/331)) — the flake scorer: the
         // nightly re-score and `GET /api/v1/flakes/{summary,cases/:caseKey}`. Before
         // `TestResultsModule`, whose parse scores what an attempt touched through it. Ordinary

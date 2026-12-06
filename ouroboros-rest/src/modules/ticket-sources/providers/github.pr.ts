@@ -619,6 +619,19 @@ export function hostStateOf(pull: Pick<PullPayload, "state" | "merged_at">): Hos
 }
 
 /**
+ * The repository a PR's head branch lives in, as `owner/name`.
+ *
+ * @param pull - A parsed PR payload.
+ * @returns The head repository's full name, or null when GitHub no longer has it (a deleted fork)
+ *   or answered something that is not `owner/name`.
+ */
+export function headRepositoryOf(pull: Pick<PullPayload, "head">): string | null {
+  const name = pull.head.repo?.full_name ?? null;
+
+  return name !== null && /^[^/\s]+\/[^/\s]+$/.test(name) ? name : null;
+}
+
+/**
  * A PR payload as the SPI's snapshot.
  *
  * @param pull - What GitHub answered for one PR.
@@ -654,6 +667,8 @@ export function snapshotOf(pull: PullPayload): PullRequestSnapshot {
     mergeable: state === "open" ? (pull.mergeable ?? null) : null,
     // Absent from a repository without draft support, where no PR is one.
     draft: pull.draft ?? false,
+    // Null once a fork is deleted: GitHub keeps the PR and answers `head.repo: null`.
+    headRepository: headRepositoryOf(pull),
     updatedAt: instantOf(pull.updated_at, PULL_ROUTE),
   };
 }

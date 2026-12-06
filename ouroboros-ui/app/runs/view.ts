@@ -17,6 +17,8 @@ import type { DataOrigin } from "@/app/origin/origin";
 import { prPath } from "@/app/paths";
 import type { ChipDot, ChipTone } from "@/app/ui";
 
+import { type RunSubjectKind, subjectKey, subjectKind } from "./subject";
+
 /** The eyebrow's fixed half — `Run Console · Loop #1847`. */
 export const RUN_EYEBROW = "Run Console";
 
@@ -115,9 +117,15 @@ export interface RunHeadView {
   readonly eyebrow: string;
   /** `Loop #1847` — the breadcrumb's current page. */
   readonly loopLabel: string;
-  /** `#482 — Fix flaky CAN-bus telemetry test`. */
+  /**
+   * `#482 — Fix flaky CAN-bus telemetry test`, or `PR #514 — …` for a run whose subject is a
+   * pull request (#2114).
+   */
   readonly headline: string;
-  /** Where the headline links — the issue on its tracker — or `null` when unknown. */
+  /**
+   * Where the headline links — the issue on its tracker, or the pull request the run was
+   * started on — or `null` when unknown.
+   */
   readonly trackerUrl: string | null;
   /** The status pill's word. */
   readonly statusLabel: string;
@@ -221,14 +229,19 @@ export function loopLabel(loopSeq: number): string {
 }
 
 /**
- * The headline — the ticket's key and its title, as the mockup sets them.
+ * The headline — the subject's key and its title, as the mockup sets them.
  *
- * @param issueNumber The issue's number.
+ * @param issueNumber The subject's number: the issue's, or the pull request's.
  * @param issueTitle The title as it was when the run started.
- * @returns `#482 — Fix flaky CAN-bus telemetry test`.
+ * @param kind What the run is about. An issue when not said.
+ * @returns `#482 — Fix flaky CAN-bus telemetry test`, or `PR #514 — …` for a pull request.
  */
-export function runHeadline(issueNumber: number, issueTitle: string): string {
-  return `#${issueNumber} — ${issueTitle}`;
+export function runHeadline(
+  issueNumber: number,
+  issueTitle: string,
+  kind: RunSubjectKind = "issue",
+): string {
+  return `${subjectKey(issueNumber, kind)} — ${issueTitle}`;
 }
 
 /**
@@ -262,16 +275,21 @@ function githubPage(
  * page. A ticket from another source (Jira, Linear, GitLab) needs the contract to carry the
  * ticket's own URL, which it does not yet.
  *
+ * A run whose subject is a pull request (#2114) links that pull request instead — the number is
+ * then a pull request's, and GitHub's issue page for it would only redirect.
+ *
  * @param repository The repository, or `undefined` when the service could not read it.
- * @param issueNumber The issue's number.
- * @returns The issue's URL with each segment encoded, or `null` when there is no repository to
+ * @param issueNumber The subject's number: the issue's, or the pull request's.
+ * @param kind What the run is about. An issue when not said.
+ * @returns The subject's URL with each segment encoded, or `null` when there is no repository to
  *   build it from — the headline is then plain text rather than a guessed link.
  */
 export function trackerUrl(
   repository: RunRepository | undefined,
   issueNumber: number,
+  kind: RunSubjectKind = "issue",
 ): string | null {
-  return githubPage(repository, "issues", issueNumber);
+  return githubPage(repository, kind === "pull_request" ? "pull" : "issues", issueNumber);
 }
 
 /**
@@ -338,8 +356,8 @@ export function runHead(
   return {
     eyebrow: runEyebrow(head.loopSeq),
     loopLabel: loopLabel(head.loopSeq),
-    headline: runHeadline(run.issueNumber, run.issueTitle),
-    trackerUrl: trackerUrl(head.repository, run.issueNumber),
+    headline: runHeadline(run.issueNumber, run.issueTitle, subjectKind(run)),
+    trackerUrl: trackerUrl(head.repository, run.issueNumber, subjectKind(run)),
     statusLabel: RUN_STATUS_LABEL[run.status],
     statusTone: RUN_STATUS_TONE[run.status],
     statusDot: head.live ? "pulse" : "filled",

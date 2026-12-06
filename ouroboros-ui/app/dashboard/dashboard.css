@@ -230,6 +230,18 @@
   font-size: var(--t-xs);
 }
 
+/* The pull request a run was started on (#2114): a second link, under the row's own. */
+.dash-run__pr {
+  display: block;
+  color: var(--accent);
+  font-size: var(--t-2xs);
+  text-decoration: none;
+}
+
+.dash-run__pr:hover {
+  text-decoration: underline;
+}
+
 /*
  * The title takes what is left. The table already scrolls sideways inside its own box, so a
  * long title lengthens the row rather than the page — but a title of arbitrary length would
@@ -308,6 +320,16 @@
 }
 
 .dash-closed__pr:hover {
+  text-decoration: underline;
+}
+
+/* A queued pull request's number (#2114): the number's own type, as a link to its page. */
+.dash-queue__subject {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.dash-queue__subject:hover {
   text-decoration: underline;
 }
 

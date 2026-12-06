@@ -193,6 +193,10 @@ function triggerLines(document: WorkflowDocument): string[] {
   return [
     `${INDENT}trigger: {`,
     `${INDENT}${INDENT}on: ${quoteString(TRIGGER_EVENTS[document.trigger.event])},`,
+    // Written only when the document says: an absent subject is an issue (FQ.1, #2114).
+    ...(document.trigger.subject === undefined
+      ? []
+      : [`${INDENT}${INDENT}subject: ${quoteString(document.trigger.subject)},`]),
     ...(when === undefined ? [] : [`${INDENT}${INDENT}when: ${when},`]),
     `${INDENT}},`,
   ];

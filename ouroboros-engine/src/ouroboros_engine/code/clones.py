@@ -27,7 +27,7 @@ import re
 import shutil
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,6 +62,31 @@ FETCHED_STAMP = "OURO_FETCHED"
 _SLUG = re.compile(SLUG_PATTERN)
 _WORKSPACE = re.compile(WORKSPACE_PATTERN)
 _MIRRORED = (b"refs/heads/", b"refs/tags/")
+
+#: A pull request's head, as a git host advertises it: ``refs/pull/<n>/head``. The one kind of
+#: ref outside branches and tags a clone ever fetches, and only when named (FQ.1, #2114).
+PULL_HEAD_REF = re.compile(rb"^refs/pull/[1-9][0-9]{0,9}/head$")
+
+
+def pull_head_ref(number: int) -> bytes:
+    """The ref a git host keeps a pull request's head commit under.
+
+    It names the head whether the pull request's branch lives in the repository or in a fork,
+    which is why a run about a pull request reads it rather than the head branch.
+
+    Args:
+        number: The pull request's number.
+
+    Returns:
+        ``refs/pull/<number>/head``.
+
+    Raises:
+        ValueError: The number is not a positive integer a host could have assigned.
+    """
+    ref = f"refs/pull/{number}/head".encode()
+    if not PULL_HEAD_REF.fullmatch(ref):
+        raise ValueError("a pull request number is a positive integer")
+    return ref
 
 
 class CloneError(RuntimeError):
@@ -178,12 +203,24 @@ class CloneStore:
         owner, name = repository.slug.split("/")
         return self.root / repository.workspace / f"{owner}__{name}.git"
 
-    def open(self, repository: RepositoryRef, *, force: bool = False) -> OpenedClone:
+    def open(
+        self,
+        repository: RepositoryRef,
+        *,
+        force: bool = False,
+        extra_refs: Sequence[bytes] = (),
+    ) -> OpenedClone:
         """A clone to read, made or refreshed first when it needs to be.
 
         Args:
             repository: The repository and this call's credential.
             force: Fetch even when the clone is fresh — a ref it did not have was asked for.
+            extra_refs: Pull-request heads (``refs/pull/<n>/head``) to fetch and keep beside
+                the branches and tags, when the remote advertises them. Anything else is
+                refused: a clone mirrors branches and tags, and a named pull request's head.
+
+        Raises:
+            ValueError: ``extra_refs`` names something that is not a pull request's head.
 
         Returns:
             The opened clone.
@@ -194,10 +231,13 @@ class CloneStore:
             RemoteUnreachableError: The first fetch failed otherwise.
         """
         self._check_remote(repository.remote)
+        extra = tuple(extra_refs)
+        if any(not PULL_HEAD_REF.fullmatch(ref) for ref in extra):
+            raise ValueError("only a pull request's head ref may be fetched by name")
         path = self.path_of(repository)
         with self._locked(path):
             if not (path / FETCHED_STAMP).exists():
-                self._first_clone(repository, path)
+                self._first_clone(repository, path, extra)
                 return OpenedClone(
                     ReadOnlyRepo(Repo(str(path))), self._stamp(path), False, True
                 )
@@ -205,7 +245,7 @@ class CloneStore:
             stale = fetched = False
             if force or self._clock() - fetched_at >= self.refresh_seconds:
                 try:
-                    self._fetch_into(repository, path)
+                    self._fetch_into(repository, path, extra)
                     fetched_at = self._stamp(path)
                     fetched = True
                 except CloneError:
@@ -214,12 +254,15 @@ class CloneStore:
                 ReadOnlyRepo(Repo(str(path))), fetched_at, stale, fetched
             )
 
-    def _first_clone(self, repository: RepositoryRef, path: Path) -> None:
+    def _first_clone(
+        self, repository: RepositoryRef, path: Path, extra_refs: tuple[bytes, ...] = ()
+    ) -> None:
         """Make a clone, removing what was made when the fetch fails.
 
         Args:
             repository: The repository.
             path: Where it goes.
+            extra_refs: Pull-request heads to fetch beside the branches and tags.
 
         Raises:
             CloneError: The fetch failed; nothing is left behind.
@@ -229,17 +272,20 @@ class CloneStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         Repo.init_bare(str(path), mkdir=True)
         try:
-            self._fetch_into(repository, path)
+            self._fetch_into(repository, path, extra_refs)
         except BaseException:
             shutil.rmtree(path, ignore_errors=True)
             raise
 
-    def _fetch_into(self, repository: RepositoryRef, path: Path) -> None:
+    def _fetch_into(
+        self, repository: RepositoryRef, path: Path, extra_refs: tuple[bytes, ...] = ()
+    ) -> None:
         """Fetch branches and tags and mirror them into the clone's refs.
 
         Args:
             repository: The repository and its credential.
             path: The clone.
+            extra_refs: Pull-request heads to fetch and keep too, where advertised.
 
         Raises:
             RemoteAuthError: The credential was refused.
@@ -249,7 +295,11 @@ class CloneStore:
             client, remote_path = self._client(repository)
             try:
                 result: FetchPackResult = client.fetch(
-                    remote_path, repo, determine_wants=_wanted
+                    remote_path,
+                    repo,
+                    determine_wants=lambda refs, depth=None: _wanted(
+                        refs, depth, extra_refs
+                    ),
                 )
             except (HTTPUnauthorized, HTTPProxyUnauthorized) as error:
                 raise RemoteAuthError("the remote refused the credential") from error
@@ -259,7 +309,7 @@ class CloneStore:
                         "the remote refused the credential"
                     ) from error
                 raise RemoteUnreachableError("the remote could not be read") from error
-            _mirror_refs(repo, result.refs, result.symrefs)
+            _mirror_refs(repo, result.refs, result.symrefs, extra_refs)
         (path / FETCHED_STAMP).write_text(f"{self._clock():.0f}\n", encoding="ascii")
 
     def _client(self, repository: RepositoryRef) -> tuple[GitClient, str]:
@@ -340,36 +390,55 @@ class CloneStore:
                     fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def _wanted(refs: Mapping[bytes, bytes], depth: int | None = None) -> list[bytes]:
-    """Which advertised objects to fetch: branch and tag tips, nothing else.
+def _wanted(
+    refs: Mapping[bytes, bytes],
+    depth: int | None = None,
+    extra_refs: Sequence[bytes] = (),
+) -> list[bytes]:
+    """Which advertised objects to fetch: branch and tag tips, and any named extra ref.
 
     Args:
         refs: What the remote advertised.
         depth: Unused — clones are never shallow.
+        extra_refs: Pull-request heads asked for by name.
 
     Returns:
-        The ids of every branch and tag (``refs/pull/*`` and the like are left on the remote).
+        The ids of every branch and tag, and of each named extra ref the remote advertises
+        (every other ``refs/pull/*`` and the like is left on the remote).
     """
     del depth
     return sorted(
         {
             sha
             for name, sha in refs.items()
-            if name.startswith(_MIRRORED) and not name.endswith(b"^{}")
+            if (name.startswith(_MIRRORED) or name in extra_refs)
+            and not name.endswith(b"^{}")
+            and sha
         }
     )
 
 
 def _mirror_refs(
-    repo: Repo, advertised: Mapping[bytes, bytes], symrefs: Mapping[bytes, bytes]
+    repo: Repo,
+    advertised: Mapping[bytes, bytes],
+    symrefs: Mapping[bytes, bytes],
+    extra_refs: Sequence[bytes] = (),
 ) -> None:
-    """Make the clone's branches and tags the remote's.
+    """Make the clone's branches and tags the remote's, and record any named extra ref.
+
+    A named pull-request head is written under its own name and never pruned here: pruning
+    follows what a fetch *asked* for, and a later fetch that names no pull request did not ask.
 
     Args:
         repo: The clone.
         advertised: The remote's refs, as fetched.
         symrefs: The remote's symbolic refs — ``HEAD`` among them.
+        extra_refs: Pull-request heads asked for by name.
     """
+    for name in extra_refs:
+        sha = advertised.get(name)
+        if sha:
+            repo.refs[name] = sha
     wanted = {
         name: sha
         for name, sha in advertised.items()

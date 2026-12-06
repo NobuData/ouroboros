@@ -26,6 +26,7 @@ import {
   studioSubline,
   studioTabs,
   sublineOf,
+  RUNS_ON_PULL_REQUEST,
   triggerSentence,
   versionWord,
 } from "@/app/workflows/view";
@@ -53,6 +54,34 @@ import {
 /** The instant every *ago* below is measured from. */
 const NOW = new Date(READ_AT);
 
+describe("a trigger whose subject is a pull request (#2114)", () => {
+  /** A trigger with a subject. */
+  function withSubject(subject: unknown, conditions: Record<string, unknown> = {}) {
+    return definitionWithTrigger({ event: "ticket_queued", subject, conditions });
+  }
+
+  it("is read as one only when the document says exactly that", () => {
+    expect(readTrigger(withSubject("pull_request"))?.onPullRequest).toBe(true);
+    for (const subject of ["issue", undefined, null, "PULL_REQUEST", 1]) {
+      expect(readTrigger(withSubject(subject))?.onPullRequest, String(subject)).toBe(false);
+    }
+  });
+
+  it("says the workflow is started on a pull request, not that it claims queued issues", () => {
+    expect(triggerSentence(withSubject("pull_request"))).toBe(RUNS_ON_PULL_REQUEST);
+    // Conditions describe issues; a pull-request workflow claims none, so they are not recited.
+    expect(triggerSentence(withSubject("pull_request", { labels: ["docs"] }))).toBe(
+      RUNS_ON_PULL_REQUEST,
+    );
+  });
+
+  it("leaves an issue workflow's sentence as it was", () => {
+    expect(triggerSentence(withSubject("issue"))).toBe(
+      triggerSentence(definitionWithTrigger({ event: "ticket_queued", conditions: {} })),
+    );
+  });
+});
+
 describe("reading a trigger out of a definition", () => {
   it("reads the three conditions as facts", () => {
     expect(
@@ -62,12 +91,19 @@ describe("reading a trigger out of a definition", () => {
           conditions: { effort_lte: "s", labels: ["docs", "manual"], source: "github" },
         }),
       ),
-    ).toEqual({ event: "ticket_queued", effortLte: "s", labels: ["docs", "manual"], source: "github" });
+    ).toEqual({
+      event: "ticket_queued",
+      onPullRequest: false,
+      effortLte: "s",
+      labels: ["docs", "manual"],
+      source: "github",
+    });
   });
 
   it("reads a trigger with no conditions as the catch-all", () => {
     expect(readTrigger(definitionWithTrigger({ event: "ticket_queued", conditions: {} }))).toEqual({
       event: "ticket_queued",
+      onPullRequest: false,
       effortLte: null,
       labels: [],
       source: null,
@@ -91,10 +127,22 @@ describe("reading a trigger out of a definition", () => {
           conditions: { effort_lte: "huge", labels: ["docs", 7, null], source: 3 },
         }),
       ),
-    ).toEqual({ event: "ticket_queued", effortLte: null, labels: ["docs"], source: null });
+    ).toEqual({
+      event: "ticket_queued",
+      onPullRequest: false,
+      effortLte: null,
+      labels: ["docs"],
+      source: null,
+    });
     expect(
       readTrigger(definitionWithTrigger({ event: "ticket_queued", conditions: "all" })),
-    ).toEqual({ event: "ticket_queued", effortLte: null, labels: [], source: null });
+    ).toEqual({
+      event: "ticket_queued",
+      onPullRequest: false,
+      effortLte: null,
+      labels: [],
+      source: null,
+    });
   });
 });
 

@@ -190,6 +190,9 @@ class FakeControl:
         self.pull_request_opened: PullRequestOpened | None = None
         #: How many pull requests REST created on the host — a re-run must not add one.
         self.pull_requests_created = 0
+        #: The run's subject as ``start`` answers it (FQ.1, #2114); ``None`` is an issue run
+        #: from a control plane that says nothing about it.
+        self.subject: dict[str, Any] | None = None
         #: What the host's pull request says about being a draft; ``False`` breaks contract.
         self.pull_request_draft = True
         self._lock = threading.Lock()
@@ -285,7 +288,8 @@ class FakeControl:
                 "labels": self.labels,
                 "effort": self.effort,
                 "model": "claude-sonnet-5-5",
-                "branchName": f"ouro/run-{run}-{ISSUE}",
+                "branchName": self._branch(run),
+                **({} if self.subject is None else {"subject": self.subject}),
                 "workflow": {
                     "tag": "docs-loop",
                     "version": 1,
@@ -305,6 +309,13 @@ class FakeControl:
                 "started_by": self.started_by,
             }
         )
+
+    def _branch(self, run: str) -> str:
+        """The run's branch: its pull request's head branch, else ``ouro/run-<run>-<issue>``."""
+        pull_request = (self.subject or {}).get("pull_request")
+        if pull_request is not None:
+            return str(pull_request["head_branch"])
+        return f"ouro/run-{run}-{ISSUE}"
 
     def heartbeat(self, run: str, epoch: int) -> HeartbeatAccepted:
         """Accept a heartbeat under the current epoch."""
@@ -396,7 +407,7 @@ class FakeControl:
         """Grant the push — or raise the refusal a test scripted with ``refusals``."""
         self._record("push", body)
         self._fence(body.epoch)
-        branch = f"ouro/run-{run}-{ISSUE}"
+        branch = self._branch(run)
         return PushGrant.model_validate(
             {
                 "refspec": self.push_refspec

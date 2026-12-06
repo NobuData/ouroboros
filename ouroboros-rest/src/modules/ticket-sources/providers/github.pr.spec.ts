@@ -19,6 +19,7 @@ import {
   MERGE_PULL_ROUTE,
   PULL_ROUTE,
   hostStateOf,
+  headRepositoryOf,
   snapshotOf,
   type PullPayload,
 } from "./github.pr";
@@ -583,6 +584,29 @@ describe("snapshotOf and hostStateOf", () => {
       mergedBy: "mara-okafor",
       mergedAt: new Date("2026-09-24T10:00:00Z"),
     });
+  });
+
+  it("records where the head branch lives, which is what tells a fork apart (#2114)", () => {
+    const own = { full_name: "acme-robotics/helios-firmware" };
+    const fork = { full_name: "a-contributor/helios-firmware" };
+
+    expect(snapshotOf({ ...PULL, head: { ...PULL.head, repo: own } }).headRepository).toBe(
+      "acme-robotics/helios-firmware",
+    );
+    expect(snapshotOf({ ...PULL, head: { ...PULL.head, repo: fork } }).headRepository).toBe(
+      "a-contributor/helios-firmware",
+    );
+  });
+
+  it("answers no head repository for a deleted fork, or a name that is not owner/name (#2114)", () => {
+    expect(snapshotOf(PULL).headRepository).toBeNull();
+    expect(headRepositoryOf({ head: { ref: "x", sha: "abc1234" } })).toBeNull();
+    expect(
+      headRepositoryOf({ head: { ref: "x", sha: "abc1234", repo: { full_name: "no-slash" } } }),
+    ).toBeNull();
+    expect(
+      headRepositoryOf({ head: { ref: "x", sha: "abc1234", repo: { full_name: "a/b/c" } } }),
+    ).toBeNull();
   });
 
   it("drops merged_by on a PR that is not merged, and defaults counts a listing leaves out", () => {

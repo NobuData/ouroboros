@@ -125,7 +125,10 @@ class SetTriggerArguments(_Arguments):
     """``set_trigger`` — the document's trigger, whole."""
 
     trigger: dict[str, Any] = Field(
-        description="The DSL v1 trigger: {event: 'ticket_queued', conditions: {...}}."
+        description=(
+            "The DSL v1 trigger: {event: 'ticket_queued', conditions: {...}}, with an optional "
+            "subject of 'issue' (the default) or 'pull_request'."
+        )
     )
 
 

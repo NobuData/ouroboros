@@ -98,6 +98,8 @@ describe("the ingestion repository", () => {
       expect(database.statements[0].parameters).toEqual([
         WORKSPACE,
         "repo-id",
+        // V160 (#2114): a playbook launches issues, never a queued pull request of that number.
+        "issue",
         485,
         "standard-fix",
         14,

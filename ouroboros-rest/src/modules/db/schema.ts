@@ -850,6 +850,13 @@ export const TERMINAL_RUN_STATUSES = [
 export type ActiveRunStatus = (typeof ACTIVE_RUN_STATUSES)[number];
 
 /**
+ * What a queue item's or a run's `issue_number` names (V160, FQ.1
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)): an `issue` — every row before V160
+ * — or a `pull_request` the run checks out and may push to.
+ */
+export type RunSubjectType = "issue" | "pull_request";
+
+/**
  * `ouroboros.runs` — one run of the loop against one issue (V008,
  * [#64](https://github.com/NobuData/ouroboros/issues/64)).
  *
@@ -1075,6 +1082,16 @@ export interface RunsTable {
    * such submission so a later change of the workspace default does not move the run.
    */
   default_pool_id: ColumnType<string | null, string | null | undefined, string | null>;
+  /**
+   * What `issue_number` names (V160, #2114): `issue` by default, or `pull_request`. Set once at
+   * open, which is why its update type is `never`.
+   */
+  subject_type: ColumnType<RunSubjectType, RunSubjectType | undefined, never>;
+  /**
+   * The mirrored pull request this run acted on (V160, #2114) — only a `pull_request` subject has
+   * one, and it is how a pull request lists its runs. Set null if the mirror row is deleted.
+   */
+  pull_request_id: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 /**
@@ -1303,6 +1320,10 @@ export interface RunsWithStageView {
   started_by: string | null;
   /** `runs.default_pool_id` (V156). */
   default_pool_id: string | null;
+  /** `runs.subject_type` (V160). */
+  subject_type: RunSubjectType;
+  /** `runs.pull_request_id` (V160). */
+  pull_request_id: string | null;
 }
 
 /**
@@ -1665,6 +1686,13 @@ export interface PullRequestsTable {
    * its run. `default false`.
    */
   draft: Generated<boolean>;
+  /**
+   * `owner/name` of the repository the head branch lives in (V161, FQ.1
+   * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — sync-owned. Anything but the
+   * repository the PR targets (a fork, or null for a deleted fork or a row not synced since V161)
+   * makes the PR read-only to a run.
+   */
+  head_repository: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 /**
@@ -2535,6 +2563,13 @@ export interface QueueItemsTable {
   confirmed_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** Who confirmed it, or null once that user is deleted (the time is kept). */
   confirmed_by: ColumnType<string | null, string | null | undefined, string | null>;
+  /**
+   * What `issue_number` names (V160, #2114): `issue` by default, or `pull_request`. Set at
+   * enqueue and never changed.
+   */
+  subject_type: ColumnType<RunSubjectType, RunSubjectType | undefined, never>;
+  /** The mirrored pull request the item is queued against — set exactly for a `pull_request`. */
+  pull_request_id: ColumnType<string | null, string | null | undefined, never>;
 }
 
 /**
@@ -8696,6 +8731,8 @@ export const TABLE_COLUMNS = {
     "exec_checkpoint_at",
     "started_by",
     "default_pool_id",
+    "subject_type",
+    "pull_request_id",
   ],
   run_stages: [
     "id",
@@ -8768,6 +8805,7 @@ export const TABLE_COLUMNS = {
     "synced_at",
     "origin",
     "draft",
+    "head_repository",
   ],
   pr_revisions: [
     "id",
@@ -8953,6 +8991,8 @@ export const TABLE_COLUMNS = {
     "claim_key",
     "confirmed_at",
     "confirmed_by",
+    "subject_type",
+    "pull_request_id",
   ],
   token_usage: [
     "id",
@@ -10853,6 +10893,8 @@ export const TABLE_COLUMNS = {
     "exec_checkpoint_at",
     "started_by",
     "default_pool_id",
+    "subject_type",
+    "pull_request_id",
   ],
   run_events_jsonl: ["run_id", "seq", "line"],
   v_run_guardrails_latest: [

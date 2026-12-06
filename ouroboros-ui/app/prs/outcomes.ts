@@ -19,6 +19,7 @@ import type {
   PrMergePlan,
   PrReviewOutcome,
   PrThreadResolution,
+  QueuedPullRequest,
   ReturnToLoop,
 } from "@/app/api/pull-requests";
 
@@ -75,6 +76,10 @@ export interface ApprovalAnswer {
 
 /** What became of *Return to loop*. */
 export type ReturnOutcome = { readonly ok: true; readonly answer: ReturnToLoop } | ActionRefusal;
+
+/** What became of *Run workflow* (#2114): the queue item and the pull request, or a refusal. */
+export type RunWorkflowOutcome =
+  { readonly ok: true; readonly queued: QueuedPullRequest } | ActionRefusal;
 
 /** What *Return to loop* is sent with. */
 export interface ReturnSelection {

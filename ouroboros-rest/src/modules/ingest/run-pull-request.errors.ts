@@ -8,6 +8,8 @@
  *
  * ```
  * code                    status   when
+ * pull_request_subject    409      the run is about an existing pull request (FQ.1, #2114): it
+ *                                  pushes to that pull request and opens none of its own
  * not_pushed              409      the run's branch has no recorded successful push (DI.2's
  *                                  `run.branch_pushed` with outcome `pushed`)
  * pr_source_unavailable   409      no git-host ticket source mirrors the run's issue, its
@@ -24,6 +26,7 @@ import { ConflictError, UpstreamError } from "../errors/error.envelope";
 
 /** The codes, as the envelope spells them. */
 export const RUN_PULL_REQUEST_ERRORS = {
+  pullRequestSubject: "pull_request_subject",
   notPushed: "not_pushed",
   prSourceUnavailable: "pr_source_unavailable",
   draftRefused: "draft_refused",
@@ -43,6 +46,24 @@ const PR_SOURCE_UNAVAILABLE_REASONS: Readonly<Record<PrSourceUnavailableReason, 
   no_pull_requests: "the issue's ticket source cannot open pull requests",
   no_base_branch: "the repository has no known default branch to propose the run's branch into",
 };
+
+/**
+ * `409` — the run is about an existing pull request, so it opens none (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)).
+ *
+ * Refused before anything else is read, and nothing is linked: `pull_requests.run_id` means *the
+ * loop that opened this pull request*, and such a run did not open the one it works on.
+ *
+ * @param number - The pull request the run is about.
+ * @returns The error to throw.
+ */
+export function pullRequestSubject(number: number): ConflictError {
+  return new ConflictError(
+    RUN_PULL_REQUEST_ERRORS.pullRequestSubject,
+    `No pull request was opened: this run works on pull request #${String(number)} and opens none of its own.`,
+    { number },
+  );
+}
 
 /**
  * `409` — the run's branch was never pushed, so the host has nothing to open a PR from.

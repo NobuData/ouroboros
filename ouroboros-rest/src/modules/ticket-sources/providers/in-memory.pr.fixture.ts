@@ -79,6 +79,9 @@ export const IN_MEMORY_DEFAULT_BRANCH = "main";
 /** Who merges, on this host — the token's owner. */
 export const IN_MEMORY_MERGER = "ouroboros-bot";
 
+/** The host's one repository as `owner/name` — where the head of a PR that is not a fork lives. */
+export const IN_MEMORY_REPOSITORY = "sandbox/proj";
+
 /** How many changes one `prEvents` poll answers unless told otherwise. */
 export const IN_MEMORY_PR_EVENT_PAGE = 50;
 
@@ -110,6 +113,8 @@ export interface InMemoryPull {
   readonly body: string | null;
   /** Whether it is a draft — opened as one, until {@link InMemoryPrHost.markReady}. */
   draft: boolean;
+  /** The fork its head branch lives in (`owner/name`), or null for the host's own repository. */
+  fork: string | null;
   /** Where it stands. */
   state: HostPrState;
   /** The head it merged at — frozen once merged, since the branch may then be deleted. */
@@ -154,6 +159,8 @@ export interface InMemoryPrHostOptions {
   readonly strategies?: readonly MergeStrategy[];
   /** The login a merge is recorded as — the token's owner. {@link IN_MEMORY_MERGER} unless given. */
   readonly merger?: string;
+  /** Its repository as `owner/name`. {@link IN_MEMORY_REPOSITORY} unless given. */
+  readonly repository?: string;
 }
 
 /**
@@ -184,6 +191,9 @@ export class InMemoryPrHost {
   /** Who a merge is recorded as. */
   readonly merger: string;
 
+  /** The repository as `owner/name` — what a PR's `headRepository` answers unless it is a fork. */
+  readonly repository: string;
+
   /** The accepted token's digest, or null. */
   private readonly tokenDigest: string | null;
 
@@ -213,6 +223,7 @@ export class InMemoryPrHost {
     this.tokenDigest = token === null ? null : digestOf(token);
     this.project = options.project ?? IN_MEMORY_PROJECT;
     this.merger = options.merger ?? IN_MEMORY_MERGER;
+    this.repository = options.repository ?? IN_MEMORY_REPOSITORY;
     this.strategies = new Set(options.strategies ?? ["merge", "squash", "rebase"]);
     this.branches.set(IN_MEMORY_DEFAULT_BRANCH, [{ sha: this.nextSha(), files: [] }]);
   }
@@ -295,6 +306,20 @@ export class InMemoryPrHost {
     const pull = this.pullOf(number);
 
     pull.draft = false;
+    this.touch(pull);
+  }
+
+  /**
+   * Make a PR one from a fork, as if a contributor without push access had opened it — the next
+   * sync mirrors the fork as its `headRepository` (V161, #2114).
+   *
+   * @param number - The PR.
+   * @param repository - The fork, as `owner/name`.
+   */
+  fromFork(number: number, repository: string): void {
+    const pull = this.pullOf(number);
+
+    pull.fork = repository;
     this.touch(pull);
   }
 
@@ -383,6 +408,7 @@ export class InMemoryPrHost {
       title: input.title,
       body: input.body,
       draft: input.draft === true,
+      fork: null,
       state: "open",
       mergedHead: null,
       mergedCommits: null,
@@ -1104,6 +1130,7 @@ export class InMemoryPrTicketSourceProvider
       mergedBy: pull.state === "merged" ? this.host.merger : null,
       mergeable: pull.state === "open" ? !pull.conflicted : null,
       draft: pull.draft,
+      headRepository: pull.fork ?? this.host.repository,
       updatedAt: new Date(pull.updated),
     };
   }

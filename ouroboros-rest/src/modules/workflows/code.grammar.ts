@@ -30,7 +30,7 @@ export const DEFINE_LOOP = "defineLoop";
 export const DEFINE_LOOP_OPTIONS = ["dsl", "trigger", "stages"] as const;
 
 /** The keys of the `trigger: {…}` option, in the order the printer writes them. */
-export const TRIGGER_OPTIONS = ["on", "when"] as const;
+export const TRIGGER_OPTIONS = ["on", "subject", "when"] as const;
 
 /** The keys of one `branches` or `onFail` entry, in the order the printer writes them. */
 export const EDGE_ENTRY_OPTIONS = ["to", "when"] as const;
@@ -253,6 +253,7 @@ export const DEFINE_LOOP_FIELDS = {
 /** The `trigger: {…}` option's keys. */
 export const TRIGGER_FIELDS = {
   on: "/$defs/trigger/properties/event",
+  subject: "/$defs/trigger/properties/subject",
   when: "/$defs/trigger/properties/conditions",
 } as const satisfies Record<(typeof TRIGGER_OPTIONS)[number], string>;
 

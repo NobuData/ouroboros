@@ -604,3 +604,24 @@ describe("opening a run's draft pull request", () => {
     });
   });
 });
+
+/** FQ.1 (#2114): a run about an existing pull request opens none of its own. */
+describe("a run whose subject is a pull request (#2114)", () => {
+  it("is refused before the host is asked, and links nothing", async () => {
+    const { service, store, createPR } = rig({
+      row: run({
+        subject_type: "pull_request",
+        issue_number: 514,
+        branch_name: "feature/watchdog",
+      }),
+    });
+
+    await expect(service.open(RUN, ASK)).rejects.toMatchObject({
+      code: "pull_request_subject",
+      details: { number: 514 },
+    });
+    expect(store.ticketSource).not.toHaveBeenCalled();
+    expect(createPR).not.toHaveBeenCalled();
+    expect(store.link).not.toHaveBeenCalled();
+  });
+});

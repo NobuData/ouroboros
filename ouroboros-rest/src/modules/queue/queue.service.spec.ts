@@ -31,6 +31,8 @@ function row(over: Partial<QueueItem> = {}): QueueItem {
     claim_key: null,
     confirmed_at: null,
     confirmed_by: null,
+    subject_type: "issue",
+    pull_request_id: null,
     position: 1,
     est_minutes: 45,
     enqueued_at: new Date("2026-08-13T01:37:41.000Z"),

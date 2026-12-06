@@ -41,6 +41,8 @@ function item(overrides: Partial<QueueItem> = {}): QueueItem {
     claim_key: null,
     confirmed_at: null,
     confirmed_by: null,
+    subject_type: "issue",
+    pull_request_id: null,
     position: 4,
     est_minutes: 45,
     enqueued_at: new Date("2026-09-10T15:41:12.000Z"),
@@ -115,6 +117,7 @@ describe("what a queue write answers with", () => {
         {
           id: "b0b0b0b0-0000-4000-8000-000000000001",
           issueNumber: 485,
+          subject: { type: "issue", number: 485, pullRequestId: null },
           issueTitle: "Watchdog reset on I²C bus lockup",
           effort: "m",
           workflowTag: "standard-fix",

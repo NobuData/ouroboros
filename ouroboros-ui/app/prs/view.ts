@@ -41,6 +41,8 @@ import { runPath } from "@/app/paths";
 import { DRY_RUN_MERGE_LABEL, DRY_RUN_NOTE } from "@/app/policies/view";
 import type { ChipDot, ChipTone } from "@/app/ui";
 
+import { type RunWorkflowOption, runWorkflowAction } from "./run-workflow";
+
 /** The eyebrow's first words — the mockup's `PR Verification`. */
 export const PR_EYEBROW = "PR Verification";
 
@@ -410,6 +412,8 @@ export type PromotedAction =
  * so is every action of a PR that has merged or closed.
  */
 export interface ActionsView {
+  /** *Run workflow* (#2114) — queue a workflow against this PR. */
+  readonly runWorkflow: ActionView | null;
   readonly review: ActionView | null;
   readonly returnToLoop: ActionView | null;
   readonly merge: ActionView | null;
@@ -428,6 +432,11 @@ export interface ActionsInput {
   readonly mayArm: boolean;
   /** Whether a review request is in flight. */
   readonly requestingReview: boolean;
+  /**
+   * The workflows *Run workflow* offers (#2114), or `null` when they could not be read. Absent
+   * on a surface that does not offer the action — it is then not drawn.
+   */
+  readonly workflows?: readonly RunWorkflowOption[] | null;
 }
 
 /**
@@ -579,7 +588,8 @@ export function promotedAction(state: PullRequestState): PromotedAction {
 /**
  * The head's actions, gated by role and by state.
  *
- * A viewer is drawn none of them; a member is drawn *Request human review* and *Return to loop*;
+ * A viewer is drawn none of them; a member is drawn *Run workflow* (#2114), *Request human review*
+ * and *Return to loop*;
  * only an owner or admin is drawn *Merge when all gates green*. Nobody is drawn any of them on a
  * PR that has merged or closed.
  *
@@ -593,6 +603,10 @@ export function actionsView(input: ActionsInput): ActionsView {
   const open = !isFinished(state);
 
   return {
+    runWorkflow:
+      open && mayContribute && input.workflows !== undefined
+        ? runWorkflowAction(input.workflows)
+        : null,
     review: open && mayContribute ? reviewAction(input) : null,
     returnToLoop: open && mayContribute ? returnAction(page) : null,
     merge: open && mayArm ? mergeAction(page) : null,
@@ -607,7 +621,12 @@ export function actionsView(input: ActionsInput): ActionsView {
  * @returns `false` for a reader whose role takes none — the group is then left out.
  */
 export function hasActions(view: ActionsView): boolean {
-  return view.review !== null || view.returnToLoop !== null || view.merge !== null;
+  return (
+    view.runWorkflow !== null ||
+    view.review !== null ||
+    view.returnToLoop !== null ||
+    view.merge !== null
+  );
 }
 
 // --- the outcomes --------------------------------------------------------------------------

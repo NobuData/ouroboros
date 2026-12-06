@@ -152,7 +152,9 @@ describe("the backlog queue repository", () => {
       const [{ sql, parameters }] = database.statements;
 
       expect(sql).toContain('"issue_number" in');
-      expect(parameters).toEqual([WORKSPACE, 485, 484]);
+      // V160 (#2114): issues only — a queued pull request sharing a number is not that issue.
+      expect(sql).toContain('"subject_type" = ');
+      expect(parameters).toEqual([WORKSPACE, "issue", 485, 484]);
     });
 
     it("answers nothing for a queue that holds none of them", async () => {

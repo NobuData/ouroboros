@@ -40,7 +40,9 @@ import {
   type ReturnOutcome,
   type ReturnSelection,
   type ReviewRequestOutcome,
+  type RunWorkflowOutcome,
 } from "./outcomes";
+import { isWorkflowSlug } from "./run-workflow";
 
 /** The refusal for a request that could not have come from the page. */
 const INVALID: ActionRefusal = {
@@ -194,6 +196,32 @@ export async function returnToLoop(
         revisionId: selection.revisionId,
         ...(selection.replayKey === undefined ? {} : { idempotencyKey: selection.replayKey }),
       }),
+    };
+  } catch (error) {
+    return refusalOf(error);
+  }
+}
+
+/**
+ * Queue a workflow against a PR — *Run workflow*
+ * ([#2114](https://github.com/NobuData/ouroboros/issues/2114)).
+ *
+ * The role gate, whether the workflow may run on a pull request, and whether the queued item
+ * may start are all the service's: this checks only that the id and the slug could have come
+ * from the dialog.
+ *
+ * @param prId The PR.
+ * @param workflow The slug of the workflow chosen.
+ * @returns The queue item and the PR, or the reason nothing was queued.
+ * @throws Whatever is not an `ApiError` or a dropped connection.
+ */
+export async function runWorkflow(prId: string, workflow: string): Promise<RunWorkflowOutcome> {
+  if (!isPullRequestId(prId) || !isWorkflowSlug(workflow)) return INVALID;
+
+  try {
+    return {
+      ok: true,
+      queued: await pullRequests.queueRun({ pullRequestId: prId, workflow }),
     };
   } catch (error) {
     return refusalOf(error);

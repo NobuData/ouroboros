@@ -1,11 +1,12 @@
 import { admissionStub } from "../admission/admission.fixture";
 import { UNIQUE_VIOLATION } from "../tenancy/constraints";
+import type { QueueItemSummary } from "../dashboard/resources";
 import type { QueueItem } from "../db/schema";
 import type { WorkflowRegistryService } from "../workflows/registry.service";
 import type { QueuedTicket, TriggerService, WorkflowPin } from "../workflows/trigger.service";
 import { QUEUE_ERRORS } from "./queue.errors";
 import type { BacklogQueueRepository, QueueCandidate } from "./queue.repository";
-import { BacklogQueueService } from "./queue.service";
+import { BacklogQueueService, PULL_REQUEST_EFFORT } from "./queue.service";
 
 /**
  * The four rules of the bulk queue write
@@ -97,6 +98,8 @@ function written(position: number, overrides: Partial<QueueItem> = {}): QueueIte
     claim_key: null,
     confirmed_at: null,
     confirmed_by: null,
+    subject_type: "issue",
+    pull_request_id: null,
     position,
     est_minutes: 45,
     enqueued_at: new Date("2026-09-10T15:41:12.000Z"),
@@ -718,5 +721,116 @@ describe("the bulk queue write", () => {
         queue.queueSelection(WORKSPACE, { issueIds: [ISSUE_485] }),
       ).rejects.toMatchObject({ constraint: "queue_items_organization_position_key" });
     });
+  });
+});
+
+/** FQ.1 (#2114): one workflow queued against one pull request, through the same write. */
+describe("queueing a workflow on a pull request (#2114)", () => {
+  const PR_ID = "5eed007c-0000-4000-8000-000000000514";
+  const TARGET = {
+    pullRequestId: PR_ID,
+    githubRepoId: REPO,
+    number: 514,
+    title: "can: fix flaky telemetry frame order under ISR load",
+    workflow: "code-review",
+    workflowVersion: 3,
+  };
+  const QUEUED = written(4, {
+    issue_number: 514,
+    issue_title: TARGET.title,
+    workflow_tag: "code-review",
+    workflow_version: 3,
+    workflow_pin_reason: "explicit",
+    est_minutes: null,
+    subject_type: "pull_request",
+    pull_request_id: PR_ID,
+  });
+
+  let repository: jest.Mocked<BacklogQueueRepository>;
+
+  /** The service over a repository whose append answers the queued pull request. */
+  function service(admission = admissionStub()): BacklogQueueService {
+    return new BacklogQueueService(repository, registry().service, triggers().service, admission);
+  }
+
+  beforeEach(() => {
+    repository = {
+      selection: jest.fn(),
+      queuedNumbers: jest.fn(),
+      append: jest.fn().mockResolvedValue([QUEUED]),
+    } as unknown as jest.Mocked<BacklogQueueRepository>;
+  });
+
+  it("appends one row naming the pull request, pinned explicitly, with no estimate", async () => {
+    await service().queuePullRequest(WORKSPACE, TARGET);
+
+    expect(repository.append).toHaveBeenCalledWith(WORKSPACE, [
+      {
+        githubRepoId: REPO,
+        issueNumber: 514,
+        issueTitle: TARGET.title,
+        effort: PULL_REQUEST_EFFORT,
+        workflowTag: "code-review",
+        workflowVersion: 3,
+        workflowPinReason: "explicit",
+        estMinutes: null,
+        pullRequestId: PR_ID,
+        confirmedBy: null,
+      },
+    ]);
+  });
+
+  it("reads no issue: nothing is sized, selected or checked against the backlog", async () => {
+    await service().queuePullRequest(WORKSPACE, TARGET);
+
+    expect(repository.selection).not.toHaveBeenCalled();
+    expect(repository.queuedNumbers).not.toHaveBeenCalled();
+  });
+
+  it("answers the item as the queue publishes it, with a pull-request subject", async () => {
+    await expect(service().queuePullRequest(WORKSPACE, TARGET)).resolves.toMatchObject({
+      id: QUEUED.id,
+      issueNumber: 514,
+      subject: { type: "pull_request", number: 514, pullRequestId: PR_ID },
+      workflowTag: "code-review",
+      workflowVersion: 3,
+      estMinutes: null,
+    });
+  });
+
+  it("confirms the item for a person holding can_approve_loops, as an issue's is", async () => {
+    const confirmerFor = jest.fn().mockResolvedValue("user-approver");
+    const caller = { userId: "user-approver", roles: ["admin"] };
+
+    await service({ ...admissionStub(), confirmerFor }).queuePullRequest(WORKSPACE, TARGET, caller);
+
+    expect(confirmerFor).toHaveBeenCalledWith(WORKSPACE, caller);
+    expect(repository.append.mock.calls[0][1][0].confirmedBy).toBe("user-approver");
+  });
+
+  it.each([
+    "needs_confirmation",
+    "workspace_paused",
+    "concurrency_ceiling",
+    "policy_not_dry_run",
+    "deployment_disabled",
+  ] as const)("says the item waits for %s in admission's own vocabulary", async (reason) => {
+    const waiting = { reason, scope: "item" } as QueueItemSummary["waiting"];
+
+    const item = await service(admissionStub({ waiting })).queuePullRequest(WORKSPACE, TARGET);
+
+    expect(item?.waiting).toEqual(waiting);
+  });
+
+  it("answers nothing when the queue already holds an item for that pull request", async () => {
+    repository.append.mockRejectedValue(refusal("queue_items_organization_issue_key"));
+
+    await expect(service().queuePullRequest(WORKSPACE, TARGET)).resolves.toBeUndefined();
+  });
+
+  it("does not swallow any other failure of the write", async () => {
+    repository.append.mockRejectedValue(refusal("queue_items_subject_pull_request"));
+
+    await expect(service().queuePullRequest(WORKSPACE, TARGET)).rejects.toThrow("refused");
   });
 });

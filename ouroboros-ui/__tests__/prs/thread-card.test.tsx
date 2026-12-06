@@ -57,6 +57,7 @@ vi.mock("@/app/prs/head-actions", () => ({
   decideApproval: vi.fn(),
   requestHumanReview: vi.fn(),
   returnToLoop: vi.fn(),
+  runWorkflow: vi.fn(),
 }));
 vi.mock("@/app/prs/criteria-actions", () => ({
   addClaim: vi.fn(),

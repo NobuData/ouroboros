@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { PullRequestState } from "@/app/api/pull-requests";
 import { runPath } from "@/app/paths";
 import {
+  RUN_NO_WORKFLOWS,
+  RUN_WORKFLOWS_UNREAD,
+  RUN_WORKFLOW_LABEL,
+} from "@/app/prs/run-workflow";
+import {
   ALREADY_ARMED,
   MERGE_LABEL,
   MERGE_NOW_LABEL,
@@ -408,10 +413,52 @@ describe("role gating", () => {
     expect(hasActions(view)).toBe(true);
   });
 
+  it("draws Run workflow for a contributor when the surface offers workflows (#2114)", () => {
+    const workflows = [{ slug: "code-review", name: "Code review" }];
+
+    expect(actionsView(input({ workflows })).runWorkflow).toEqual({
+      label: RUN_WORKFLOW_LABEL,
+      reason: null,
+    });
+    expect(actionsView(input({ workflows, mayArm: false })).runWorkflow).not.toBeNull();
+    expect(actionsView(input({ workflows: [] })).runWorkflow?.reason).toBe(RUN_NO_WORKFLOWS);
+    expect(actionsView(input({ workflows: null })).runWorkflow?.reason).toBe(RUN_WORKFLOWS_UNREAD);
+  });
+
+  it("draws no Run workflow for a viewer, on a finished PR, or where none are offered (#2114)", () => {
+    const workflows = [{ slug: "code-review", name: "Code review" }];
+
+    expect(actionsView(input({ workflows, mayContribute: false })).runWorkflow).toBeNull();
+    expect(actionsView(input()).runWorkflow).toBeNull();
+    for (const state of ["merged", "closed"] as const) {
+      const page = prPage({ pullRequest: { state } });
+
+      expect(actionsView(input({ page, workflows })).runWorkflow, state).toBeNull();
+    }
+  });
+
+  it("counts Run workflow as an action, so the group is drawn for it alone (#2114)", () => {
+    expect(
+      hasActions({
+        runWorkflow: { label: RUN_WORKFLOW_LABEL, reason: null },
+        review: null,
+        returnToLoop: null,
+        merge: null,
+        promoted: "merge",
+      }),
+    ).toBe(true);
+  });
+
   it("draws a viewer nothing", () => {
     const view = actionsView(input({ mayContribute: false, mayArm: false }));
 
-    expect(view).toEqual({ review: null, returnToLoop: null, merge: null, promoted: "merge" });
+    expect(view).toEqual({
+      runWorkflow: null,
+      review: null,
+      returnToLoop: null,
+      merge: null,
+      promoted: "merge",
+    });
     expect(hasActions(view)).toBe(false);
   });
 });

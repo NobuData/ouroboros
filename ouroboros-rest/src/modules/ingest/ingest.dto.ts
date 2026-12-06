@@ -55,6 +55,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 
@@ -235,6 +236,23 @@ export class TicketReferenceDto {
   externalKey!: string;
 }
 
+/**
+ * The pull request a run is opened on (FQ.1,
+ * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — the mirror row's natural key, as
+ * the queue claim answered it. Like a ticket, it is where the run's workspace comes from.
+ */
+export class PullRequestReferenceDto {
+  /** `ticket_sources.id` — the git-host source the pull request lives on. */
+  @IsUUID()
+  source!: string;
+
+  /** `pull_requests.external_number` — the host's number. */
+  @Max(2_147_483_647)
+  @Min(1)
+  @IsInt()
+  number!: number;
+}
+
 /** Which workflow version a run pins. */
 export class WorkflowPinDto {
   /** `workflows.slug` — the `standard-fix` half of the head's `standard-fix v14` tag. */
@@ -274,17 +292,32 @@ export class QueueItemLeaseDto {
 /** `POST /internal/runs` — open a run. */
 export class OpenRunDto extends IdempotentRequestDto {
   /**
-   * The ticket, which is also where the workspace comes from.
+   * The ticket, which is also where the workspace comes from — the subject of every run that is
+   * not opened on a {@link pullRequest}. Exactly one of the two is sent; the service refuses a
+   * body carrying both (`422 run_subject_ambiguous`).
    *
    * `@IsObject()` beside `@ValidateNested()` on every required nested field here, and it is
    * load-bearing rather than belt-and-braces: `@ValidateNested()` validates a value that is
    * there and says nothing about one that is not, so without it a body omitting `ticket`
-   * would pass the pipe and reach a service that then reads a property of `undefined`.
+   * would pass the pipe and reach a service that then reads a property of `undefined`. It is
+   * skipped only when the body names a pull request instead.
    */
   @IsObject()
   @ValidateNested()
   @Type(() => TicketReferenceDto)
-  ticket!: TicketReferenceDto;
+  @ValidateIf((body: OpenRunDto) => body.pullRequest === undefined || body.ticket !== undefined)
+  ticket?: TicketReferenceDto;
+
+  /**
+   * The pull request the run is opened on, instead of a {@link ticket} (FQ.1, #2114). Such a run
+   * is always opened from a {@link queueItem}: queueing is where a person confirmed it, and the
+   * item is what says which pull request was meant.
+   */
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PullRequestReferenceDto)
+  @IsOptional()
+  pullRequest?: PullRequestReferenceDto;
 
   /**
    * `github_repos.id` — the repository the branch lives in.
@@ -313,7 +346,8 @@ export class OpenRunDto extends IdempotentRequestDto {
    * The branch the loop works on — `loop/482-canbus-flake`.
    *
    * Optional, because a run may open before it has one. `runs_branch_name_present` bounds it
-   * at 255 and refuses padding.
+   * at 255 and refuses padding. **Ignored for a run opened on a pull request** (#2114): its
+   * branch is the pull request's head branch, read from the mirror, never taken from the caller.
    */
   @Matches(/^\S(.*\S)?$/, { message: "branchName must not be empty or padded with whitespace" })
   @MaxLength(255)

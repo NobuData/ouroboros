@@ -6,8 +6,9 @@
 
 import { Injectable } from "@nestjs/common";
 
+import type { Run } from "../db/schema";
 import type { Writer } from "./ingest.repository";
-import type { LatestGuardrail } from "./run-push.policy";
+import type { LatestGuardrail, PushPullRequest } from "./run-push.policy";
 
 @Injectable()
 export class RunPushRepository {
@@ -31,5 +32,35 @@ export class RunPushRepository {
       mode: row.mode,
       changeSetSeq: row.change_set_seq,
     }));
+  }
+
+  /**
+   * The pull request a run is about, as the mirror holds it now (FQ.1,
+   * [#2114](https://github.com/NobuData/ouroboros/issues/2114)) — read at grant time, so the
+   * branch a pull-request run may push is the mirror's word rather than a value stored at open.
+   *
+   * @param writer - The connection or the open transaction.
+   * @param run - The run.
+   * @returns The head branch and the repository it lives in, or `undefined` when the run links
+   *   no pull request — an issue run, or one whose mirror row was deleted.
+   */
+  async pullRequestOf(
+    writer: Writer,
+    run: Pick<Run, "organization_id" | "pull_request_id">,
+  ): Promise<Omit<PushPullRequest, "repository"> | undefined> {
+    if (run.pull_request_id === null) {
+      return undefined;
+    }
+
+    const row = await writer
+      .selectFrom("pull_requests")
+      .select(["head_branch", "head_repository"])
+      .where("id", "=", run.pull_request_id)
+      .where("organization_id", "=", run.organization_id)
+      .executeTakeFirst();
+
+    return row === undefined
+      ? undefined
+      : { headBranch: row.head_branch, headRepository: row.head_repository };
   }
 }

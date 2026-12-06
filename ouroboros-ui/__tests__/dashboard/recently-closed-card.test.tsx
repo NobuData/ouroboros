@@ -450,3 +450,27 @@ describe("the row's pull request (#363)", () => {
     expect(rows()[0]!.querySelector(".dash-closed__pair")?.textContent).toBe("#474");
   });
 });
+
+describe("a closed loop that was started on a pull request (#2114)", () => {
+  const PR_ID = "5eed003a-0000-4000-8000-000000000514";
+
+  it("draws the pull request alone as the pair, linked to its page", () => {
+    card({
+      recentRuns: [
+        closedRun({
+          issueNumber: 514,
+          issueTitle: "Tighten the watchdog",
+          prNumber: null,
+          subject: { type: "pull_request", number: 514, pullRequestId: PR_ID },
+        }),
+      ],
+    });
+
+    expect(within(region()).getByRole("link", { name: "PR #514" })).toHaveAttribute(
+      "href",
+      prPath(PR_ID, "dashboard"),
+    );
+    // The pair is the pull request alone: no `#514 → PR #…` arrow, because it opened none.
+    expect(within(region()).getAllByRole("row")[1]).not.toHaveTextContent("#514 →");
+  });
+});

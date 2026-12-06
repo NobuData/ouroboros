@@ -459,6 +459,89 @@
   gap: var(--sp-4);
 }
 
+/* ---------- the Run workflow dialog (#2114) ---------- */
+
+.prv-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.prv-run__text {
+  margin: 0;
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
+  color: var(--ink);
+}
+
+.prv-run__workflows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.prv-run__legend {
+  margin-bottom: var(--sp-3);
+  padding: 0;
+  color: var(--ink-faint);
+  font-family: var(--f-ui);
+  font-size: var(--t-2xs);
+}
+
+/* One workflow: the radio, its name, and beneath the name the slug that is queued. */
+.prv-run__workflow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--sp-4);
+  row-gap: var(--sp-1);
+  align-items: baseline;
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--inset);
+  cursor: pointer;
+}
+
+.prv-run__radio {
+  grid-row: span 2;
+  accent-color: var(--accent);
+}
+
+.prv-run__name {
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+.prv-run__slug {
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.prv-run__note {
+  margin: 0;
+  font-size: var(--t-xs);
+  line-height: var(--lh-body);
+  color: var(--ink-dim);
+}
+
+.prv-run__error {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--err);
+}
+
+.prv-run__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
 /* ---------- the Merge plan card (#369) ---------- */
 
 /*

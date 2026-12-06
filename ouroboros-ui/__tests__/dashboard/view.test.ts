@@ -55,6 +55,7 @@ import {
   stagePercent,
   shownOrigin,
   statRow,
+  subjectRef,
   systemRows,
   tokensStat,
 } from "@/app/dashboard/view";
@@ -840,6 +841,71 @@ describe("recentCompletions", () => {
 
   it("has nothing to draw for a workspace that has closed nothing", () => {
     expect(recentCompletions([])).toEqual([]);
+  });
+});
+
+describe("a row's subject (#2114)", () => {
+  const PR_ID = "5eed003a-0000-4000-8000-000000000514";
+  const ON_PULL_REQUEST = { type: "pull_request", number: 514, pullRequestId: PR_ID } as const;
+
+  it("names an issue by its bare number and links nothing — every row before pull-request runs", () => {
+    expect(subjectRef({ issueNumber: 482 })).toEqual({ label: "#482", href: null });
+    expect(
+      subjectRef({
+        issueNumber: 482,
+        subject: { type: "issue", number: 482, pullRequestId: null },
+      }),
+    ).toEqual({ label: "#482", href: null });
+  });
+
+  it("names a pull request as one, and links its verification page", () => {
+    expect(subjectRef({ issueNumber: 514, subject: ON_PULL_REQUEST })).toEqual({
+      label: "PR #514",
+      href: prPath(PR_ID, "dashboard"),
+    });
+  });
+
+  it("names a pull request that is no longer mirrored, and links nothing", () => {
+    expect(
+      subjectRef({ issueNumber: 514, subject: { ...ON_PULL_REQUEST, pullRequestId: null } }),
+    ).toEqual({ label: "PR #514", href: null });
+  });
+
+  it("tells an issue and a pull request of the same number apart in the queue", () => {
+    const rows = queueRows([
+      queueItem({ id: "q-issue", issueNumber: 514 }),
+      queueItem({ id: "q-pr", issueNumber: 514, subject: ON_PULL_REQUEST }),
+    ]);
+
+    expect(rows.map((row) => row.subject.label)).toEqual(["#514", "PR #514"]);
+    expect(rows.map((row) => row.subject.href)).toEqual([null, prPath(PR_ID, "dashboard")]);
+  });
+
+  it("carries the subject onto an active loop's row", () => {
+    const [row] = activeLoops(
+      [activeRun({ issueNumber: 514, subject: ON_PULL_REQUEST })],
+      READ_AT,
+    );
+
+    expect(row?.subject).toEqual({ label: "PR #514", href: prPath(PR_ID, "dashboard") });
+    expect(activeLoops([activeRun()], READ_AT)[0]?.subject.href).toBeNull();
+  });
+
+  it("draws a closed pull-request run as that pull request alone, linked — it opened none", () => {
+    const [row] = recentCompletions([
+      closedRun({ issueNumber: 514, prNumber: null, subject: ON_PULL_REQUEST }),
+    ]);
+
+    expect(row?.pair).toBe("PR #514");
+    expect(row?.linked).toBeNull();
+    expect(row?.subjectHref).toBe(prPath(PR_ID, "dashboard"));
+  });
+
+  it("leaves a closed issue run's pair as it was, with no subject link", () => {
+    const [row] = recentCompletions([closedRun()]);
+
+    expect(row?.pair).toMatch(/^#\d+/);
+    expect(row?.subjectHref).toBeNull();
   });
 });
 

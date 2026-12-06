@@ -45,7 +45,7 @@ import { filesCard } from "./files";
 import { type FilesArrival, FilesCard } from "./files-card";
 import { approvalOutcome, gatesCard } from "./gates";
 import { GatesCard } from "./gates-card";
-import { decideApproval, requestHumanReview, returnToLoop } from "./head-actions";
+import { decideApproval, requestHumanReview, returnToLoop, runWorkflow } from "./head-actions";
 import { type Hunk, sameHunk, withHunk } from "./hunk";
 import { ArmDialog } from "./arm-dialog";
 import { armPlan, disarmPlan, editPlan, mergeNow } from "./merge-actions";
@@ -79,6 +79,7 @@ import {
   type PlanEdit,
   type PlanOutcome,
   type ReturnOutcome,
+  type RunWorkflowOutcome,
   type ReturnSelection,
   type ReviewRequestOutcome,
   type ThreadResolveOutcome,
@@ -91,6 +92,8 @@ import { PrStateBanner } from "./pr-state-banner";
 import { type PrPollOptions, createPagePoll } from "./poll";
 import { ResolveDialog } from "./resolve-dialog";
 import { ReturnDialog } from "./return-dialog";
+import { type RunWorkflowOption, runWorkflowReceipt } from "./run-workflow";
+import { RunWorkflowDialog } from "./run-workflow-dialog";
 import type { TextDialogOutcome } from "./text-dialog";
 import { RevisionStrip } from "./revision-strip";
 import { spendCard } from "./spend";
@@ -130,6 +133,9 @@ export type ReviewSender = (prId: string) => Promise<ReviewRequestOutcome>;
 
 /** How a return is sent. The Server Action in production; tests pass their own. */
 export type ReturnSender = (prId: string, selection: ReturnSelection) => Promise<ReturnOutcome>;
+
+/** How *Run workflow* is sent (#2114): the PR and the workflow's slug. */
+export type RunWorkflowSender = (prId: string, workflow: string) => Promise<RunWorkflowOutcome>;
 
 /** How an approval is answered. The Server Action in production; tests pass their own. */
 export type ApprovalSender = (prId: string, answer: ApprovalAnswer) => Promise<ApprovalOutcome>;
@@ -257,6 +263,8 @@ export interface PrScreenProps {
   readonly sendReview?: ReviewSender;
   /** How to send a return. Defaults to the Server Action. */
   readonly sendReturn?: ReturnSender;
+  /** How to queue a workflow on the PR. Defaults to the Server Action. */
+  readonly sendRunWorkflow?: RunWorkflowSender;
   /** How to answer an approval. Defaults to the Server Action. */
   readonly sendApproval?: ApprovalSender;
   /** How one opening of the return dialog is keyed. Defaults to {@link newReplayKey}. */
@@ -265,6 +273,11 @@ export interface PrScreenProps {
   readonly sendResolve?: EntryResolver;
   /** The workspace's roadmap epics, or `null` when they could not be read. `null` when absent. */
   readonly epics?: readonly PlanEpic[] | null;
+  /**
+   * The workflows *Run workflow* offers (#2114), or `null` when they could not be read. Absent,
+   * the action is not drawn.
+   */
+  readonly workflows?: readonly RunWorkflowOption[] | null;
   /** How the Merge plan card writes. Defaults to the Server Actions. */
   readonly planSenders?: PlanSenders;
 }
@@ -281,6 +294,10 @@ export interface PrScreenProps {
  * **One poll on the I.8 cadence** ([#87](https://github.com/NobuData/ouroboros/issues/87)): the
  * whole page, so the pill, the red gates and the review's state move together. A failed refresh
  * keeps the last answer on screen under a banner rather than blanking it.
+ *
+ * **Run workflow** ([#2114](https://github.com/NobuData/ouroboros/issues/2114)) opens a dialog
+ * that queues a workflow against this PR — its run checks out the PR's head branch. The receipt
+ * says why the queued item waits, in the queue's own words.
  *
  * **The three actions** are `view.ts`'s decisions. *Request human review* is sent once and the
  * button becomes `review requested` from the answer, before the next poll. *Return to loop* opens
@@ -349,10 +366,12 @@ export function PrScreen({
   poll,
   sendReview = requestHumanReview,
   sendReturn = returnToLoop,
+  sendRunWorkflow = runWorkflow,
   sendApproval = decideApproval,
   replayKey = newReplayKey,
   sendResolve = resolveEntry,
   epics = null,
+  workflows,
   planSenders = PLAN_SENDERS,
 }: PrScreenProps) {
   const read = useKeyedPoll(prId, (id) => createPagePoll(id, poll));
@@ -373,7 +392,10 @@ export function PrScreen({
   const [requestingReview, setRequestingReview] = useState(false);
   const [answeredReview, setAnsweredReview] = useState<PrReview | null>(null);
   const [outcome, setOutcome] = useState<OutcomeView | null>(null);
-  const [returning, setReturning] = useState<{ readonly key: string | undefined } | null>(null);
+  const [returning, setReturning] = useState<{
+    readonly key: string | undefined;
+  } | null>(null);
+  const [choosingWorkflow, setChoosingWorkflow] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null);
   const [focusRequests, setFocusRequests] = useState(0);
   const [scoped, setScoped] = useState<number | null>(initialRevision);
@@ -484,6 +506,20 @@ export function PrScreen({
       setAnswering(false);
       read.refresh();
     }
+  }
+
+  /**
+   * Queue the workflow the dialog confirmed against this PR, and draw its receipt (#2114).
+   *
+   * @param workflow The slug chosen.
+   * @returns The outcome, for the dialog: it closes on a queued run and draws a refusal.
+   */
+  async function confirmRunWorkflow(workflow: string): Promise<RunWorkflowOutcome> {
+    const answer = await sendRunWorkflow(prId, workflow);
+
+    if (answer.ok) setOutcome(runWorkflowReceipt(answer.queued));
+
+    return answer;
   }
 
   /**
@@ -852,7 +888,14 @@ export function PrScreen({
   const actions =
     page === null
       ? null
-      : actionsView({ page, answeredReview, mayContribute, mayArm, requestingReview });
+      : actionsView({
+          page,
+          answeredReview,
+          mayContribute,
+          mayArm,
+          requestingReview,
+          workflows,
+        });
   const run = page?.pullRequest.run ?? null;
   const scope = page === null ? null : gatesScope(page, scoped);
   const gates =
@@ -925,6 +968,7 @@ export function PrScreen({
                 onMerge={handOff}
                 onRequestReview={() => void requestReview()}
                 onReturn={() => setReturning({ key: replayKey() })}
+                onRunWorkflow={() => setChoosingWorkflow(true)}
                 outcome={outcome}
                 view={actions}
               />
@@ -1046,6 +1090,16 @@ export function PrScreen({
           onClose={() => setDeclining(false)}
           onConfirm={(note) => answerApproval({ decision: "decline", note })}
           open={declining}
+        />
+      )}
+
+      {page !== null && workflows != null && (
+        <RunWorkflowDialog
+          number={page.pullRequest.number}
+          onClose={() => setChoosingWorkflow(false)}
+          onConfirm={confirmRunWorkflow}
+          open={choosingWorkflow}
+          workflows={workflows}
         />
       )}
 

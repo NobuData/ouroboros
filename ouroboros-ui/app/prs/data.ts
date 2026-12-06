@@ -27,7 +27,10 @@ import {
   pullRequests,
 } from "@/app/api/pull-requests";
 
+import { type WorkflowRailEntry, workflows } from "@/app/api/workflows";
+
 import type { PlanEpic } from "./merge-plan";
+import type { RunWorkflowOption } from "./run-workflow";
 
 /** What the first read found. */
 export type PrReading =
@@ -113,6 +116,31 @@ export async function readEpics(
 ): Promise<readonly PlanEpic[] | null> {
   try {
     return (await read()).map((epic) => ({ id: epic.id, name: epic.name }));
+  } catch (error) {
+    if (!isApiError(error)) throw error;
+
+    return null;
+  }
+}
+
+/**
+ * The workflows *Run workflow* offers ([#2114](https://github.com/NobuData/ouroboros/issues/2114)):
+ * the workspace's active workflows that have a published version — the only ones a queued item
+ * can pin. Whether one may run on a pull request is its trigger's `subject`, which the rail does
+ * not carry and the service decides when it is queued.
+ *
+ * @param read How the rail is read. Defaults to the workflows API; a test passes its own.
+ * @returns The workflows, in the rail's order, each by slug and name. `null` when the read was
+ *   refused: the action then says the workflows could not be read, rather than claiming the
+ *   workspace has none. An error that is not the API's own is rethrown.
+ */
+export async function readRunWorkflows(
+  read: () => Promise<readonly WorkflowRailEntry[]> = () => workflows.list(),
+): Promise<readonly RunWorkflowOption[] | null> {
+  try {
+    return (await read())
+      .filter((workflow) => workflow.status === "active" && workflow.currentVersion !== null)
+      .map((workflow) => ({ slug: workflow.slug, name: workflow.name }));
   } catch (error) {
     if (!isApiError(error)) throw error;
 

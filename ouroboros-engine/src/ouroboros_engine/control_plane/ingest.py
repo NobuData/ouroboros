@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ouroboros_engine.control_plane.contract import _Request, _Response
 
@@ -223,6 +223,26 @@ class ClaimedTicket(_Response):
         return TicketReference(source=self.source, external_key=self.external_key)
 
 
+class ClaimedPullRequest(_Response):
+    """The pull request the claimed item's run is opened on (FQ.1, #2114).
+
+    Attributes:
+        source: ``ticket_sources.id`` — the git-host source the pull request lives on.
+        number: The host's number.
+    """
+
+    source: str
+    number: int = Field(ge=1)
+
+    def reference(self) -> PullRequestReference:
+        """The pull request as the open names it.
+
+        Returns:
+            A :class:`PullRequestReference`.
+        """
+        return PullRequestReference(source=self.source, number=self.number)
+
+
 class QueueItemClaimed(_Response):
     """A queue item leased to this worker, with what opening its run needs.
 
@@ -236,7 +256,11 @@ class QueueItemClaimed(_Response):
         issue_title: The issue's title, as queued.
         workflow: The workflow the item was queued under.
         playbook_id: The playbook it was launched through, or ``None``.
-        ticket: The ticket to open the run for, or ``None`` when no source has mirrored it.
+        ticket: The ticket to open the run for, or ``None`` when no source has mirrored it —
+            and always ``None`` for an item queued against a pull request.
+        subject: What the item is about (FQ.1, #2114): ``issue`` — also what a control plane
+            that predates the field means — or ``pull_request``.
+        pull_request: The pull request to open the run on, for a ``pull_request`` subject.
         model: The model the run will record (#160): the pinned workflow's first model
             stage's alias, else the route default. ``None`` from a control plane that
             predates it.
@@ -252,6 +276,8 @@ class QueueItemClaimed(_Response):
     workflow: ClaimedWorkflow
     playbook_id: str | None = None
     ticket: ClaimedTicket | None = None
+    subject: Literal["issue", "pull_request"] = "issue"
+    pull_request: ClaimedPullRequest | None = None
     model: str | None = None
 
     def lease(self) -> QueueItemLease:
@@ -290,6 +316,18 @@ class TicketReference(_Request):
     external_key: str = Field(min_length=1, max_length=128)
 
 
+class PullRequestReference(_Request):
+    """Which mirrored pull request a run is opened on (FQ.1, #2114), and so which workspace.
+
+    Attributes:
+        source: ``ticket_sources.id`` — the git-host source the pull request lives on.
+        number: ``pull_requests.external_number`` — the host's number.
+    """
+
+    source: str
+    number: int = Field(ge=1, le=2_147_483_647)
+
+
 class WorkflowPin(_Request):
     """Which published workflow version the run pins: ``standard-fix v14``.
 
@@ -307,7 +345,10 @@ class OpenRunRequest(_Request):
 
     Attributes:
         idempotency_key: This submission's name.
-        ticket: The ticket the run is for.
+        ticket: The ticket the run is for — or ``None`` when ``pull_request`` names its
+            subject instead. Exactly one of the two is set.
+        pull_request: The pull request the run is opened on (FQ.1, #2114). Such a run is
+            always opened from the ``queue_item`` it was confirmed on.
         repository: ``github_repos.id``, validated against the ticket's workspace.
         workflow: The pinned workflow version.
         model: ``runs.model``, what the dashboard's row renders.
@@ -317,13 +358,33 @@ class OpenRunRequest(_Request):
     """
 
     idempotency_key: IdempotencyKey
-    ticket: TicketReference
+    ticket: TicketReference | None = None
+    pull_request: PullRequestReference | None = None
     repository: str
     workflow: WorkflowPin
     model: str = Field(min_length=1, max_length=200)
     branch_name: str | None = Field(default=None, max_length=255)
     merge_strategy: MergeStrategy | None = None
     queue_item: QueueItemLease | None = None
+
+    @model_validator(mode="after")
+    def _one_subject(self) -> OpenRunRequest:
+        """Hold the body to one subject — what the control plane refuses otherwise.
+
+        Returns:
+            The request.
+
+        Raises:
+            ValueError: Both or neither of ``ticket`` and ``pull_request`` are set, or a pull
+                request is named without the queue item it was confirmed on.
+        """
+        if (self.ticket is None) == (self.pull_request is None):
+            raise ValueError(
+                "a run is opened for a ticket or on a pull request, not both"
+            )
+        if self.pull_request is not None and self.queue_item is None:
+            raise ValueError("a run on a pull request is opened from its queue item")
+        return self
 
 
 class RunOpened(_Response):

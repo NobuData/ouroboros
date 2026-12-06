@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ActiveLoopsCard } from "@/app/dashboard/active-loops-card";
-import { NO_VALUE } from "@/app/dashboard/view";
-import { runPath } from "@/app/paths";
+import { NO_VALUE, PULL_REQUEST_LINK } from "@/app/dashboard/view";
+import { prPath, runPath } from "@/app/paths";
 
 import {
   READ_AT,
@@ -377,5 +377,36 @@ describe("what the table does not pretend", () => {
     });
 
     expect(rows().map((row) => row.textContent?.slice(0, 2))).toEqual(["#2", "#1"]);
+  });
+});
+
+describe("a loop started on a pull request (#2114)", () => {
+  const PR_ID = "5eed003a-0000-4000-8000-000000000514";
+
+  it("names the pull request as the subject, links its page, and still leads to the console", () => {
+    const run = activeRun({
+      issueNumber: 514,
+      issueTitle: "Tighten the watchdog",
+      subject: { type: "pull_request", number: 514, pullRequestId: PR_ID },
+    });
+    card({ activeRuns: [run] });
+
+    const row = within(region()).getAllByRole("row")[1] as HTMLElement;
+
+    expect(row).toHaveTextContent("PR #514 Tighten the watchdog");
+    expect(within(row).getByRole("link", { name: /PR #514 Tighten the watchdog/ })).toHaveAttribute(
+      "href",
+      runPath(run.id, "dashboard"),
+    );
+    expect(within(row).getByRole("link", { name: PULL_REQUEST_LINK })).toHaveAttribute(
+      "href",
+      prPath(PR_ID, "dashboard"),
+    );
+  });
+
+  it("draws no pull request link on a loop about an issue", () => {
+    card({ activeRuns: [activeRun()] });
+
+    expect(within(region()).queryByRole("link", { name: PULL_REQUEST_LINK })).toBeNull();
   });
 });

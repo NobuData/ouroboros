@@ -15,7 +15,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest
-  version: "0.43.18"
+  version: "0.43.19"
   summary: The public API of Ouroboros — the only boundary between the browser and everything behind it.
   description: |-
     The **communications layer** of
@@ -37846,6 +37846,173 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/v1/pull-requests/queue:
+    post:
+      tags: [pr-page]
+      summary: Run a workflow on a pull request — queue it against an existing pull request
+      description: |-
+        Queue one workflow against one **existing pull request**
+        ([#2114](https://github.com/NobuData/ouroboros/issues/2114), FQ.1) — the pull request
+        page's **Run workflow** action, and the same write for a script that names a pull
+        request by number.
+
+        Every other run starts from a queued issue and cuts a branch of its own. This one's
+        **subject is the pull request**: its run checks out the pull request's head branch, and
+        may push to that branch and to no other.
+
+        **Name the pull request one of two ways**, never both: `pullRequestId` — the mirror
+        row's id, which the pull request page has — or `repositoryId` and `number`. A number
+        the mirror has never seen is fetched from the host and mirrored first, so any open pull
+        request of a connected repository can be queued, whoever opened it.
+
+        **`workflow` is required**, and must be one of this workspace's active workflows whose
+        published trigger declares `subject: pull_request`. A workflow written for issues is
+        refused `422 workflow_subject_mismatch` rather than started on a branch it does not
+        expect.
+
+        **A pull request from a fork is read-only.** It can be queued — a review workflow reads
+        it like any other — and `pullRequest.fork` says so in the answer; a stage that tries to
+        push is refused (`fork_pull_request`), because the head branch lives in a repository
+        that is not this workspace's.
+
+        **Confirmation and admission are the queue's own, unchanged.** The answer is a queue
+        item, exactly as `GET /api/v1/queue` publishes one. A person holding
+        `can_approve_loops` confirms their item for a live run as they queue it; anyone else's
+        waits as `needs_confirmation` until `POST /api/v1/queue/{id}/confirm`. Whether it then
+        starts is decided where an issue's is — the deployment's live switch, a paused
+        workspace, the concurrency ceiling and the repository's dry-run policy all hold it, and
+        `item.waiting` names which, in the same vocabulary.
+
+        **`member`, `admin` or `owner`**, as for queueing issues.
+      operationId: queuePullRequestRun
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueuePullRequest"
+            example:
+              pullRequestId: 5eed007c-0000-4000-8000-000000000514
+              workflow: code-review
+      responses:
+        "201":
+          description: The queue item that was created, with why it is waiting, and the pull request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedPullRequest"
+              example:
+                item:
+                  id: 7a1c0b90-0000-4000-8000-000000000514
+                  issueNumber: 514
+                  subject:
+                    type: pull_request
+                    number: 514
+                    pullRequestId: 5eed007c-0000-4000-8000-000000000514
+                  issueTitle: "can: fix flaky telemetry frame order under ISR load"
+                  effort: m
+                  workflowTag: code-review
+                  workflowVersion: 3
+                  workflowPinReason: explicit
+                  position: 4
+                  estMinutes: null
+                  enqueuedAt: "2026-12-06T15:41:12.000Z"
+                  playbookId: null
+                  claimed: null
+                  confirmedAt: "2026-12-06T15:41:12.000Z"
+                  waiting: null
+                pullRequest:
+                  id: 5eed007c-0000-4000-8000-000000000514
+                  number: 514
+                  fork: false
+        "400":
+          description: |-
+            `organization_required` — this session is not acting in any workspace and this
+            operation names none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "`unauthenticated` — this request carries no session this service will honour."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: |-
+            `forbidden` — a `viewer`. Queueing a run is an `owner`'s, `admin`'s or `member`'s.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: |-
+            `pull_request_not_found` — no such pull request in this workspace (another
+            workspace's is `404`). `pull_request_repository_not_found` — the repository is not
+            this workspace's, or no GitHub ticket source mirrors it. Or `tenant_not_found`.
+
+            Nothing is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: |-
+            `pull_request_not_open` — the pull request has merged or closed.
+            `pull_request_already_queued` — the queue already holds an item for it.
+
+            Nothing is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: pull_request_not_open
+                message: "Pull request #514 is merged; a workflow runs only on an open pull request."
+                details:
+                  number: 514
+                  state: merged
+        "422":
+          description: |-
+            `pull_request_reference_invalid` — the body names neither `pullRequestId` nor both
+            of `repositoryId` and `number`, or names both forms. `queue_workflow_unknown` — the
+            workspace has no active workflow by that slug (`details.offered` lists its
+            vocabulary). `workflow_subject_mismatch` — the workflow has nothing published, or
+            its trigger does not declare `subject: pull_request` (`details.subject` is what it
+            does declare). Or `validation_failed`, for a body that is malformed.
+
+            Nothing is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: workflow_subject_mismatch
+                message: standard-fix runs on an issue, not on a pull request. Queue a workflow whose trigger declares the pull_request subject.
+                details:
+                  workflow: standard-fix
+                  subject: issue
+                  required: pull_request
+        "500":
+          description: |-
+            `internal_error` — the service itself failed. The message is a constant and `details`
+            is empty, deliberately.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: |-
+            The pull request's host refused the sync that precedes the queue write — a number
+            the host does not have among the reasons. The provider's own code and sentence, as
+            every pull request sync answers them. Nothing is queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/v1/pull-requests:
     get:
       tags: [pr-page]
@@ -49306,6 +49473,8 @@ components:
             is **not** the same as `null` — not knowing yet.
         origin:
           $ref: "#/components/schemas/DataOrigin"
+        subject:
+          $ref: "#/components/schemas/RunSubject"
 
     RunPage:
       type: object
@@ -50073,7 +50242,11 @@ components:
     QueueItemSummary:
       type: object
       title: QueueItemSummary
-      description: One queued issue, as the *Up next in queue* card draws it.
+      description: |-
+        One queued issue — or, since FQ.1
+        ([#2114](https://github.com/NobuData/ouroboros/issues/2114)), one pull request a
+        workflow was queued against — as the *Up next in queue* card draws it. `subject` says
+        which; `issueNumber` and `issueTitle` are that subject's number and title.
       additionalProperties: false
       required:
         [
@@ -50099,6 +50272,8 @@ components:
         issueNumber:
           type: integer
           minimum: 1
+        subject:
+          $ref: "#/components/schemas/RunSubject"
         issueTitle:
           type: string
         effort:
@@ -64020,6 +64195,93 @@ components:
           minimum: 0
           description: How many issues the workspace mirrors, as this request read it.
           examples: [9]
+
+    RunSubject:
+      type: object
+      title: RunSubject
+      description: |-
+        What a run or a queue item is about
+        ([#2114](https://github.com/NobuData/ouroboros/issues/2114), FQ.1): an issue, or an
+        existing pull request the run checks out and may push to.
+      additionalProperties: false
+      required: [type, number, pullRequestId]
+      properties:
+        type:
+          type: string
+          enum: [issue, pull_request]
+          description: "`issue` for every run and item before FQ.1, or `pull_request`."
+        number:
+          type: integer
+          minimum: 1
+          description: The subject's number on its host — the same number `issueNumber` carries.
+        pullRequestId:
+          type: [string, "null"]
+          format: uuid
+          description: |-
+            The mirrored pull request, which `GET /api/v1/pull-requests/{id}` addresses — set
+            for a `pull_request` subject while its mirror row exists, and `null` for an issue.
+
+    QueuePullRequest:
+      type: object
+      title: QueuePullRequest
+      description: |-
+        One pull request and the workflow to run on it
+        ([#2114](https://github.com/NobuData/ouroboros/issues/2114)). The pull request is named
+        by `pullRequestId`, or by `repositoryId` and `number` — one form or the other.
+      additionalProperties: false
+      required: [workflow]
+      properties:
+        pullRequestId:
+          type: string
+          format: uuid
+          description: The mirrored pull request's id. Instead of `repositoryId` and `number`.
+        repositoryId:
+          type: string
+          format: uuid
+          description: "`github_repos.id` — the repository the pull request targets. Sent with `number`."
+        number:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: |-
+            The pull request's number on its host. Sent with `repositoryId`. A number the mirror
+            has not seen is fetched from the host and mirrored before it is queued.
+          examples: [514]
+        workflow:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          maxLength: 64
+          description: |-
+            The workflow to run — the slug of one of this workspace's active workflows whose
+            published trigger declares `subject: pull_request`.
+          examples: [code-review]
+
+    QueuedPullRequest:
+      type: object
+      title: QueuedPullRequest
+      description: What queueing a workflow on a pull request answers with.
+      additionalProperties: false
+      required: [item, pullRequest]
+      properties:
+        item:
+          $ref: "#/components/schemas/QueueItemSummary"
+        pullRequest:
+          type: object
+          additionalProperties: false
+          required: [id, number, fork]
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: The mirrored pull request's id.
+            number:
+              type: integer
+              minimum: 1
+            fork:
+              type: boolean
+              description: |-
+                Whether the head branch lives in a fork. A run on a fork pull request can review
+                it and cannot push to it.
 
     QueueSelection:
       type: object
