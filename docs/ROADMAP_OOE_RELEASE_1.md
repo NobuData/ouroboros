@@ -140,7 +140,7 @@ Positions refer to the table below.
 
 #### ▶ You do this — Deploy the self-build workers
 
-**When:** with step 3, before #2119 (its first run is on this pool). Target: week of 2026-12-21.
+**When:** together with the hosted-team step above, before #2119 (its first run is on this pool). Target: week of 2026-12-21.
 
 - [ ] A runner (or pool) with what this repository builds with: Node and yarn, Python and uv, Go, and PostgreSQL 17 for `ouroboros-db`'s tests
 - [ ] The pool bound as the Ouroboros workspace's default for build and test nodes
