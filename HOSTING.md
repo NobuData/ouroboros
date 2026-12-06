@@ -7,11 +7,10 @@ Everything below uses `example.com` as the placeholder domain. The full variable
 with every tuning knob and its reason, is [`docs/ARCHITECTURE.md` § 6.2](docs/ARCHITECTURE.md#62-the-registry).
 This document covers only what you have to decide to stand a deployment up.
 
-> **Status.** The single-host production runbook (TLS, backups, upgrades) is issue
-> [#58](https://github.com/NobuData/ouroboros/issues/58) and is not written yet. This file
-> is derived from the code and the compose files as they stand, not from a deployment that
-> has been run in production. Read [Things to verify](#things-to-verify-before-going-live)
-> before you rely on it.
+> **Status.** The single-host runbook (TLS, backups, upgrades) is
+> [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). This file is derived from the code and the compose
+> files as they stand, not from a deployment that has been run in production. Read
+> [Things to verify](#things-to-verify-before-going-live) before you rely on it.
 >
 > **Operators: start with the documentation site.** The *Deploying Ouroboros* section of
 > `ouroboros-docs` ([`docs/administration/deploy/`](ouroboros-docs/docs/administration/deploy/overview.mdx),

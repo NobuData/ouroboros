@@ -75,13 +75,6 @@ newer migrations — so older services would meet a schema they were not built f
 
 ## Backups
 
-:::note
-
-What follows is guidance from how Ouroboros stores its data. A full production runbook — TLS,
-backups and upgrades on a single host — has not been written yet.
-
-:::
-
 A complete backup is three things, and each is needed to restore:
 
 | What | Where | Why it matters |
@@ -98,6 +91,14 @@ pg_dump --format=custom --file=ouroboros-$(date -u +%F).dump \
   "postgresql://<db user>:<db password>@<db host>:5432/ouroboros"
 ```
 
+On a [Docker Compose deployment](./deploy/compose.mdx), run it inside the `db` container and
+write the dump to the host:
+
+```bash
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" --format=custom ouroboros' \
+  > ouroboros-$(date -u +%F).dump
+```
+
 Or use continuous archiving if you need point-in-time recovery. Store dumps away from the
 database host.
 
@@ -109,7 +110,9 @@ every stored credential, and there is no recovery.
 
 1. Stop REST, the engine and the UI.
 2. Restore into an empty database, for example with
-   `pg_restore --dbname=<url> ouroboros-<date>.dump`.
+   `pg_restore --dbname=<url> ouroboros-<date>.dump`. On Compose, drop and recreate the database
+   in the `db` container, then
+   `docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" --dbname=ouroboros' < ouroboros-<date>.dump`.
 3. Run `ouroboros-db` from the same version as the backup, or a newer one, to bring the schema up
    to date.
 4. Start the services with the **same** `OURO_VAULT_MASTER_KEY` the backup was taken with.
