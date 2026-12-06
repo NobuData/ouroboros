@@ -3,8 +3,10 @@ import Image from "next/image";
 /**
  * The 55% half of the mockup: the tagline lockup, the three brand lines, the trust row.
  *
- * Everything here is copy and brand, and all of it is the mockup's own — the three lines
- * verbatim, the SOC 2 / SSO / self-hostable row verbatim. The lockup is the asset pair #14
+ * Everything here is copy and brand: the mockup's three lines verbatim, and a trust row
+ * cut down to what is true of every installation. The mockup's "SOC 2 Type II" and
+ * "SSO / SAML" badges are withdrawn (`docs/SECURITY_MODEL.md` § 8.3) — this page renders on
+ * every deployment, and no audit or SAML guarantee holds on all of them. The lockup is the asset pair #14
  * cut from the brand sheet, and it is a **pair** for the reason `docs/BRAND.md` gives: the
  * treatment follows the surface it sits on, so a light ground gets the light lockup and a
  * dark ground the dark one. Which is visible is decided in CSS (`login.css`), not here, so
@@ -31,8 +33,11 @@ const LINES = [
   "You watch the loop turn.",
 ] as const;
 
-/** The mockup's trust row. Claims about the product, not about this build. */
-const TRUST = ["SOC 2 Type II", "SSO / SAML", "Self-hostable"] as const;
+/**
+ * The trust row: statements true of every installation (§ 8.3 replacement framing).
+ * Never add a certification or capability a deployment may not have.
+ */
+const TRUST = ["Self-hostable", "Your keys never leave your deployment"] as const;
 
 /**
  * The brand panel.

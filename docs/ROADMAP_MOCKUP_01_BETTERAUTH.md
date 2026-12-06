@@ -1657,7 +1657,7 @@ createAuthClient({plugins:[organizationClient()]})
   hack; confirm the three brand lines ("Point it at your backlog." / "It plans, codes,
   builds, reviews, and merges." / "You watch the loop turn.") carry the ink/dim/accent
   treatment; confirm the radial-glow + dot-grid background is token-built; confirm the
-  trust row (SOC 2 Type II · SSO/SAML · Self-hostable) is present. Land the light
+  trust row (SOC 2 Type II · SSO/SAML · Self-hostable) is present *(amended by #1416: SOC 2 and SSO/SAML are withdrawn per SECURITY_MODEL § 8.3; the row is now Self-hostable · your keys never leave your deployment)*. Land the light
   theme if the shipped page is dark-only. Extend the existing test files; add new ones
   only for genuinely new assertions.
 - **Acceptance Criteria:**
