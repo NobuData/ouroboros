@@ -33,8 +33,8 @@ site tickets below keep it true as features land. The MVP skill
 pack is `implement`, `code-review` and `fix-code`, with `fix-code` running automatically
 after the code review completes; the roadmap skills and later skills are out of scope.
 
-**What this order concentrates on.** Getting Ouroboros to build itself as early as
-possible. The first sixteen open tickets are the shortest path to that: land the plan,
+**What this order concentrates on.** Building Ouroboros *using* Ouroboros, as early as
+possible, and then building the rest of the application that way. The first sixteen open tickets are the shortest path to that: land the plan,
 stand the hosted server up, and ship the three skills as workflows. Everything after the
 *Self-building* marker is work the loop can then be given, starting with the UI polish.
 
@@ -45,6 +45,10 @@ loop features, then cut **one** public release at FL.1 (#1859).
 **How to read the table.** Work top to bottom; a ticket never depends on one below it.
 **✅** = closed on GitHub, **⬜** = open. GitHub wins over this file. Epics are not rows:
 each closes with its `[X.V]` validation ticket. 3 of 107 are done (#2122 is closed by the pull request that lands this file).
+
+**▶ You do this** rows are not tickets. They mark when to set up the hosted site, when to
+deploy workers, and when to hook up the hosted team, at the point in the order where the
+next ticket needs them.
 
 **Size** is the ticket's own *Level of effort* (XS, S, M, L), for choosing the model to run
 `/implement` with; a `*` marks the three tickets that state none, sized here by their
@@ -59,8 +63,8 @@ Positions refer to the table below.
 | Week of | Goal | Tickets | Needs the owner |
 |---------|------|---------|-----------------|
 | 2026-12-07 | Plan landed, tree green, runbook and preflight written; first skill ticket started | #2122 (merge), #2124, #2111, #2100, #58, #1611; start #2114 | Merge #2122; decide in or after for the ~280 RC2-board tickets (recorded on #2123) |
-| 2026-12-14 | Hosted server live at `ouroboros.build` and accepted | #1612, #1416, #1850, #2012; #2115 and #2116 alongside | The host, DNS and TLS, a GitHub OAuth app, a model key, two runners on other machines |
-| 2026-12-21 | The three skills chained and run on the hosted server — **self-building** | #2118, #2119, #2120 | Queue the first issue; merge the first loop-built pull request |
+| 2026-12-14 | Hosted server live at `ouroboros.build` and accepted | #1612, #1416, #1850, #2012; #2115 and #2116 alongside | ▶ Set up the hosted site; ▶ deploy the first two workers |
+| 2026-12-21 | The three skills chained and run on the hosted server — **self-building** | #2118, #2119, #2120 | ▶ Hook up the hosted team; ▶ deploy the self-build workers; queue the first issue and merge the first loop-built pull request |
 | 2026-12-28 | The loop works its own backlog; the benchmark starts | UI polish #2038 onward, #2126 (before the site image is deployed), #1857, #1329 | Queue from the Issues tab; name the benchmark's reviewer and criteria |
 
 ## The order
@@ -77,8 +81,10 @@ Positions refer to the table below.
 | 6 | ⬜ [#2100](https://github.com/NobuData/ouroboros/issues/2100) | S* | AG.V · `ouroboros` | Fixes the runner heartbeat reporting no memory figure on macOS 27. |
 | 7 | ⬜ [#58](https://github.com/NobuData/ouroboros/issues/58) | S | 7.4 · `ouroboros` | Writes the deployment runbook: compose on one host from published images, TLS, production env checklist, backup and upgrade. |
 | 8 | ⬜ [#1611](https://github.com/NobuData/ouroboros/issues/1611) | M | EQ.2 · `ouroboros-rest` | Turns HOSTING.md's go-live checklist into a `preflight` command that fails on a misconfigured deployment. |
+| ▶ | **You do this** | | operator step | **Set up the hosted site.** Bring the stack up at `ouroboros.build` from the published images, following the runbook (#58) and passing the preflight (#1611): host, DNS and TLS, the GitHub OAuth app, the model key. #1612 records it. |
 | 9 | ⬜ [#1612](https://github.com/NobuData/ouroboros/issues/1612) | L | EQ.3 · `ouroboros` | Stands up the hosted reference deployment (real domain, TLS, GitHub OAuth, a runner on another machine) at `ouroboros.build`, pointed at `NobuData/ouroboros`; SSO and KMS custody are optional configuration, and it stays open for its 30-day evidence window. |
 | 10 | ⬜ [#1416](https://github.com/NobuData/ouroboros/issues/1416) | S | DU.3 · `ouroboros-ui` | Removes the same withdrawn claims (SOC 2, SSO/SAML) from the application's sign-in page, which the hosted server will show. |
+| ▶ | **You do this** | | operator step | **Deploy the first workers for testing.** Enroll two runners on machines other than the host, one of them as a container, on the runner release that carries the #2100 fix; confirm both heartbeat on the Build Farm page. The acceptance run (#1850) uses them. |
 | 11 | ⬜ [#1850](https://github.com/NobuData/ouroboros/issues/1850) | M | FI.1 · `ouroboros` | Records the acceptance run on the hosted server with two outside runners, a planned build failure and a draft pull request; its recorded image set is the checkpoint the upgrade drill starts from. |
 | 12 | ⬜ [#2012](https://github.com/NobuData/ouroboros/issues/2012) | S | FI.V · `ouroboros` | Validates Epic FI on one `main` commit and closes it. |
 | | **P2 — Fast path to self-building: the three skills (`implement` → `code-review` → `fix-code`)** | | | |
@@ -86,6 +92,8 @@ Positions refer to the table below.
 | 14 | ⬜ [#2115](https://github.com/NobuData/ouroboros/issues/2115) | L | FQ.2 · `ouroboros-engine` | Ships `code-review` as a workflow that starts when `implement` opens its pull request, posts one review with severity-tagged suggested diffs, and never approves or merges. |
 | 15 | ⬜ [#2116](https://github.com/NobuData/ouroboros/issues/2116) | L | FQ.3 · `ouroboros-engine` | Ships `fix-code` as a workflow that starts itself when the code review completes with findings, fixes them, builds, pushes to the same branch and reports per comment. |
 | 16 | ⬜ [#2118](https://github.com/NobuData/ouroboros/issues/2118) | M | FQ.5 · `ouroboros-db` | Seeds `implement`, `code-review` and `fix-code` as chained product templates bound to registry skills, with the repository's own copy taking precedence. |
+| ▶ | **You do this** | | operator step | **Hook up the hosted team for testing the build.** On `ouroboros.build`, create the Ouroboros workspace: invite the people who will test, connect `NobuData/ouroboros` as its repository, add the model key and routes, instantiate the three skill templates (#2118), and connect Slack for Needs You. |
+| ▶ | **You do this** | | operator step | **Deploy the self-build workers.** Add a runner pool that can build and unit-test every module of this repository (Node and yarn, Python and uv, Go, PostgreSQL 17), bind it as the workspace's default pool, and set the half-CPU test cap in the build configuration. #2119 is the first run on it. |
 | 17 | ⬜ [#2119](https://github.com/NobuData/ouroboros/issues/2119) | M | FQ.6 · `ouroboros` | Runs the three-skill chain once against `NobuData/ouroboros` on `ouroboros.build` and counts every human action it needed. |
 | 18 | ⬜ [#2120](https://github.com/NobuData/ouroboros/issues/2120) | S | FQ.V · `ouroboros` | Validates Epic FQ on one `main` commit and closes it. |
 | | **Self-building from here — every ticket below can be queued from the Issues tab on `ouroboros.build` and implemented by the loop** | | | |
