@@ -28,3 +28,24 @@ func decodeSysctlUint64(name, raw string) (uint64, error) {
 	}
 	return binary.LittleEndian.Uint64(buffer), nil
 }
+
+// decodeSysctlCount reads an unsigned page count out of what syscall.Sysctl returns for
+// it, whether the kernel exposes that count as 32-bit or 64-bit.
+//
+// The width differs by name and by macOS release (on macOS 27 vm.page_purgeable_count is
+// 8 bytes while its neighbours are 4), and syscall.SysctlUint32's 4-byte buffer fails with
+// ENOMEM on a wider one. syscall.Sysctl drops one trailing NUL, so a value whose most
+// significant byte is zero comes back one byte short: 3 or 4 bytes is a 32-bit count,
+// 7 or 8 bytes a 64-bit one. Any other length is not a count, and the error names the
+// sysctl.
+func decodeSysctlCount(name, raw string) (uint64, error) {
+	switch len(raw) {
+	case 3, 4:
+		buffer := append([]byte(raw), make([]byte, 4-len(raw))...)
+		return uint64(binary.LittleEndian.Uint32(buffer)), nil
+	case 7, 8:
+		return decodeSysctlUint64(name, raw)
+	default:
+		return 0, fmt.Errorf("sysctl %s returned %d bytes, not a 32-bit or 64-bit count", name, len(raw))
+	}
+}
