@@ -37,9 +37,26 @@ The site shares the product's design system (see `../docs/mockups/assets/ourobor
 ## Structure
 
 - `app/layout.tsx` — fonts, metadata (`metadataBase: https://ouroboros.build`), OG tags
-- `app/page.tsx` — the single-page landing: hero → loop → dashboard shot → nine-feature
-  bento (each tile links to its section) → six deep dives (`#studio`, `#models`,
-  `#farm`, `#verify`, `#analyzer`, `#chatops`) → instruments trio (`#more`) →
-  enterprise (`#enterprise`) → CTA (`#cta`) → footer
+- `app/page.tsx` — the landing page: hero → loop → what is new in the release → dashboard
+  shot → nine-feature bento (each tile links to its section) → six deep dives (`#studio`,
+  `#models`, `#farm`, `#verify`, `#analyzer`, `#needs-you`) → comparison matrix (`#compare`)
+  → instruments trio (`#more`) → self-hosted (`#self-hosted`) → CTA (`#cta`) → footer
+- `app/compare.ts`, `app/compare-section.tsx` — the feature matrix against other products
+- `app/coming-soon.ts`, `app/coming-soon/page.tsx` — `/coming-soon`: every feature that is
+  not in the application yet, and pricing
 - `app/globals.css` — the full design system + page styles
 - `app/icon.png` — favicon generated from the brand mark
+
+## Now, not soon
+
+The landing page describes **only what is in the application today**. Two rules follow, and
+`scripts/site-copy.test.mjs` checks both:
+
+- A feature that is not built yet is listed in `app/coming-soon.ts` and nowhere on the landing
+  page. When it ships, move it: add it to the page and delete its Coming soon entry in the same
+  change. Pricing lives on `/coming-soon#pricing` and says only "coming soon" until there is a
+  price.
+- In the comparison matrix (`app/compare.ts`) the Ouroboros column is `yes` only for what ships;
+  everything else is `soon`. The other columns record what each vendor's public documentation
+  showed on `COMPARE_AS_OF` — re-read their documentation and move that date before changing
+  a cell.

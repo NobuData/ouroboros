@@ -610,3 +610,65 @@ footer { border-top: 1px solid var(--border); background: var(--bg0); }
 @media (max-width: 560px) {
   .release-pill { max-width: calc(100% - 32px); text-align: left; }
 }
+
+/* Screen-reader-only text, for marks whose meaning is otherwise a glyph. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* The comparison matrix (#compare): scrolls sideways on its own, never the page. */
+.matrix-scroll {
+  /* Positioned, so the cells' screen-reader text scrolls with the table instead of widening the page. */
+  position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.matrix { width: 100%; min-width: 880px; border-collapse: collapse; font-size: 14px; }
+.matrix th, .matrix td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: center; }
+.matrix tbody tr:last-child th, .matrix tbody tr:last-child td { border-bottom: none; }
+.matrix thead th {
+  font-family: var(--f-mono), monospace; font-size: 11px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--mut);
+  background: var(--bg1); white-space: nowrap;
+}
+.matrix th:first-child { text-align: left; }
+.matrix tbody th { font-weight: 500; color: var(--ink); min-width: 250px; }
+.matrix-note { display: block; margin-top: 2px; font-weight: 400; font-size: 12.5px; color: var(--faint); }
+.matrix .ours { background: var(--glow-soft); }
+.matrix thead th.ours { color: var(--accent); }
+.matrix .mark { font-size: 16px; line-height: 1; }
+.matrix .mark.yes { color: var(--ok); }
+.matrix .mark.partial { color: var(--warn); }
+.matrix .mark.none, .matrix .mark.unknown { color: var(--faint); }
+.matrix .mark.soon {
+  font-family: var(--f-mono), monospace; font-size: 11px; letter-spacing: 0.04em;
+  color: var(--mut); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px;
+}
+.matrix .mark.soon:hover, .matrix .mark.soon:focus-visible { color: var(--accent); }
+.matrix-legend {
+  margin-top: 14px; text-align: center;
+  font-family: var(--f-mono), monospace; font-size: 11.5px; color: var(--faint);
+}
+
+/* The Coming soon page. */
+.soon-head { padding-bottom: 24px; }
+.soon-head .eyebrow { display: block; margin-bottom: 14px; }
+.soon-head h1 {
+  font-family: var(--f-disp), sans-serif; font-weight: 700;
+  font-size: clamp(34px, 5vw, 56px); line-height: 1.1; text-wrap: balance;
+}
+.soon-head p { color: var(--mut); margin-top: 16px; font-size: 17px; max-width: 62ch; }
+.soon-head p a, .soon-group .section-head p a { color: var(--accent); }
+.soon-group { padding-top: 40px; padding-bottom: 40px; }
+.soon-group .section-head { margin-bottom: 28px; }
+.soon-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.soon-item {
+  display: flex; flex-direction: column; gap: 8px; padding: 20px;
+  border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface);
+}
+.soon-item h3 { font-family: var(--f-disp), sans-serif; font-size: 17px; font-weight: 600; }
+.soon-item p { color: var(--mut); font-size: 14.5px; flex: 1; }
+.soon-item .go { color: var(--accent); font-size: 13.5px; font-weight: 500; }
+
+/* Phone width: the brand and the theme toggle are all the top bar has room for. */
+@media (max-width: 560px) { .topbar .btn.sm { display: none; } .topbar .theme-toggle { margin-left: auto; } }

@@ -27,11 +27,11 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://ouroboros.build"),
   title: "Ouroboros — Infinity in Autonomy",
   description:
-    "Ouroboros points autonomous coding loops at your backlog: it sizes every issue, writes the fix, builds on your own hardware, proves the PR does what the ticket says — and merges it.",
+    "Ouroboros is a self-hosted autonomous development loop: it sizes the issue, writes the change, builds it on your own hardware and opens a draft pull request with the evidence. A person reviews and merges.",
   openGraph: {
     title: "Ouroboros — Infinity in Autonomy",
     description:
-      "Autonomous development loops: issue in, verified pull request out. On your models, your build farm, your rules.",
+      "Autonomous development loops: issue in, draft pull request out. On your models, your build farm, your rules.",
     url: "https://ouroboros.build",
     siteName: "Ouroboros",
     images: [{ url: "/logo-lockup.png", width: 571, height: 443 }],

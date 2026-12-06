@@ -1,4 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
+import ThemedLogo from "./themed-logo";
+import CompareSection from "./compare-section";
+import { DOCS_URL } from "./release";
 import ThemeToggle from "./theme-toggle";
 import RotatingTagline, { RotatingHeadline } from "./rotating-tagline";
 import ReferenceRunStats from "./reference-run";
@@ -20,68 +24,70 @@ type Feature = {
   href: string; span: string; full?: boolean;
 };
 
+// Every tile describes what is in the application today. A feature that is not yet built is
+// listed on /coming-soon (app/coming-soon.ts) and nowhere on this page.
 const FEATURES: Feature[] = [
   {
     idx: "01",
     title: "Workflow Studio",
-    copy: "Stop re-explaining your process in every PR comment. Draw it once — node canvas, typed DSL, or a plain sentence. All three edit the same graph, losslessly.",
-    tags: ["visual canvas", "loop DSL", "copilot"],
+    copy: "Stop re-explaining your process in every PR comment. Draw it once — node canvas, typed DSL, or a plain sentence to the copilot. All three edit the same graph, losslessly.",
+    tags: ["visual canvas", "workflow-as-code", "copilot", "dry run"],
     href: "#studio",
     span: "wide",
   },
   {
     idx: "02",
-    title: "Model Registry · BYOK",
-    copy: "Stop grep-replacing model ids at 2 a.m. Every allowed model is a named alias binding your key to a model id. Swap the key behind it — change nothing else.",
-    tags: ["anthropic", "copilot", "cursor", "ollama", "vllm"],
+    title: "Model Registry · your keys",
+    copy: "Every allowed model is a named alias binding your key to a model id. Swap the key or the model behind it — change nothing else.",
+    tags: ["anthropic", "openai-compatible", "ollama"],
     href: "#models",
     span: "",
   },
   {
     idx: "03",
     title: "PR Verification",
-    copy: "Stop merging on vibes. Every claim in the ticket maps to a test, a measurement, or a diff hunk — the PR merges because it's proven right, not because it looks right.",
-    tags: ["evidence matrix", "7 gates"],
+    copy: "Stop merging on vibes. Each acceptance criterion in the ticket maps to evidence, gates say whether the pull request is ready, and a person approves the merge.",
+    tags: ["evidence matrix", "gates", "human approval"],
     href: "#verify",
     span: "",
   },
   {
     idx: "04",
-    title: "Build Farm & HIL Rigs",
-    copy: "Your machines, enrolled with one outbound-only command. The loop proves its work on firmware builds, QEMU, and real benches — power cyclers, dynos, bus floods — while you do literally anything else.",
-    tags: ["byo compute", "physical tests"],
+    title: "Build Farm",
+    copy: "Your machines, enrolled with one outbound-only install. The loop checks out its branch and builds and tests it on hardware you own, and the exit code decides the gate.",
+    tags: ["your compute", "linux", "macos"],
     href: "#farm",
     span: "",
   },
   {
     idx: "05",
     title: "Build Analyzer",
-    copy: "You stopped reading build logs years ago. It never will. An AI reads every build you've ever run, attributes every shift in the curve, and drafts the fix — with evidence.",
-    tags: ["change-points", "predicted vs measured"],
+    copy: "You stopped reading build logs years ago. It reads your build history, shows where duration and reliability shifted, and suggests what to change — with the evidence.",
+    tags: ["change points", "suggestions"],
     href: "#analyzer",
     span: "",
   },
   {
     idx: "06",
-    title: "Chat Ops",
-    copy: "Stop alt-tabbing to check the spinner. Loops report to Slack or Teams; blocked builds ask their question in-channel and resume when you answer. Every control is a /ouro command — or a sentence.",
-    tags: ["slack", "teams", "/ouro"],
-    href: "#chatops",
+    title: "Needs You · Slack",
+    copy: "Stop alt-tabbing to check the spinner. When a loop needs a person it stops and asks — in the Needs You inbox or in Slack — and carries on when you answer.",
+    tags: ["inbox", "slack", "run console"],
+    href: "#needs-you",
     span: "",
   },
   {
     idx: "07",
     title: "Insights",
-    copy: "Merge rate, cost per merged PR, cycle time by stage, model win-rates, flakes, DORA — computed from events, not self-reported. Numbers you can quote in the standup you no longer need.",
-    tags: ["dora", "spend", "flakes"],
+    copy: "Merge rate, cost and cycle time by stage, and where people still step in — computed from run events, with every number labelled live or demo.",
+    tags: ["cycle time", "cost", "interventions"],
     href: "#more",
     span: "",
   },
   {
     idx: "08",
-    title: "Planning & Tickets",
-    copy: "Stop spending Friday writing tickets. Describe the outcome; Ouroboros drafts them sized and dependency-wired for GitHub, Jira, or Linear — and keeps the roadmap honest as reality drifts.",
-    tags: ["github", "jira", "linear"],
+    title: "Issues & Planning",
+    copy: "Your GitHub backlog syncs in and is sized XS to XL before anything runs. Describe an outcome in a paragraph and Planning drafts the tickets.",
+    tags: ["github", "sizing", "ticket drafts"],
     href: "#more",
     span: "",
   },
@@ -89,7 +95,7 @@ const FEATURES: Feature[] = [
     idx: "09",
     title: "Knowledge",
     full: true,
-    copy: "Skills you write, playbooks you aim, and facts the loop learns from its own runs — proposed with evidence, confirmed by you, expiring with the code.",
+    copy: "Skills you write and facts the loop learns from its own runs — proposed with evidence, confirmed by you.",
     tags: ["skills", "learned facts"],
     href: "#more",
     span: "",
@@ -101,26 +107,26 @@ const DIVES = [
     id: "studio",
     eyebrow: "WORKFLOW STUDIO",
     title: "Three editors. One graph. Zero drift.",
-    copy: "Workflows decide everything: which issues get pulled, which skills load, which models run each stage, what gates a merge. Edit them the way you think.",
+    copy: "A workflow decides which stages run, which model runs each one and what gates the result. Edit it the way you think; a run pins the version that was published when it was queued.",
     points: [
       { b: "Visual canvas", t: "— stages, branches, and the gate that loops back on failure. The ouroboros, literally." },
-      { b: "Workflow-as-code", t: "— a typed DSL in a Monaco editor, compiled to and from the canvas losslessly." },
-      { b: "Copilot", t: "— “create a workflow for security patches that proves the CVE is fixed” → an 8-stage draft, with questions." },
-      { b: "Dry runs", t: "— rehearse any workflow on a real issue with zero side effects, and let the AI suggest improvements from what it saw." },
+      { b: "Workflow-as-code", t: "— a typed DSL, compiled to and from the canvas losslessly." },
+      { b: "Copilot", t: "— describe the workflow in a sentence and get a draft to edit." },
+      { b: "Dry runs", t: "— rehearse a workflow before it touches a model or a repository." },
     ],
     shot: "/shots/04-workflow-builder.png",
     alt: "The Ouroboros visual workflow builder",
   },
   {
     id: "models",
-    eyebrow: "MODEL REGISTRY · ROUTING · BYOK",
-    title: "Route every kind of work to the model that earns it.",
-    copy: "Bring your own keys for Anthropic, GitHub Copilot, Cursor — or none at all, with local models over Ollama and vLLM serving tokens at zero cost.",
+    eyebrow: "MODEL REGISTRY · ROUTING · YOUR KEYS",
+    title: "Route every stage to the model that earns it.",
+    copy: "Bring your own keys for Anthropic or any OpenAI-compatible endpoint — or none at all, with local models on an Ollama host.",
     points: [
-      { b: "Named aliases", t: "— coder-max, sizer, local-docs. Routes and workflows reference names, never raw model strings." },
-      { b: "Per-task routing", t: "— planning on your strongest model, commit messages on your cheapest, with ordered fallbacks." },
-      { b: "Escalation rules", t: "— big diffs escalate to max thinking; docs-only changes route entirely local." },
-      { b: "Spend guards", t: "— per-run and per-provider caps that pause the loop before it gets expensive." },
+      { b: "Named aliases", t: "— routes and workflows reference names, never raw model strings." },
+      { b: "Per-stage routing", t: "— each stage calls the model its route assigns, with an ordered fallback chain." },
+      { b: "Cost caps", t: "— every call is metered against its route's cap." },
+      { b: "Provider terms, checked", t: "— a credential whose terms forbid automated use is refused when you connect it." },
     ],
     shot: "/shots/21-model-registry.png",
     alt: "The Ouroboros model registry",
@@ -128,28 +134,28 @@ const DIVES = [
   },
   {
     id: "farm",
-    eyebrow: "BUILD FARM · PHYSICAL TESTING",
-    title: "It doesn't just compile. It survives the bench.",
-    copy: "Enroll your own machines with one command — no inbound ports. Then let the loop prove its work on real hardware: power-loss recovery, bus floods, motor benches.",
+    eyebrow: "BUILD FARM",
+    title: "Built and tested on machines you own.",
+    copy: "A runner is a small agent you install on your own machines. It dials out to the farm — no inbound ports — and does the building.",
     points: [
-      { b: "Outbound-only runners", t: "— pools for firmware, macOS, GPU, and HIL jobs on hardware you control." },
-      { b: "Hardware-in-the-loop", t: "— measured-vs-expected physics: “overshoot 1.7% ≤ 2.0% limit” beats “tests passed.”" },
-      { b: "Failure triage", t: "— classify product bug vs flake vs rig issue; corrections feed straight back into the loop." },
-      { b: "Warm caches", t: "— ccache, env snapshots, and history-replayed estimates keep cycles in minutes." },
+      { b: "Outbound-only runners", t: "— on Linux and Apple-silicon macOS, natively or as a container." },
+      { b: "Real builds", t: "— the run's branch is checked out and built on your runner; the exit code decides the gate." },
+      { b: "Failures go back", t: "— a failed build returns the run to an earlier stage with the failing output." },
+      { b: "Fleet health", t: "— an alert when a runner goes offline or no runner can take a job." },
     ],
     shot: "/shots/11-test-results.png",
-    alt: "Ouroboros test results with physical HIL bench measurements",
+    alt: "Ouroboros test results",
   },
   {
     id: "verify",
     eyebrow: "PR VERIFICATION",
     title: "Does the PR do what the ticket says? Prove it.",
-    copy: "Seven gates stand between generated code and your main branch — and the centerpiece is an evidence matrix mapping every claim in the issue to something concrete.",
+    copy: "Gates stand between generated code and your main branch — and the centerpiece is an evidence matrix mapping every acceptance criterion in the issue to something concrete.",
     points: [
-      { b: "Evidence, not vibes", t: "— each acceptance criterion resolves to a named test, a rig measurement, or a diff hunk." },
-      { b: "Second-model review", t: "— an independent model votes on the diff; disagreements block." },
-      { b: "Honest waivers", t: "— what the bench can't verify is waived explicitly and annotated on the PR, in public." },
-      { b: "Policy-gated auto-merge", t: "— merges itself only when your rules say it may. Dry-run drafts until you flip the switch." },
+      { b: "Evidence, not vibes", t: "— each acceptance criterion is matched to the evidence that supports it." },
+      { b: "Gates", t: "— the verification page says which gates are green and which are not." },
+      { b: "A person decides", t: "— approval is a gate of its own, and the merge is yours." },
+      { b: "Drafts by default", t: "— a new workspace starts in dry-run, so every pull request the loop opens is a draft." },
     ],
     shot: "/shots/12-pr-verification.png",
     alt: "Ouroboros PR verification with the evidence matrix",
@@ -159,61 +165,42 @@ const DIVES = [
     id: "analyzer",
     eyebrow: "BUILD ANALYZER",
     title: "Your build history has opinions.",
-    copy: "You were never going to read every build log. It already has. It mines your entire build history, explains every change in the curve, and drafts what to do about it.",
+    copy: "You were never going to read every build log. The analyzer reads the history for you and shows what changed.",
     points: [
-      { b: "Change-point attribution", t: "— every duration or reliability shift pinned to the merge, config, or infra event that caused it." },
-      { b: "Process suggestions", t: "— split the test gate, re-warm the cache, rebalance the pools — each with evidence and projected savings." },
-      { b: "Drafted tickets", t: "— issues generated from patterns, not people, sized and ready for the loop." },
-      { b: "Predicted vs measured", t: "— every applied suggestion is re-measured for 14 days; the analyzer retrains on its own misses." },
+      { b: "Change points", t: "— where build duration or reliability shifted, and when." },
+      { b: "Suggestions with evidence", t: "— what to change, and the builds that say so." },
+      { b: "Where people step in", t: "— the stages where loops still wait on a person." },
     ],
     shot: "/shots/18-build-analyzer.png",
     alt: "The Ouroboros build analyzer",
   },
   {
-    id: "chatops",
-    eyebrow: "CHAT OPS · AI PRESENCE",
-    title: "The loop reports where your team already lives.",
-    copy: "Stop refreshing the run page. Finished loops announce themselves in Slack or Teams; blocked builds ask their question in-channel and resume the moment someone answers.",
+    id: "needs-you",
+    eyebrow: "NEEDS YOU · SLACK",
+    title: "The loop asks where your team already is.",
+    copy: "Stop refreshing the run page. When a loop needs a decision it stops and asks, and it resumes when someone answers.",
     points: [
-      { b: "Blocking questions", t: "— “this fix wants to touch a protected path. Allow?” Answer in-channel; the build continues." },
-      { b: "The /ouro command set", t: "— status, queue, pause, dry-run, route, explain — identical in Slack, Teams, and the app." },
-      { b: "An AI presence", t: "— “why did #479 take 38 minutes?” gets an answer, a cause, and a one-click fix." },
-      { b: "Same rules everywhere", t: "— chat actions are policy-checked and audit-logged exactly like the UI." },
+      { b: "Needs You inbox", t: "— every question a loop is waiting on, in one place." },
+      { b: "Slack", t: "— answer the loop's question in the channel instead of watching it." },
+      { b: "Run console", t: "— pause, steer or abort a run, or take it over in your IDE." },
     ],
     shot: "/shots/19-chatops.png",
-    alt: "Ouroboros chat ops in a Slack channel",
+    alt: "Ouroboros asking a question in a Slack channel",
     flip: true,
   },
 ];
 
 const SPEC = [
-  { k: "you configure", v: "nothing" },
-  { k: "you install", v: "one CLI tool" },
-  { k: "you write", v: "the ticket" },
-  { k: "you get", v: "what’s written, done" },
+  { k: "you host", v: "all of it" },
+  { k: "you bring", v: "your model keys" },
+  { k: "you queue", v: "the issue" },
+  { k: "you get", v: "a draft pull request" },
 ];
+
+const REPO_URL = "https://github.com/NobuData/ouroboros";
 
 const MARQUEE = "PULL → SIZE → PLAN → CODE → BUILD → TEST → VERIFY → MERGE → ";
 
-const LIGHT_LOGO = {
-  mark: { src: "/logo-mark-light.png", width: 496, height: 278 },
-  lockup: { src: "/logo-lockup-light.png", width: 565, height: 417 },
-};
-
-function ThemedLogo({
-  name, alt = "", className, width, height, priority, style,
-}: {
-  name: "mark" | "lockup"; alt?: string; className?: string;
-  width: number; height: number; priority?: boolean; style?: React.CSSProperties;
-}) {
-  const light = LIGHT_LOGO[name];
-  return (
-    <>
-      <Image src={`/logo-${name}.png`} alt={alt} width={width} height={height} priority={priority} style={style} className={[className, "logo-dark"].filter(Boolean).join(" ")} />
-      <Image src={light.src} alt={alt} width={light.width} height={light.height} priority={priority} style={style} className={[className, "logo-light"].filter(Boolean).join(" ")} />
-    </>
-  );
-}
 
 export default function Home() {
   const seq = MARQUEE.repeat(4);
@@ -231,11 +218,12 @@ export default function Home() {
             <a href="#features">Features</a>
             <a href="#studio">Studio</a>
             <a href="#models">Models</a>
-            <a href="#analyzer">Analyzer</a>
-            <a href="#enterprise">Enterprise</a>
+            <a href="#compare">Compare</a>
+            <a href="#self-hosted">Self-hosted</a>
+            <Link href="/coming-soon">Coming soon</Link>
           </nav>
-          <a className="btn primary sm" href="#cta" style={{ marginLeft: 12 }}>
-            Start free
+          <a className="btn primary sm" href={DOCS_URL} style={{ marginLeft: 12 }}>
+            Read the docs
           </a>
           <ThemeToggle />
         </div>
@@ -258,13 +246,13 @@ export default function Home() {
             <RotatingHeadline />
           </h1>
           <p className="lede rise d3">
-            Sizes the work, writes the code, builds on your hardware, proves the work
-            and merges it. Watch the progress, or do something better.{" "}
+            Sizes the work, writes the code, builds on your hardware and opens a draft
+            pull request with the evidence. You review and merge.{" "}
             <strong>That&rsquo;s the point.</strong>
           </p>
           <div className="hero-cta rise d4">
-            <a className="btn primary" href="#cta">Run your first loop</a>
-            <a className="btn ghost" href="#loop">Watch it work ↓</a>
+            <a className="btn primary" href={DOCS_URL}>Host it yourself</a>
+            <a className="btn ghost" href="#compare">See how it compares ↓</a>
           </div>
           <ReferenceRunStats />
         </section>
@@ -283,21 +271,20 @@ export default function Home() {
               <div className="focus-copy reveal">
                 <span className="eyebrow">What Ouroboros is</span>
                 <h2>
-                  Other build systems try to be everything for everyone.{" "}
-                  <em>Ouroboros knows what it is.</em>
+                  Other tools rent you an agent in their cloud.{" "}
+                  <em>Ouroboros is the whole loop, on your side of the firewall.</em>
                 </h2>
                 <p>
-                  Point it at a unit of work in your ticket management system, and let
-                  Ouroboros do the rest. No guess work: what&rsquo;s written will be done.
-                  All out of the box, zero configuration.
+                  Queue an issue from your backlog. A published workflow drives a model
+                  through planning and implementation, your own runner builds the change,
+                  and a draft pull request opens for you to review.
                 </p>
                 <p>
-                  And we provide you tools to improve your tickets, create roadmaps, and
-                  so much more.
+                  The control plane, the build farm and the model keys are all yours.
                 </p>
                 <p className="focus-kicker">
-                  The only thing you add to your SDLC is one CLI tool.{" "}
-                  <strong>That&rsquo;s all.</strong>
+                  Nothing merges until a person says so.{" "}
+                  <strong>That&rsquo;s the default.</strong>
                 </p>
               </div>
               <dl className="focus-spec reveal">
@@ -317,17 +304,12 @@ export default function Home() {
           <div className="wrap">
             <div className="section-head">
               <span className="eyebrow">The Loop</span>
-              <h2>Issue in. Verified pull request out. Forever.</h2>
+              <h2>Issue in. Pull request out. Again.</h2>
               <p>
-                Eight stages, and the honest part: when a gate fails, the loop bites its own
-                tail — back to code, another attempt, until the evidence is green. Nobody
-                re-runs anything. Nobody stares at a spinner. You find out when it merges,
-                not when it breaks.
-              </p>
-              <p>
-                But that&rsquo;s not all. Create bug fixes, fix regressions, create product
-                roadmaps and improvements, perform project and competitive gap analysis with
-                full research tools, in addition to handling your build.
+                Eight stages, and the honest part: when a build fails, the loop bites its own
+                tail — back to code with the failing output, for another attempt. Nobody
+                re-runs anything. Nobody stares at a spinner. Today the loop stops at a draft
+                pull request, and the last stage — the merge — is a person&rsquo;s.
               </p>
             </div>
             <div className="loop-grid">
@@ -363,18 +345,18 @@ export default function Home() {
                 <div className="step">
                   <span className="n">PULL · SIZE</span>
                   <h3>It reads your backlog so you don&rsquo;t have to.</h3>
-                  <p>Every open issue is continuously estimated — effort, risk, files touched, cost — and queued into the workflow you chose for it.</p>
+                  <p>Issues sync from your GitHub repository and are sized XS to XL. You choose which ones to queue, from the Issues tab.</p>
                 </div>
                 <div className="step">
                   <span className="n">PLAN · CODE · BUILD · TEST</span>
                   <h3>Real work on real hardware.</h3>
-                  <p>The right model for each stage writes the change; your own build farm compiles it and runs the suite — including physical hardware-in-the-loop benches.</p>
+                  <p>The model each stage&rsquo;s route assigns writes the change in a workspace of its own; your own build farm checks it out, builds it and runs the suite.</p>
                 </div>
                 <div className="step">
                   <span className="n">VERIFY · MERGE</span>
-                  <h3>Merged on evidence, not optimism.</h3>
-                  <p>An evidence matrix proves the PR does what the ticket says. Gates green, policy satisfied — the loop merges, closes the issue, and pulls the next one.</p>
-                  <p className="loop-qualifier">Our published reference run stops at a draft pull request: dry-run was on, and a person decides the merge.</p>
+                  <h3>Reviewed on evidence, not optimism.</h3>
+                  <p>An evidence matrix sets the pull request against what the ticket asked for, and gates say whether it is ready. The loop opens the pull request as a draft; a person approves and merges.</p>
+                  <p className="loop-qualifier">The loop stops at a draft pull request: dry-run is on by default, and a person decides the merge.</p>
                 </div>
               </div>
             </div>
@@ -401,7 +383,7 @@ export default function Home() {
           <div className="wrap">
             <div className="section-head center">
               <span className="eyebrow">Everything the loop needs</span>
-              <h2>Nine systems. One turning wheel.</h2>
+              <h2>Nine systems. One turning wheel. All in the box today.</h2>
             </div>
             <div className="bento">
               {FEATURES.map((f) => (
@@ -449,6 +431,9 @@ export default function Home() {
           ))}
         </section>
 
+        {/* how it compares */}
+        <CompareSection />
+
         {/* the rest, in brief */}
         <section className="section" id="more" style={{ paddingTop: 72 }}>
           <div className="wrap">
@@ -458,9 +443,9 @@ export default function Home() {
             </div>
             <div className="bento">
               {[
-                { shot: "/shots/15-insights.png", cap: "Insights — merge rate, spend, DORA, flaky-test intelligence", alt: "Ouroboros insights dashboard" },
-                { shot: "/shots/20-workflow-copilot.png", cap: "Workflow Copilot — dry runs with AI improvement suggestions", alt: "Ouroboros workflow copilot and dry run" },
-                { shot: "/shots/08-build-farm.png", cap: "Build farm — pools, live logs, one-line enrollment", alt: "Ouroboros build farm" },
+                { shot: "/shots/15-insights.png", cap: "Insights — merge rate, cost and cycle time by stage", alt: "Ouroboros insights dashboard" },
+                { shot: "/shots/20-workflow-copilot.png", cap: "Workflow Copilot — draft a workflow, then rehearse it", alt: "Ouroboros workflow copilot and dry run" },
+                { shot: "/shots/08-build-farm.png", cap: "Build farm — pools, logs and runner enrollment", alt: "Ouroboros build farm" },
               ].map((m) => (
                 <div key={m.shot} className="tile reveal" style={{ padding: 0, overflow: "hidden" }}>
                   <Image src={m.shot} alt={m.alt} width={1600} height={1200} style={{ display: "block" }} />
@@ -472,38 +457,37 @@ export default function Home() {
           </div>
         </section>
 
-        {/* enterprise */}
-        <section className="ent section" id="enterprise">
+        {/* self-hosted & governed */}
+        <section className="ent section" id="self-hosted">
           <div className="wrap">
             <div className="section-head center">
-              <span className="eyebrow">Enterprise</span>
-              <h2>Autonomy your security team can sign off on.</h2>
+              <span className="eyebrow">Self-hosted</span>
+              <h2>Autonomy that stays inside your walls.</h2>
               <p>
-                Isolated tenants per domain, SSO-enforced, least-privilege GitHub App scopes —
-                and a paper trail for every decision a machine ever made.
+                You run the whole stack from published Docker images: the application, the
+                gateway, the engine, the database and the runners. Nothing is held anywhere else.
               </p>
             </div>
             <div className="ent-grid">
               <div className="ent-card reveal">
-                <h4>Tenancy &amp; SSO</h4>
-                <p>Every domain is an isolated tenant. SAML/OIDC through your IdP, roles synced from your groups, keys sealed in a per-tenant vault.</p>
+                <h4>Your hardware, your models</h4>
+                <p>Builds run on runners you enroll. Inference goes to the provider you chose with your own key — or stays on a local Ollama host.</p>
               </div>
               <div className="ent-card reveal">
-                <h4>Policies as sentences</h4>
-                <p>&ldquo;Refactors need a human. Protected paths need allow-once. Loops pause at $2.50.&rdquo; Versioned, auditable, editable as code.</p>
+                <h4>Safe by default</h4>
+                <p>New workspaces start in dry-run: every pull request is a draft and nothing merges. A live run needs a person&rsquo;s confirmation and respects a concurrency ceiling.</p>
               </div>
               <div className="ent-card reveal">
-                <h4>Audit everything</h4>
-                <p>Every merge, key rotation, waiver, and chat command in one log — streamed to your SIEM, retained on your terms, in your region.</p>
+                <h4>Governance in one place</h4>
+                <p>Tenancy, roles, audit logging and provider-terms checks live in a single gateway, and credentials are sealed in a vault.</p>
               </div>
             </div>
             <div className="ent-badges">
-              <span className="tag">SOC 2 Type II</span>
-              <span className="tag">ISO 27001</span>
-              <span className="tag">SSO / SAML / SCIM</span>
-              <span className="tag">EU data residency</span>
-              <span className="tag">Self-hostable runners</span>
-              <span className="tag">Zero data retention option</span>
+              <span className="tag">Apache-2.0</span>
+              <span className="tag">Self-hosted control plane</span>
+              <span className="tag">Self-hosted runners</span>
+              <span className="tag">Bring your own keys</span>
+              <span className="tag">Dry-run by default</span>
             </div>
           </div>
         </section>
@@ -513,12 +497,13 @@ export default function Home() {
           <ThemedLogo name="lockup" alt="Ouroboros — Infinity in Autonomy" width={571} height={443} />
           <h2>Your Build Automation Tool, designed for the future, available now.</h2>
           <p>
-            You? You&rsquo;re at lunch. First loop in about four minutes — draft PRs only,
-            until you say otherwise.
+            Host it yourself from the published images. Draft pull requests only: a person
+            reviews and merges.
           </p>
           <div className="hero-cta">
-            <a className="btn primary" href="#top">Start free — no card</a>
-            <a className="btn ghost" href="#features">Explore the features</a>
+            <a className="btn primary" href={DOCS_URL}>Read the docs</a>
+            <a className="btn ghost" href={REPO_URL} target="_blank" rel="noopener">Source on GitHub</a>
+            <Link className="btn ghost" href="/coming-soon">What&rsquo;s coming soon</Link>
             <a className="btn ghost" href="https://www.youtube.com/@OuroborosBuild" target="_blank" rel="noopener">Explore our YouTube</a>
           </div>
         </section>
@@ -533,8 +518,8 @@ export default function Home() {
             </a>
             <RotatingTagline />
             <p className="blurb">
-              Autonomous development loops: issue in, verified pull request out.
-              On your models, your build farm, your rules — babysitting not required.
+              Autonomous development loops: issue in, draft pull request out.
+              On your models, your build farm, your rules.
             </p>
           </div>
           <div>
@@ -542,8 +527,8 @@ export default function Home() {
             <ul>
               <li><a href="#loop">The Loop</a></li>
               <li><a href="#studio">Workflow Studio</a></li>
-              <li><a href="#models">Models &amp; BYOK</a></li>
-              <li><a href="#farm">Build Farm &amp; HIL</a></li>
+              <li><a href="#models">Models &amp; your keys</a></li>
+              <li><a href="#farm">Build Farm</a></li>
               <li><a href="#verify">PR Verification</a></li>
             </ul>
           </div>
@@ -551,19 +536,21 @@ export default function Home() {
             <h5>Intelligence</h5>
             <ul>
               <li><a href="#analyzer">Build Analyzer</a></li>
-              <li><a href="#chatops">Chat Ops</a></li>
+              <li><a href="#needs-you">Needs You &amp; Slack</a></li>
               <li><a href="#more">Insights</a></li>
               <li><a href="#more">Planning</a></li>
               <li><a href="#more">Knowledge</a></li>
             </ul>
           </div>
           <div>
-            <h5>Company</h5>
+            <h5>Project</h5>
             <ul>
-              <li><a href="#enterprise">Enterprise</a></li>
-              <li><a href="#cta">Pricing</a></li>
-              <li><a href="https://docs.ouroboros.build" target="_blank" rel="noopener">Docs</a></li>
-              <li><a href="#top">Security</a></li>
+              <li><a href="#self-hosted">Self-hosted</a></li>
+              <li><a href="#compare">How it compares</a></li>
+              <li><Link href="/coming-soon">Coming soon</Link></li>
+              <li><Link href="/coming-soon#pricing">Pricing — coming soon</Link></li>
+              <li><a href={DOCS_URL} target="_blank" rel="noopener">Docs</a></li>
+              <li><a href={`${REPO_URL}/blob/main/docs/SECURITY_MODEL.md`} target="_blank" rel="noopener">Security model</a></li>
             </ul>
           </div>
         </div>
