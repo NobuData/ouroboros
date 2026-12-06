@@ -18,7 +18,7 @@
  * ## The roster, and the pages that are not in it yet
  *
  * The issue names five representative dense pages: the routing matrix, the model registry
- * table, the research brief, the dashboard and settings. **Two of the five are in the matrix**
+ * table, the research brief, the dashboard and settings. **All five are in the matrix** (the last three since #2111)
  * — the dashboard, and since [#496](https://github.com/NobuData/ouroboros/issues/496) the
  * settings hub, which BS.1 (#491) mounted and BS.6 moved across with its baselines. The
  * others arrive with their own mockup roadmaps, each behind its own issue, and
@@ -86,7 +86,7 @@ export interface MatrixPage {
 /**
  * The dense pages the matrix runs over today.
  *
- * Three, and the roster is written so a fourth joins by adding a line — the same shape as
+ * Six, and the roster is written so a fourth joins by adding a line — the same shape as
  * `IN_SHELL_ROUTES` in `specs/shell-nav.spec.ts`, and for the same reason.
  */
 export const MATRIX_PAGES: readonly MatrixPage[] = [
@@ -123,6 +123,30 @@ export const MATRIX_PAGES: readonly MatrixPage[] = [
       "Mockup 17's eight cards (#491–#496): the densest page of forms and tables in the " +
       "product, and the one the font-size preference itself is set on.",
   },
+  {
+    key: "models",
+    label: "the routing matrix",
+    route: "/models",
+    heading: /^Route every kind of work to the model that earns it\.$/,
+    stickyStack: false,
+    note: "The routing matrix (#200, #201): a dense grid of routes and their model chains.",
+  },
+  {
+    key: "registry",
+    label: "the model registry table",
+    route: "/models/registry",
+    heading: /^Every model gets a name\. Every route points at the name\.$/,
+    stickyStack: false,
+    note: "The model registry table (#591, #592): aliases, providers and their resolution chain.",
+  },
+  {
+    key: "research",
+    label: "the research brief",
+    route: "/research",
+    heading: /^Ask a hard question\. Get an evidenced answer — and the tickets to act on it\.$/,
+    stickyStack: false,
+    note: "The research brief (#627): the composer, brief, pipeline and investigation library.",
+  },
 ];
 
 /** A page the roster is waiting for, and the issue that will build it. */
@@ -136,29 +160,13 @@ export interface AwaitedPage {
 }
 
 /**
- * The pages of the issue's five the matrix is still waiting for.
+ * The pages of the issue's five the matrix is still waiting for — none, since #2111.
  *
  * Each is asserted *absent* rather than skipped, so this roster cannot rot: the run goes
  * red on the day the route starts answering, naming the page to move into
  * {@link MATRIX_PAGES}.
  */
-export const AWAITED_PAGES: readonly AwaitedPage[] = [
-  {
-    label: "the routing matrix",
-    route: "/models",
-    awaits: "#200 mounts the route and #201 draws the matrix (mockup 06, AA.1–AA.2)",
-  },
-  {
-    label: "the model registry table",
-    route: "/models/registry",
-    awaits: "#591 mounts the route and #592 draws the table (mockup 21, CI.1–CI.2)",
-  },
-  {
-    label: "the research brief",
-    route: "/research",
-    awaits: "#627 mounts the route (mockup 22, CN.1)",
-  },
-];
+export const AWAITED_PAGES: readonly AwaitedPage[] = [];
 
 /**
  * How far apart two boxes may be before the difference is a layout fact rather than

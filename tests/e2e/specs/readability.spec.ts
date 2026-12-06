@@ -19,7 +19,7 @@
  *     sticky chrome, and AA contrast in both palettes. Clipping is the reason this is a
  *     probe and not a pair of eyes — text cut off by its box looks, in a screenshot, like a
  *     sentence that ended.
- *   * **The roster.** Four of the issue's five pages do not exist yet, and each is asserted
+ *   * **The roster.** Every page the issue names is built; any that is later awaited is asserted
  *     *absent* rather than skipped, so the day one lands this leg goes red naming the page
  *     to photograph. `support/readability.ts` argues that choice at length.
  *

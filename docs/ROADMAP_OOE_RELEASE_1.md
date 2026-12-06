@@ -79,7 +79,7 @@ Positions refer to the table below.
 | | **P1 — Fast path to self-building: the hosted server** | | | |
 | 3 | ✅ [#2122](https://github.com/NobuData/ouroboros/issues/2122) | S | FR.1 · `ouroboros` | Commits the order document and the marketing-site rewrite, which exist only on a working tree; first, because `/implement` commits with `git add -A`. Landing it also removes the withdrawn claims from the public site. |
 | 4 | ✅ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | S | FR.3 · `ouroboros` | Writes this order's amendments onto the seven issues that still describe the plan it replaced. |
-| 5 | ⬜ [#2111](https://github.com/NobuData/ouroboros/issues/2111) | S* | bug · `e2e` | Moves three shipped pages into the readability matrix so e2e leg 8 goes green again. |
+| 5 | ✅ [#2111](https://github.com/NobuData/ouroboros/issues/2111) | S* | bug · `e2e` | Moves three shipped pages into the readability matrix so e2e leg 8 goes green again. |
 | 6 | ⬜ [#2100](https://github.com/NobuData/ouroboros/issues/2100) | S* | AG.V · `ouroboros` | Fixes the runner heartbeat reporting no memory figure on macOS 27. |
 | 7 | ⬜ [#58](https://github.com/NobuData/ouroboros/issues/58) | S | 7.4 · `ouroboros` | Writes the deployment runbook: compose on one host from published images, TLS, production env checklist, backup and upgrade. |
 | 8 | ⬜ [#1611](https://github.com/NobuData/ouroboros/issues/1611) | M | EQ.2 · `ouroboros-rest` | Turns HOSTING.md's go-live checklist into a `preflight` command that fails on a misconfigured deployment. |
