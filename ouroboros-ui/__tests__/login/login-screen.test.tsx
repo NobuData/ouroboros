@@ -80,7 +80,7 @@ describe("the login screen, signed out", () => {
       within(brand).getByText("It plans, codes, builds, reviews, and merges."),
     ).toBeInTheDocument();
     expect(within(brand).getByText("You watch the loop turn.")).toBeInTheDocument();
-    expect(within(brand).getByText("SOC 2 Type II")).toBeInTheDocument();
+    expect(within(brand).queryByText("SOC 2 Type II")).not.toBeInTheDocument();
     expect(within(brand).getByText("Self-hostable")).toBeInTheDocument();
   });
 

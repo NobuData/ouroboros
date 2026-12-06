@@ -212,6 +212,28 @@ export interface Workspace {
  */
 const HISTORY_TABLE = "flyway_schema_history";
 
+/** PostgreSQL's SQLSTATE for `deadlock detected`. */
+const DEADLOCK_DETECTED = "40P01";
+
+/**
+ * How many times {@link ApiHarness.truncate} tries before a deadlock is the suite's failure.
+ *
+ * The application keeps its schedulers running under the harness, and one statement that
+ * locks every table can meet a tick that holds some of them. PostgreSQL resolves the deadlock by
+ * aborting one side, so the truncate is safe to try again once the tick has finished.
+ */
+const TRUNCATE_ATTEMPTS = 3;
+
+/**
+ * Whether an error is PostgreSQL reporting a deadlock.
+ *
+ * @param error - What a query rejected with.
+ * @returns `true` for SQLSTATE `40P01`.
+ */
+function isDeadlock(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === DEADLOCK_DETECTED;
+}
+
 /**
  * Tables a migration fills and the application only reads, which {@link ApiHarness.truncate} keeps.
  *
@@ -795,8 +817,18 @@ export class ApiHarness {
     }
 
     this.tables ??= await this.discoverTables();
+    const statement = `truncate table ${this.tables.join(", ")} restart identity cascade`;
 
-    await this.sql.query(`truncate table ${this.tables.join(", ")} restart identity cascade`);
+    // A scheduler tick can hold some of the tables while this waits for all of them; see
+    // TRUNCATE_ATTEMPTS. Anything other than a deadlock is the suite's failure at once.
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.sql.query(statement);
+        return;
+      } catch (error) {
+        if (!isDeadlock(error) || attempt >= TRUNCATE_ATTEMPTS) throw error;
+      }
+    }
   }
 
   /**

@@ -25,14 +25,21 @@ describe("<BrandPanel>", () => {
     ]);
   });
 
-  it("carries the mockup's trust row as a list, so it is three claims and not one sentence", () => {
+  it("carries only claims true of every installation, as a list", () => {
     render(<BrandPanel />);
 
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "SOC 2 Type II",
-      "SSO / SAML",
       "Self-hostable",
+      "Your keys never leave your deployment",
     ]);
+  });
+
+  it("does not carry the withdrawn badges (SECURITY_MODEL § 8.3)", () => {
+    const { container } = render(<BrandPanel />);
+
+    for (const badge of ["SOC 2", "SSO", "SAML", "ISO 27001"]) {
+      expect(container.textContent).not.toContain(badge);
+    }
   });
 
   it("renders both treatments of the lockup, from the copies under public/brand", () => {

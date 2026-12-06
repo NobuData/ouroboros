@@ -928,7 +928,7 @@ scroll container, `html`/`body` being locked for the shell's benefit.
 │   It plans, codes, builds…    │  After sign-in · Step 2 │
 │   You watch the loop turn.    │  ◉ AR acme-robotics ✓[◉]│
 │                               │  ○ AL acme-labs      [○]│
-│   SOC 2 · SSO/SAML · self-…   │  [ Enter mission ctrl → ]│
+│   Self-hostable · your keys…  │  [ Enter mission ctrl → ]│
 └───────────────────────────────┴─────────────────────────┘
         55% brand panel                45% two cards
 ```

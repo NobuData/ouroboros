@@ -27,9 +27,22 @@
 
 import { type Page, expect, test } from "@playwright/test";
 
+import { WITHDRAWN_BADGES } from "../support/claims";
 import { SEED_OWNER, SEED_PERSONAL_TENANT, SEED_TENANT } from "../support/seed";
 import { SESSION_COOKIE, signIn } from "../support/session";
 import { UI_URL } from "../support/stack";
+
+test.describe("the sign-in page makes no withdrawn claim", () => {
+  test("the brand panel carries none of the withdrawn badges", async ({ page }) => {
+    await page.goto("/login");
+
+    const brand = page.getByRole("region", { name: "Ouroboros" });
+    await expect(brand).toBeVisible();
+    for (const badge of WITHDRAWN_BADGES) {
+      await expect(brand.getByText(badge)).toHaveCount(0);
+    }
+  });
+});
 
 test.describe("the session is really checked", () => {
   test("a signed-out visitor gets the sign-in step, not the dashboard", async ({ page }) => {
