@@ -129,6 +129,8 @@ ll_queue_confirm() {
 # ll_wait ISSUE_NUMBER BEFORE_FILE DEADLINE POLL — wait for a new live run of the issue to open
 # its draft pull request, or to stop. Sets $ll_run (the run id, or empty) and $ll_outcome
 # (pr_opened, needs_human, failed, canceled or timed_out); the last run read is $LL_WORK/run.json.
+# When LL_ON_POLL names a function, it is called after every read of the run, with
+# $LL_WORK/run.json current, so a caller can act on the run while it is in flight.
 ll_wait() {
   ll_run=''
   status=''
@@ -155,6 +157,7 @@ ll_wait() {
       now=$(js 'd.run.status + (d.run.prNumber === null ? "" : "+pr")' "$LL_WORK/run.json")
       [ "$now" = "$status" ] || say "run is $now"
       status=$now
+      [ -z "${LL_ON_POLL:-}" ] || "$LL_ON_POLL"
       case $status in
         *+pr | merged) ll_outcome=pr_opened; return 0 ;;
         needs_human | failed | canceled) ll_outcome=$status; return 0 ;;

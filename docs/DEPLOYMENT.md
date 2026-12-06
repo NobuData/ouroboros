@@ -118,7 +118,15 @@ dump held, including workspaces deleted since.
 There are no down-migrations, and an older `ouroboros-db` image applies nothing to a newer schema.
 `docker compose run --rm migrate info` shows what is applied and pending.
 
-## 7. Troubleshooting
+## 7. Accepting the deployment
+
+Once the stack is up and two runners are online, prove it end to end with one live run: a
+planned build failure, a runner stopped mid-job, and a draft pull request. The procedure is
+[Your first live run](../ouroboros-docs/docs/administration/deploy/first-live-run.mdx); the script
+is `scripts/live-slice-acceptance.sh --rc1` ([`docs/acceptance/README.md`](acceptance/README.md)).
+The release it records is the checkpoint the next upgrade (§ 6) starts from.
+
+## 8. Troubleshooting
 
 [Operations § Troubleshooting](../ouroboros-docs/docs/administration/operations.mdx#troubleshooting)
 and the "What can go wrong" list on the compose page cover the failures seen in practice.
