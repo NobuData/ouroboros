@@ -77,7 +77,7 @@ page carries no `#` heading of its own.
 
 **Publishing.** On a push to `main` or a manual run, and only once `ci/docs` has passed,
 `publish/docs` builds [the image](#the-image) and pushes it to
-**`ghcr.io/nobudata/ouroboros-docs`** with these tags: `latest`, the commit sha (short and full), and this
+**`registry.apiome.dev/ouroboros-docs`** with three tags: `latest`, the commit sha, and this
 `package.json`'s version ([#1207](https://github.com/NobuData/ouroboros/issues/1207)). A pull
 request never publishes, and builds no image. Bump the version with a change you want released
 under a new tag — the version tag of an unchanged version is moved by every push. The site URL
@@ -120,11 +120,11 @@ What the server does is [`nginx.conf`](nginx.conf):
 | Any page | `Cache-Control: no-cache`, so a new deployment is seen at once |
 | `GET /healthz` | `200 ok`, from nginx without reading the disk — the image's `HEALTHCHECK` |
 
-**Running the published image.** Every push to `main` publishes it (see *Publishing* above), and
-it is public, so no login is needed:
+**Running the published image.** Every push to `main` publishes it (see *Publishing* above):
 
 ```bash
-docker run -p 8080:8080 ghcr.io/nobudata/ouroboros-docs:latest       # http://localhost:8080
+docker login registry.apiome.dev
+docker run -p 8080:8080 registry.apiome.dev/ouroboros-docs:latest     # http://localhost:8080
 ```
 
 Or as a compose service beside anything else you run — it needs no volume, secret or other
@@ -133,7 +133,7 @@ service, and its own `HEALTHCHECK` is what `docker compose ps` reports:
 ```yaml
 services:
   docs:
-    image: ghcr.io/nobudata/ouroboros-docs:latest     # or pin :<version> / :<sha>
+    image: registry.apiome.dev/ouroboros-docs:latest   # or pin :<version> / :<sha>
     ports: ["127.0.0.1:8080:8080"]                    # only the reverse proxy reaches it
     read_only: true
     tmpfs: [/tmp]                                       # nginx's pid and temp files

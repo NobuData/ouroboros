@@ -131,7 +131,7 @@ token that was just minted has been revoked.* Allow clipboard access for the pag
 
 If you run workers in containers, use the official image instead of the installer. It is built
 from the released binary for `linux/amd64` and `linux/arm64`, and published with the release as
-`ghcr.io/nobudata/ouroboros-runner:v<version>`. It is public, so pulling it needs no login.
+`ouroboros-runner:v<version>` on the registry your deployment publishes to.
 
 The image keeps the runner's identity on a volume at `/var/lib/ouroboros-runner`, and it takes
 the enrollment settings from environment variables. **Enroll once, then run.** The identity stays
@@ -140,7 +140,7 @@ on the volume, so a restarted container reconnects without enrolling again:
 ```yaml title="docker-compose.yml"
 services:
   runner-enroll:
-    image: ghcr.io/nobudata/ouroboros-runner:v0.10.0
+    image: ouroboros-runner:v0.10.0
     profiles: [enroll]
     command: ["enroll", "--tenant", "acme-robotics", "--pool", "pool-a"]
     environment:
@@ -150,7 +150,7 @@ services:
       - runner-state:/var/lib/ouroboros-runner
 
   runner:
-    image: ghcr.io/nobudata/ouroboros-runner:v0.10.0
+    image: ouroboros-runner:v0.10.0
     restart: unless-stopped
     volumes:
       - runner-state:/var/lib/ouroboros-runner

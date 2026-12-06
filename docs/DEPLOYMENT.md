@@ -22,8 +22,9 @@ per-container configuration.
 
 Follow [Deploying with Docker Compose](../ouroboros-docs/docs/administration/deploy/compose.mdx)
 to create the deployment directory: `compose.yml`, `.env`, `proxy/` and `searxng/settings.yml`.
-That `compose.yml` pulls `ouroboros-db`, `-engine`, `-rest` and `-ui` from GHCR under one
-`OURO_VERSION` (issue #57). The images are public: there is nothing to log in to.
+That `compose.yml` pulls `ouroboros-db`, `-engine`, `-rest` and `-ui` from `registry.apiome.dev`
+under one `OURO_VERSION`. The registry needs a login: run `docker login registry.apiome.dev` on the
+host first, with the credentials from whoever provides your Ouroboros images.
 
 ## 2. Production environment checklist
 

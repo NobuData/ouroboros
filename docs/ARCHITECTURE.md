@@ -973,8 +973,8 @@ checks are dependency-free POSIX shell that anyone can run at any time.
 
 ### 7.3 Deployment
 
-Out of MVP scope and deliberately undecided. Images publish to GHCR in
-[#57](https://github.com/NobuData/ouroboros/issues/57) and the single-host runbook —
+Out of MVP scope and deliberately undecided. Images publish to `registry.apiome.dev`
+([#57](https://github.com/NobuData/ouroboros/issues/57)) and the single-host runbook —
 TLS, real OAuth callback URLs, backups, upgrade procedure — is
 [#58](https://github.com/NobuData/ouroboros/issues/58). What is already settled is the
 shape it has to fit: five containers, only two of them published, all configuration by
