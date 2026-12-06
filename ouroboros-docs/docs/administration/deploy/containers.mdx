@@ -5,8 +5,7 @@ sidebar_position: 2
 description: "Each image Ouroboros ships and the variables it needs."
 ---
 
-Ouroboros ships as four images, published to the GitHub Container Registry
-(`ghcr.io`). This page lists each one:
+Ouroboros ships as four images, published to `registry.apiome.dev`. This page lists each one:
 what it runs, the port and user it runs as, and the variables it needs. Every variable links
 to its entry in the [Configuration reference](../configuration/index.mdx), which is generated
 from the services' own configuration file and is the complete list.
@@ -15,23 +14,26 @@ from the services' own configuration file and is the complete list.
 
 | Image | What it runs |
 | --- | --- |
-| `ghcr.io/nobudata/ouroboros-db` | The database migrations. Runs once per deploy, then exits. |
-| `ghcr.io/nobudata/ouroboros-engine` | The engine: estimation and the work the REST service hands it. |
-| `ghcr.io/nobudata/ouroboros-rest` | The REST service: the API, sign-in, scheduling and the farm gateway's paths. |
-| `ghcr.io/nobudata/ouroboros-ui` | The web app people use. |
+| `registry.apiome.dev/ouroboros-db` | The database migrations. Runs once per deploy, then exits. |
+| `registry.apiome.dev/ouroboros-engine` | The engine: estimation and the work the REST service hands it. |
+| `registry.apiome.dev/ouroboros-rest` | The REST service: the API, sign-in, scheduling and the farm gateway's paths. |
+| `registry.apiome.dev/ouroboros-ui` | The web app people use. |
 
-Each is tagged `latest`, with the commit it was built from (the first seven characters and the
-full hash), and — once a release names it — with the release, such as `v0.1.0`. Pin a deployment to a release: the four images carry the
+Each is tagged `latest`, with the full commit hash it was built from, and — once a release names
+it — with the release, such as `v0.1.0`. Pin a deployment to a release: the four images carry the
 same release tag, so <EnvVar name="OURO_VERSION" /> pins all of them — see
 [Releases](../releases.mdx) and [Operations](../operations.mdx#the-images).
 
-The images are public: pulling them needs no account and no `docker login`.
+The registry asks for a login before it serves anything:
 
 ```bash
-docker pull ghcr.io/nobudata/ouroboros-rest:latest
+docker login registry.apiome.dev
 ```
 
-Two more images come from Docker Hub, also without a login: `postgres:17-alpine` for the database,
+The credentials come from whoever provides your Ouroboros images. Log in on every host that
+pulls, and in the deploy pipeline that runs `docker compose pull`.
+
+Two more images come from Docker Hub and need no login: `postgres:17-alpine` for the database,
 and `ollama/ollama` if you run a local model.
 
 ## Values you choose
@@ -226,9 +228,8 @@ pulls. It needs no Ouroboros configuration of its own; the REST service learns i
 
 ## What can go wrong
 
-- **`docker pull` answers `denied` or `unauthorized`** — the images are public, so this is
-  usually an expired `ghcr.io` login stored on the host. Run `docker logout ghcr.io` and pull
-  again.
+- **`docker pull` answers `no basic auth credentials`** — the registry needs a login. Run
+  `docker login registry.apiome.dev` on that host first.
 - **The REST service exits at start naming a variable** — it is missing or malformed. The
   tables above say what each one takes; the
   [Configuration reference](../configuration/index.mdx) has the details.

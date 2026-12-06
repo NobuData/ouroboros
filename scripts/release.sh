@@ -44,7 +44,7 @@
 #
 # Environment:
 #   OURO_RELEASE_REGISTRY  the registry the images are published to (manifest only), e.g.
-#                          ghcr.io/nobudata — the workflow passes its REGISTRY.
+#                          registry.apiome.dev — the workflow passes its DOCKER_HOSTNAME.
 #   OURO_RELEASE_DATE      the release's date (manifest only); default: now, UTC.
 #
 # Exit status:

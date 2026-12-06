@@ -2410,6 +2410,11 @@ compose up ─▶ [ui loads] ─▶ [login+tenant] ─▶ [dashboard data]
 > the docs and runner images and the stack release moved with them. `ouroboros-web` stays where it
 > was. `docker-compose.ghcr.yml` runs the published `ui`, `rest` and `engine`. The packages are
 > made public once, by hand, after the first push.
+>
+> **Reverted (2026-12-06):** the owner did not intend the registry to move. Every workflow publishes
+> to `registry.apiome.dev` again (`DOCKER_HOSTNAME`, `DOCKER_USERNAME`, `DOCKER_PASSWORD`), tagged
+> `latest` and the full sha; `docker-compose.ghcr.yml` is removed and the documentation names
+> `registry.apiome.dev` with its login.
 
 - **Problem Statement:** Only `ouroboros-web` publishes an image today; deploying the
   stack anywhere needs published images for ui/rest/engine.

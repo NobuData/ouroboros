@@ -13,7 +13,7 @@ you, one line each. Run it inside the stack's network for the configuration and 
 and from outside with `--app-url` (and `--farm-url`) for the network checks:
 
 ```bash
-docker run --rm --env-file .env ghcr.io/nobudata/ouroboros-rest:<release> preflight \
+docker run --rm --env-file .env registry.apiome.dev/ouroboros-rest:<release> preflight \
   --app-url https://app.example.com --farm-url https://farm.example.com
 ```
 

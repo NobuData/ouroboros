@@ -3695,8 +3695,7 @@ Everything above assumes a checkout: `docker compose up` mounts this directory, 
 is this module in the form that needs no checkout — the migrations, `flyway.toml`, the
 seed overlay and [`docker-entrypoint.sh`](docker-entrypoint.sh), on the same
 `flyway/flyway:13-alpine` the compose stack and `run.sh` already use — and `publish/db`
-pushes it as `ghcr.io/nobudata/ouroboros-db`, tagged `latest` and with the commit sha, short and
-full. The image is public.
+pushes it as `ouroboros-db:latest` and `ouroboros-db:<commit sha>`.
 
 **It is a task, not a service.** It applies what is pending and exits, and its exit
 status is the answer — which is what makes it a Kubernetes `Job`, a compose service with
@@ -3707,9 +3706,9 @@ docker run --rm \
   -e OURO_DB_HOST=db.internal \
   -e OURO_DB_USER=ouroboros \
   -e OURO_DB_PASSWORD="$PGPASSWORD" \
-  ghcr.io/nobudata/ouroboros-db:latest            # migrate
+  "$DOCKER_HOSTNAME"/ouroboros-db:latest            # migrate
 
-docker run --rm … ghcr.io/nobudata/ouroboros-db:latest info       # or validate, repair, …
+docker run --rm … "$DOCKER_HOSTNAME"/ouroboros-db:latest info       # or validate, repair, …
 ```
 
 The parameters are the six this module already documents under
@@ -3737,7 +3736,7 @@ worth knowing before it goes near a production database:
   a test fixture asks for one:
 
   ```bash
-  docker run --rm … ghcr.io/nobudata/ouroboros-db:latest \
+  docker run --rm … "$DOCKER_HOSTNAME"/ouroboros-db:latest \
     -configFiles=/flyway/project/flyway.toml,/flyway/project/flyway.seed.toml migrate
   ```
 

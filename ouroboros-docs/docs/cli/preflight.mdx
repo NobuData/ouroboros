@@ -27,11 +27,11 @@ Run it once the stack is up, and again after any change to `.env`. Work through 
 ```bash
 # In the image, with the deployment's own .env
 docker run --rm --env-file .env --network <stack network> \
-  ghcr.io/nobudata/ouroboros-rest:<release> preflight
+  registry.apiome.dev/ouroboros-rest:<release> preflight
 
 # From outside your network, adding the network checks
 docker run --rm --env-file .env \
-  ghcr.io/nobudata/ouroboros-rest:<release> preflight \
+  registry.apiome.dev/ouroboros-rest:<release> preflight \
   --app-url https://app.example.com --farm-url https://farm.example.com
 
 # From a checkout, after yarn build

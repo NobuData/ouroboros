@@ -58,7 +58,7 @@ None of these can be set.
 
 ## Running in a container
 
-The official image, `ghcr.io/nobudata/ouroboros-runner:v<version>`, runs `ouroboros-runner run` by default, as a
+The official image, `ouroboros-runner:v<version>`, runs `ouroboros-runner run` by default, as a
 non-root user, and listens on no port. It reads the same environment variables as the table
 above. It sets <EnvVar name="OURO_RUNNER_STATE_DIR" /> to `/var/lib/ouroboros-runner`, which is
 a volume: keep it, and a restarted container reconnects without enrolling again.
@@ -66,9 +66,9 @@ a volume: keep it, and a restarted container reconnects without enrolling again.
 ```bash
 docker run --rm -v runner-state:/var/lib/ouroboros-runner \
   -e OURO_RUNNER_SERVER=https://ouroboros.example.com -e OURO_RUNNER_TOKEN \
-  ghcr.io/nobudata/ouroboros-runner:v0.10.0 enroll --tenant acme-robotics --pool pool-a
+  ouroboros-runner:v0.10.0 enroll --tenant acme-robotics --pool pool-a
 docker run -d --restart unless-stopped -v runner-state:/var/lib/ouroboros-runner \
-  ghcr.io/nobudata/ouroboros-runner:v0.10.0
+  ouroboros-runner:v0.10.0
 ```
 
 To run jobs in containers, mount the host's `/var/run/docker.sock`. See

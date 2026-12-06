@@ -17,8 +17,7 @@ How the services fit together, and how to stand them up the first time, is in
 
 ## The images
 
-Ouroboros ships as four container images, public on the GitHub Container Registry under
-`ghcr.io/nobudata` — see [Container images](./deploy/containers.mdx#the-registry):
+Ouroboros ships as four container images:
 
 | Image | What it runs |
 | --- | --- |
@@ -27,14 +26,13 @@ Ouroboros ships as four container images, public on the GitHub Container Registr
 | `ouroboros-engine` | The engine: estimation and the work REST hands it. Internal only. |
 | `ouroboros-ui` | The web app people use. |
 
-Each image is published with these tags:
+Each image is published with up to three tags:
 
 - **A release**, such as `:v0.1.0` — one name for a set of the four images that was tested
   together. All four carry it. Use it to pin a deployment, to roll back, and to say which
   version you run. See [Releases](./releases.mdx).
 - **`latest`** — the newest build of that image. Use it to track the main line.
-- **The commit it was built from** — as its first seven characters, such as `:9c7f54c`, and as
-  the full git commit hash. Neither moves.
+- **The commit it was built from** — a full git commit hash, such as `:9c7f54cf…`. It never moves.
   Each image is rebuilt only when its own part of Ouroboros changes, so the four images usually
   carry **different** commit tags; a release's `release.json` lists the commit behind each one.
 
