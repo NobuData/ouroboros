@@ -1500,10 +1500,9 @@ describe("the operations page (#1200)", () => {
     expect(OPERATIONS).toContain('"GET /healthz failed (ECONNREFUSED)"');
   });
 
-  it("frames backups as guidance, since the production runbook is not written", () => {
-    expect(source("HOSTING.md")).toContain(
-      "The single-host production runbook (TLS, backups, upgrades)",
-    );
-    expect(OPERATIONS).toContain("A full production runbook");
+  it("points the backups section at the written single-host runbook", () => {
+    expect(source("HOSTING.md")).toContain("docs/DEPLOYMENT.md");
+    expect(source("docs", "DEPLOYMENT.md")).toContain("pg_dump");
+    expect(OPERATIONS).not.toContain("has not been written yet");
   });
 });
