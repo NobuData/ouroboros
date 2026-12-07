@@ -94,8 +94,11 @@
 --
 -- Every instant is derived from `now()`. Today's twenty-three finished jobs are spread across
 -- the *elapsed* part of the current UTC day — `date_trunc('day', now())` plus a fraction of the
--- time since — so they land inside the day and in the past whatever the hour a developer
--- migrates at. A literal timestamp, or a fixed `now() - 6 hours`, would put half of them in
+-- time since, and never so early that a job was queued yesterday — so they land inside the day
+-- and in the past whatever the hour a developer migrates at. The jobs in flight keep their
+-- mockup offsets (`#472` was queued 4h 21m ago) except early in the UTC day, when an offset
+-- that would reach back past midnight is moved forward to just inside it; otherwise counting
+-- today's jobs by `queued_at` would depend on the hour CI ran. A literal timestamp, or a fixed `now() - 6 hours`, would put half of them in
 -- yesterday for anyone who reset their database before breakfast.
 --
 -- ---------------------------------------------------------------------------
@@ -508,9 +511,15 @@ select ('5eed0028-0000-4000-8000-' || lpad(seed.number::text, 12, '0'))::uuid,
           'shell', null, 'xcodebuild -scheme HeliosConsole -destination platform=macOS test', 'failed', 2, null, 491, null, null, 23)       ) as seed (number, pool_name, runner_name, repo_name, label, title,
                   executor, image, command, status, exit_code, retry_of, duration_secs,
                   ccache_hits, ccache_misses, day_slot)
+  -- A slot's share of the elapsed day, but never so early that the job was queued yesterday:
+  -- until about 01:27 UTC the first slots' `at - duration - 20 s` would cross midnight. From
+  -- then on `greatest` picks the share, so every instant is the one it always was.
   cross join lateral (select date_trunc('day', now())
-                             + (now() - date_trunc('day', now()))
-                               * (seed.day_slot::double precision / 24) as at) done
+                             + greatest((now() - date_trunc('day', now()))
+                                          * (seed.day_slot::double precision / 24),
+                                        least(now() - date_trunc('day', now()),
+                                              make_interval(secs => seed.duration_secs + 20)))
+                             as at) done
   join ouroboros.organization org  on org."slug" = 'acme-robotics'
   join ouroboros.runner_pools pool on pool.organization_id = org."id" and pool.name = seed.pool_name
   join ouroboros.runners runner    on runner.organization_id = org."id" and runner.name = seed.runner_name
@@ -542,11 +551,12 @@ select ('5eed0028-0000-4000-8000-' || lpad(seed.number::text, 12, '0'))::uuid,
        org."id", seed.number, pool.id, runner.id, repo.id, 'refs/heads/main',
        substr(md5('ouroboros-farm-' || seed.number::text) || md5(seed.number::text), 1, 40),
        seed.label, seed.title, seed.executor, seed.image, seed.command, seed.status,
-       now() - make_interval(secs => seed.queued_secs_ago),
+       now() - make_interval(secs => seed.queued_secs_ago - day.shift),
        case when seed.started_secs_ago is null then null
-            else now() - make_interval(secs => seed.started_secs_ago + 10) end,
+            else now() - make_interval(secs => least(greatest(seed.started_secs_ago - day.shift, 0) + 10,
+                                                     seed.queued_secs_ago - day.shift)) end,
        case when seed.started_secs_ago is null then null
-            else now() - make_interval(secs => seed.started_secs_ago) end,
+            else now() - make_interval(secs => greatest(seed.started_secs_ago - day.shift, 0)) end,
        case when seed.ccache_hits is null then null
             else jsonb_build_object('hits', seed.ccache_hits,
                                     'misses', seed.ccache_misses,
@@ -574,6 +584,13 @@ select ('5eed0028-0000-4000-8000-' || lpad(seed.number::text, 12, '0'))::uuid,
        ) as seed (number, pool_name, runner_name, repo_name, label, title,
                   executor, image, command, status, queued_secs_ago, started_secs_ago,
                   ccache_hits, ccache_misses)
+  -- How far a job must move forward to have been queued today. `#472`'s 4h 21m reaches back
+  -- past midnight until about 04:21 UTC; it is then queued thirty seconds after midnight
+  -- instead, and started as much later. Zero for every job the rest of the day, so the
+  -- mockup's offsets hold exactly.
+  cross join lateral (select greatest(0, seed.queued_secs_ago
+                                         - greatest(extract(epoch from now() - date_trunc('day', now())) - 30, 0))
+                             as shift) day
   join ouroboros.organization org  on org."slug" = 'acme-robotics'
   join ouroboros.runner_pools pool on pool.organization_id = org."id" and pool.name = seed.pool_name
   join ouroboros.runners runner    on runner.organization_id = org."id" and runner.name = seed.runner_name
