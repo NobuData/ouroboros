@@ -11,6 +11,7 @@ import {
   clockTime,
   droppedText,
   elisionText,
+  REVIEW_EMPTY,
   entryView,
   filterEntries,
   filterNote,
@@ -19,6 +20,7 @@ import {
   readHunks,
   readProgress,
   readResult,
+  readReview,
   steerChip,
 } from "@/app/runs/transcript";
 
@@ -120,6 +122,40 @@ describe("payload readers", () => {
     expect(readResult({ result: "3 passed, 0 failed" })?.tone).toBe("neutral");
     expect(readResult({ result: "" })).toBeNull();
     expect(readResult({ severity: "warn" })).toBeNull();
+  });
+
+  it("reads a review's findings, and draws none of them when one is malformed (#2115)", () => {
+    const finding = { path: "src/watchdog.c", line: 12, severity: "critical", body: "Past the window." };
+
+    expect(readReview({ review: { findings: [finding, { ...finding, severity: "nit", replacement: "kick(100);" }] } })).toEqual({
+      empty: null,
+      findings: [
+        { severity: "critical", label: "Critical", where: "src/watchdog.c:12", body: "Past the window.", replacement: null },
+        { severity: "nit", label: "Nit", where: "src/watchdog.c:12", body: "Past the window.", replacement: "kick(100);" },
+      ],
+    });
+    expect(readReview({ review: { findings: [] } })).toEqual({ findings: [], empty: REVIEW_EMPTY });
+    expect(readReview({ result: "3 passed" })).toBeNull();
+    expect(readReview({ review: { findings: "none" } })).toBeNull();
+    for (const bad of [{ severity: "blocker" }, { line: 0 }, { line: 1.5 }, { path: "" }, { body: 4 }, { replacement: 7 }]) {
+      expect(readReview({ review: { findings: [finding, { ...finding, ...bad }] } })).toBeNull();
+    }
+  });
+
+  it("carries the findings on the entry beside its sentence", () => {
+    const view = entryView({
+      seq: 9,
+      ts: "2026-09-19T12:00:00Z",
+      actor: "system",
+      stageKey: "analyze",
+      attempt: 1,
+      body: "The review found 1 critical, 0 suggestions and 0 nits.",
+      payload: { review: { findings: [{ path: "a.c", line: 1, severity: "critical", body: "x" }] } },
+      simulated: false,
+    });
+
+    expect(view.body).toBe("The review found 1 critical, 0 suggestions and 0 nits.");
+    expect(view.review?.findings).toHaveLength(1);
   });
 
   it("read a fraction only when it is one", () => {

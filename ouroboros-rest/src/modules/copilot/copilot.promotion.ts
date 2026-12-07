@@ -53,6 +53,7 @@ const AUTOMERGE_ACTION = "open_pr_automerge";
 const ENDING_PHRASES: Readonly<Record<string, string>> = {
   needs_review: "human review (`needs_review`)",
   back_to_queue: "the queue (`back_to_queue`)",
+  post_review: "a posted review (`post_review`)",
 };
 
 /** What the dialog says when there is nothing to promote. */

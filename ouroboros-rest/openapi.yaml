@@ -15,7 +15,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest
-  version: "0.43.19"
+  version: "0.43.20"
   summary: The public API of Ouroboros — the only boundary between the browser and everything behind it.
   description: |-
     The **communications layer** of
@@ -4502,6 +4502,7 @@ paths:
                         create: true
                         mergeStrategies: [merge, squash, rebase]
                         reviews: true
+                        inlineReviews: true
                         events: poll
                       probe:
                         repoProbes: true
@@ -23344,79 +23345,6 @@ paths:
                       type: object
                       additionalProperties: false
                       properties: {}
-                  - label: Terminal
-                    glyph: ●
-                    class: term
-                    defaults:
-                      title: Needs review
-                      config:
-                        action: needs_review
-                        options: {}
-                    type: term
-                    configSchemaRef: https://ouroboros.build/schemas/workflow-dsl/v1.json#/$defs/term_config
-                    configSchema:
-                      $schema: https://json-schema.org/draft/2020-12/schema
-                      description: Where a run ends. Options are per action and closed, so adding one is an edit to this file rather than a field that quietly appears.
-                      type: object
-                      required:
-                        - action
-                        - options
-                      properties:
-                        action:
-                          enum:
-                            - open_pr_automerge
-                            - back_to_queue
-                            - needs_review
-                        options:
-                          type: object
-                      allOf:
-                        - if:
-                            required:
-                              - action
-                            properties:
-                              action:
-                                const: open_pr_automerge
-                          then:
-                            properties:
-                              options:
-                                type: object
-                                additionalProperties: false
-                                required:
-                                  - merge_method
-                                  - delete_branch
-                                properties:
-                                  merge_method:
-                                    enum:
-                                      - squash
-                                      - merge
-                                      - rebase
-                                  delete_branch:
-                                    type: boolean
-                        - if:
-                            required:
-                              - action
-                            properties:
-                              action:
-                                const: back_to_queue
-                          then:
-                            properties:
-                              options:
-                                type: object
-                                additionalProperties: false
-                                properties: {}
-                        - if:
-                            required:
-                              - action
-                            properties:
-                              action:
-                                const: needs_review
-                          then:
-                            properties:
-                              options:
-                                type: object
-                                additionalProperties: false
-                                properties: {}
-                      unevaluatedProperties: false
                 suggestions:
                   skills:
                     - repo-map
@@ -63364,12 +63292,14 @@ components:
         that says otherwise, or a tracker that is not a git host declaring PRs. `create` says
         whether a PR can be opened; `mergeStrategies` is the host's advertised list, and a merge
         with any other strategy is refused before the host is asked; `reviews` whether a review
-        can be requested; `events` how changes are learned — `poll` for now, `webhook` being
+        can be requested; `inlineReviews` whether a comment-only review with comments on lines of
+        the diff can be posted (added in 0.43.20, `false` whenever `pullRequests` is); `events` how
+        changes are learned — `poll` for now, `webhook` being
         reserved for the GitHub App ([#122](https://github.com/NobuData/ouroboros/issues/122)).
 
         **Added in 0.37.3.**
       additionalProperties: false
-      required: [pullRequests, create, mergeStrategies, reviews, events]
+      required: [pullRequests, create, mergeStrategies, reviews, inlineReviews, events]
       properties:
         pullRequests:
           type: boolean
@@ -63385,6 +63315,9 @@ components:
             enum: [merge, squash, rebase]
           examples: [[merge, squash, rebase]]
         reviews:
+          type: boolean
+          examples: [false]
+        inlineReviews:
           type: boolean
           examples: [false]
         events:
@@ -65499,8 +65432,9 @@ components:
       description: |-
         What a workflow does when it finishes, from its definition's `term` nodes — the second
         half of the rail caption. The words the rail prints for these are `auto-merge`,
-        `needs review` and `back to queue`, already composed into `caption`.
-      enum: [open_pr_automerge, needs_review, back_to_queue]
+        `needs review`, `review` and `back to queue`, already composed into `caption`.
+        `post_review` was added in 0.43.20.
+      enum: [open_pr_automerge, needs_review, post_review, back_to_queue]
       examples: [open_pr_automerge]
 
     WorkflowRailEntry:

@@ -329,11 +329,23 @@ class FlowConfig:
     predicate: BaseModel
 
 
+#: Another workflow of the same workspace, by slug — ``v1.json``'s ``workflow_slug``.
+WorkflowSlug = Annotated[
+    str, Field(min_length=1, max_length=64, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+]
+
+
 class OpenPrAutomergeOptions(_Model):
-    """What the mockup's ``squash · delete branch`` chip prints, as fields."""
+    """What the mockup's ``squash · delete branch`` chip prints, as fields.
+
+    ``chain`` (FQ.2, #2115) is the workflow queued on the draft pull request the terminal
+    opens. The chain is followed in ``ouroboros-rest``, which owns the queue, when the run
+    finishes here; the engine only carries it through validation.
+    """
 
     merge_method: Literal["squash", "merge", "rebase"]
     delete_branch: bool
+    chain: WorkflowSlug | None = None
 
 
 class BackToQueueOptions(_Model):
@@ -345,7 +357,27 @@ class BackToQueueOptions(_Model):
 
 
 class NeedsReviewOptions(_Model):
-    """Nothing configures handing a run to a person. See :class:`BackToQueueOptions`."""
+    """Handing a run to a person, with its draft pull request opened.
+
+    Attributes:
+        chain: The workflow queued on that pull request (FQ.2, #2115), or ``None``.
+    """
+
+    chain: WorkflowSlug | None = None
+
+
+class PostReviewOptions(_Model):
+    """Posting a review (FQ.2, #2115).
+
+    Nothing configures the review itself: its event is fixed — a comment, never an approval
+    or a request for changes — so there is no option a document could set to ask for one.
+
+    Attributes:
+        chain: The workflow queued on the reviewed pull request when the review kept at
+            least one critical or suggestion finding, or ``None``.
+    """
+
+    chain: WorkflowSlug | None = None
 
 
 #: The per-action option models for a terminal.
@@ -353,13 +385,14 @@ TERM_OPTION_MODELS: Final[dict[str, type[BaseModel]]] = {
     "open_pr_automerge": OpenPrAutomergeOptions,
     "back_to_queue": BackToQueueOptions,
     "needs_review": NeedsReviewOptions,
+    "post_review": PostReviewOptions,
 }
 
 
 class TermConfigShape(_Model):
     """A terminal's config, with its options still opaque."""
 
-    action: Literal["open_pr_automerge", "back_to_queue", "needs_review"]
+    action: Literal["open_pr_automerge", "back_to_queue", "needs_review", "post_review"]
     options: dict[str, object]
 
 
@@ -367,7 +400,7 @@ class TermConfigShape(_Model):
 class TermConfig:
     """Where a run ends, once its options have been dispatched."""
 
-    #: Which of the three actions it is.
+    #: Which of the four actions it is.
     action: str
     #: The options for that action.
     options: BaseModel

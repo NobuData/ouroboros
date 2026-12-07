@@ -135,6 +135,13 @@ export const RUN_BUILD_CANCEL_ROUTE = ":id/builds/:jobId/cancel";
  */
 export const RUN_PULL_REQUEST_ROUTE = ":id/pull-request";
 
+/**
+ * Publishing a review run's findings on the pull request the run is about (FQ.2,
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)): one comment-only review and one
+ * summary comment, or nothing under dry-run.
+ */
+export const RUN_REVIEW_ROUTE = ":id/review";
+
 /** The lease, as the engine calls it: `/internal/credentials/lease`. */
 export const INTERNAL_LEASE_PATH = `/${CREDENTIALS_PATH}/${LEASE_ROUTE}`;
 
@@ -197,6 +204,9 @@ export const INTERNAL_RUN_BUILD_CANCEL_PATH = `/${RUNS_PATH}/${RUN_BUILD_CANCEL_
 
 /** Opening one run's draft pull request: `/internal/runs/:id/pull-request` (#1311). */
 export const INTERNAL_RUN_PULL_REQUEST_PATH = `/${RUNS_PATH}/${RUN_PULL_REQUEST_ROUTE}`;
+
+/** Publishing one review run's findings: `/internal/runs/:id/review` (#2115). */
+export const INTERNAL_RUN_REVIEW_PATH = `/${RUNS_PATH}/${RUN_REVIEW_ROUTE}`;
 
 /**
  * The research tool surface's controller path (CL.1,
@@ -356,6 +366,7 @@ export const INTERNAL_PATHS = [
   INTERNAL_RUN_BUILD_PATH,
   INTERNAL_RUN_BUILD_CANCEL_PATH,
   INTERNAL_RUN_PULL_REQUEST_PATH,
+  INTERNAL_RUN_REVIEW_PATH,
   INTERNAL_RESEARCH_TOOL_PATH,
   INTERNAL_INVESTIGATION_START_PATH,
   INTERNAL_INVESTIGATION_CHECKPOINT_PATH,

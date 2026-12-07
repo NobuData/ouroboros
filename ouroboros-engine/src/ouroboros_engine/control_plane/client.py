@@ -88,6 +88,7 @@ from ouroboros_engine.control_plane.execution import (
     RUN_PULL_REQUEST_PATH,
     RUN_PUSH_PATH,
     RUN_PUSH_RESULT_PATH,
+    RUN_REVIEW_PATH,
     RUN_START_PATH,
     CheckpointRequest,
     CheckpointSaved,
@@ -100,6 +101,8 @@ from ouroboros_engine.control_plane.execution import (
     PushRecorded,
     PushRequest,
     PushResultRequest,
+    ReviewPublished,
+    ReviewRequest,
     RunFinished,
     RunStarted,
     StartRunRequest,
@@ -964,6 +967,39 @@ class ControlPlaneClient:
                 the run no longer this worker's.
         """
         return _read(status, body, PullRequestOpened)
+
+    # --- a review run's findings (FQ.2, #2115) ----------------------------------------------
+
+    def review_request(self, run: str, body: ReviewRequest) -> ControlPlaneRequest:
+        """Build the request that publishes a review run's findings.
+
+        Args:
+            run: The run.
+            body: The findings and the head commit they are about, keyed.
+
+        Returns:
+            The request to send.
+        """
+        return self._write("POST", RUN_REVIEW_PATH.format(id=run), body)
+
+    def read_review_published(
+        self, status: int, body: dict[str, Any]
+    ) -> ReviewPublished:
+        """Read the answer to a review request.
+
+        Args:
+            status: The HTTP status.
+            body: The parsed JSON body.
+
+        Returns:
+            What reached the host — or why nothing did.
+
+        Raises:
+            ControlPlaneError: On any status but ``200`` — one of
+                :data:`~ouroboros_engine.control_plane.execution.REVIEW_REFUSALS`, or the
+                run no longer this worker's.
+        """
+        return _read(status, body, ReviewPublished)
 
     # --- harness credentials (DH.2 #1303, first called by DH.3 #1308) ------------------------
 

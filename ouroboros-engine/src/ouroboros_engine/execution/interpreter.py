@@ -79,13 +79,19 @@ from ouroboros_engine.code.clones import (
 )
 from ouroboros_engine.code.repo import RefNotFoundError
 from ouroboros_engine.control_plane.client import ControlPlaneError
-from ouroboros_engine.control_plane.execution import FinishOutcome, RunStarted
+from ouroboros_engine.control_plane.execution import (
+    FinishOutcome,
+    ReviewCounts,
+    ReviewFinding,
+    ReviewPublished,
+    RunStarted,
+)
 from ouroboros_engine.control_plane.ingest import ChangeSet, StageReturn
 from ouroboros_engine.control_plane.transport import TransportError
 from ouroboros_engine.execution.build import BuildSettings, BuildWatcher, command_argv
 from ouroboros_engine.execution.checks import CheckResult, bound_tail
 from ouroboros_engine.execution.controls import Controls, RunAborted, Running
-from ouroboros_engine.execution.events import StageEvent
+from ouroboros_engine.execution.events import ModelTurn, StageEvent
 from ouroboros_engine.execution.facts import Judgement, TicketFacts, judge
 from ouroboros_engine.execution.graph import WorkflowGraph
 from ouroboros_engine.execution.guardrails import halt_reason
@@ -94,6 +100,17 @@ from ouroboros_engine.execution.poller import ControlPoller
 from ouroboros_engine.execution.publisher import Publisher, PublishError, PublishRun
 from ouroboros_engine.execution.registry import ExecutorRegistry
 from ouroboros_engine.execution.reporter import RunControl, RunLostError, RunReporter
+from ouroboros_engine.execution.review import (
+    OUTPUT_CONTRACT,
+    FindingsError,
+    ReviewDiff,
+    Severity,
+    admit,
+    merge_base,
+    parse_findings,
+    pull_request_diff,
+    review_data,
+)
 from ouroboros_engine.execution.spi import (
     Checkpoint,
     ExecutorCapabilityError,
@@ -149,6 +166,11 @@ class _Run:
             carries after a gate return (#1816); consumed by that attempt.
         controls: A person's controls: pending, and how they are claimed and acked.
         halt: The change-set answer that stopped the running stage for a person.
+        reviewing: Whether the workflow ends at a ``post_review`` terminal (FQ.2, #2115): its
+            model stages read the pull request's diff and answer with findings.
+        review_diff: What the pull request changes, once fetched.
+        turns: What the model has said in the attempt running now — where a review's
+            findings are read from.
     """
 
     started: RunStarted
@@ -161,6 +183,9 @@ class _Run:
     returned_from: StageReturn | None = field(default=None)
     failed_checks: list[tuple[str, str, tuple[str, ...]]] = field(default_factory=list)
     halt: ChangeSet | None = None
+    reviewing: bool = False
+    review_diff: ReviewDiff | None = None
+    turns: list[ModelTurn] = field(default_factory=list)
 
     def lose(self, code: str) -> None:
         """The run is no longer this worker's: stop writing and abort the attempt.
@@ -320,6 +345,21 @@ class Interpreter:
                 "failed",
                 f"Pull request #{run.started.issue_number} is no longer mirrored, so its "
                 "head branch cannot be checked out.",
+            )
+            return
+        run.reviewing = any(
+            isinstance(node.config, TermConfig) and node.config.action == "post_review"
+            for node in verdict.document.nodes
+        )
+        if run.reviewing and pull_request is None:
+            # Nothing to diff and nowhere to post: a review workflow queued on an issue is a
+            # misconfigured trigger, said once here instead of at the terminal.
+            await self._end(
+                run,
+                "failed",
+                "This workflow ends at a `post_review` terminal, which reviews a pull "
+                "request, and this run is about an issue. Give its trigger the "
+                "`pull_request` subject.",
             )
             return
         try:
@@ -564,6 +604,8 @@ class Interpreter:
                 if change_set.needs_human:
                     await self._halt(run, node, attempt, change_set)
                     return None
+            if run.reviewing and outcome.status == "completed":
+                outcome = await self._collect_review(run, node, config, attempt)
             correction = bool(run.controls.corrections)
             if outcome.status == "completed":
                 assert run.workspace is not None  # noqa: S101
@@ -630,6 +672,11 @@ class Interpreter:
         )
         failed_checks, run.failed_checks = run.failed_checks, []
         started = run.started
+        instructions = data = None
+        if run.reviewing:
+            diff = await self._review_diff(run, node.id, attempt)
+            instructions, data = OUTPUT_CONTRACT, review_data(diff)
+        run.turns = []
         prompt = render_prompt(
             config,
             started.issue_number,
@@ -637,6 +684,8 @@ class Interpreter:
             started.issue_body,
             started.acceptance_criteria,
             started.pull_request,
+            instructions=instructions,
+            data=data,
         )
         context = StageContext(
             run_id=started.run_id,
@@ -753,10 +802,21 @@ class Interpreter:
                 run.halt = change_set
                 executor.abort()
 
+        async def heard() -> AsyncIterator[StageEvent]:
+            """The executor's stream, with each model turn kept for a review to read.
+
+            Yields:
+                Every event, unchanged.
+            """
+            async for event in stream:
+                if isinstance(event, ModelTurn):
+                    run.turns.append(event)
+                yield event
+
         try:
             async with ControlPoller(run.controls, running):
                 outcome = await drive(
-                    executor, stream, run.reporter, store, report_files
+                    executor, heard(), run.reporter, store, report_files
                 )
         finally:
             run.executor = None
@@ -1166,6 +1226,9 @@ class Interpreter:
                 f"The workflow reached `{node.id}`",
             )
             return
+        if config.action == "post_review":
+            await self._post_review(run, node)
+            return
         if config.action == "needs_review":
             await self._finish_with_pull_request(
                 run,
@@ -1181,6 +1244,181 @@ class Interpreter:
             f"The workflow ended at `{node.id}`: the ticket goes back to the queue.",
             node.id,
         )
+
+    # --- a review run (FQ.2, #2115) ---------------------------------------------------------
+
+    async def _review_diff(self, run: _Run, stage_key: str, attempt: int) -> ReviewDiff:
+        """What the pull request changes — the review's ``fetch``, done once per execution.
+
+        The head is the commit the tree was checked out at; it is compared against where it
+        left its base branch, as the host's own *Files changed* does, so commits that landed
+        on the base branch since are not reviewed as if the pull request had removed them.
+
+        Args:
+            run: The execution, about a pull request.
+            stage_key: The model stage about to read the diff.
+            attempt: Its attempt.
+
+        Returns:
+            The diff.
+
+        Raises:
+            RefNotFoundError: The mirror has no such base branch.
+        """
+        if run.review_diff is not None:
+            return run.review_diff
+        workspace, pull_request = run.workspace, run.started.pull_request
+        assert workspace is not None and pull_request is not None  # noqa: S101
+        head = workspace.spec.base_commit
+
+        def fetch() -> ReviewDiff:
+            """Resolve the base branch in the mirror and diff the head against it.
+
+            Returns:
+                The diff.
+            """
+            opened = self._clones.open(repository_ref(run.started))
+            try:
+                tip = opened.repo.resolve(pull_request.base_branch)
+            finally:
+                opened.repo.close()
+            repo = workspace.git
+            return pull_request_diff(repo, merge_base(repo, tip, head), head)
+
+        diff = await asyncio.to_thread(fetch)
+        run.review_diff = diff
+        await run.reporter.note(
+            stage_key,
+            attempt,
+            f"Fetched pull request #{pull_request.number} at {head[:7]}: "
+            f"{len(diff.files)} changed file{'' if len(diff.files) == 1 else 's'} "
+            f"(+{diff.additions} -{diff.deletions}) against {pull_request.base_branch} "
+            f"({diff.base[:7]}).",
+            payload={
+                "fetch": {
+                    "headSha": diff.head,
+                    "baseSha": diff.base,
+                    "files": len(diff.files),
+                    "additions": diff.additions,
+                    "deletions": diff.deletions,
+                }
+            },
+        )
+        return diff
+
+    async def _collect_review(
+        self, run: _Run, node: WorkflowNode, config: LlmConfig, attempt: int
+    ) -> StageOutcome:
+        """Read a completed review attempt's findings and keep the ones the diff anchors.
+
+        The findings are written to the transcript here, whether or not anything is posted
+        later — under dry-run this entry is where a person reads them — and stored in the
+        run's state for the ``post_review`` terminal.
+
+        Args:
+            run: The execution.
+            node: The model stage that just completed.
+            config: Its config, for the alias when no model turn named a model.
+            attempt: The attempt.
+
+        Returns:
+            ``completed``; ``failed`` when the answer holds no readable findings, so the
+            stage's own retry bound decides what follows.
+        """
+        try:
+            findings = parse_findings([turn.text for turn in run.turns])
+        except FindingsError as unread:
+            await run.reporter.note(
+                node.id, attempt, f"The review's answer could not be used: {unread}."
+            )
+            return StageOutcome(
+                status="failed",
+                error=f"the review's findings could not be read: {unread}",
+            )
+        diff = await self._review_diff(run, node.id, attempt)
+        admitted = admit(findings, diff.commentable())
+        started = run.started
+        model = next(
+            (turn.model_id for turn in reversed(run.turns) if turn.model_id),
+            stage_model(config, started.model, started.task_models),
+        )
+        kept = [finding.model_dump(exclude_none=True) for finding in admitted.findings]
+        counts = admitted.counts()
+        run.state.review = {
+            "head_sha": diff.head,
+            "stage_key": node.id,
+            "attempt": attempt,
+            "model": model,
+            "dropped": admitted.dropped,
+            "findings": kept,
+        }
+        await run.reporter.note(
+            node.id,
+            attempt,
+            _findings_sentence(counts, admitted.dropped),
+            payload={
+                "review": {
+                    "headSha": diff.head,
+                    "counts": counts,
+                    "dropped": admitted.dropped,
+                    "findings": kept,
+                }
+            },
+        )
+        return StageOutcome(status="completed")
+
+    async def _post_review(self, run: _Run, node: WorkflowNode) -> None:
+        """Publish the run's findings and finish — the ``post_review`` terminal.
+
+        ``ouroboros-rest`` posts one comment-only review and one summary comment, or nothing
+        under dry-run; either way the run finishes ``review`` with its findings counted, which
+        is what the terminal's ``chain`` reads. Nothing is pushed and no pull
+        request is opened: the tree is abandoned.
+
+        Args:
+            run: The execution.
+            node: The terminal.
+        """
+        review = run.state.review
+        pull_request = run.started.pull_request
+        if review is None or pull_request is None:
+            await self._end(
+                run,
+                "failed",
+                f"`{node.id}` posts a review, and no model stage before it reported "
+                "findings.",
+                node.id,
+            )
+            return
+        await self._before_finish(run, node.id)
+        findings = [ReviewFinding.model_validate(found) for found in review["findings"]]
+        counts = ReviewCounts(
+            **{
+                severity: sum(1 for found in findings if found.severity == severity)
+                for severity in ("critical", "suggestion", "nit")
+            }
+        )
+        outcome: FinishOutcome = "review"
+        try:
+            published = await run.reporter.review(
+                review["head_sha"], review["model"], findings, review["dropped"]
+            )
+            said = _published_sentence(
+                published, pull_request.number, review["head_sha"]
+            )
+        except ControlPlaneError as refused:
+            outcome = "failed"
+            said = f"The review could not be posted: {_refusal_text(refused)}"
+        await run.reporter.note(review["stage_key"], review["attempt"], said)
+        await run.reporter.finish(
+            outcome,
+            f"The workflow reached `{node.id}`. {said}",
+            node.id,
+            findings=counts if outcome == "review" else None,
+        )
+        if run.workspace is not None:
+            workspace, run.workspace = run.workspace, None
+            await asyncio.to_thread(workspace.finish, "abandoned")
 
     async def _finish_with_pull_request(
         self,
@@ -1391,6 +1629,62 @@ def _publish_run(run: _Run) -> PublishRun:
         aliases=aliases,
         started_by=started.started_by,
     )
+
+
+def _findings_sentence(
+    counts: dict[str, int] | dict[Severity, int], dropped: int
+) -> str:
+    """A review's findings, as one transcript sentence.
+
+    Args:
+        counts: The kept findings by severity.
+        dropped: How many were left out.
+
+    Returns:
+        ``The review found 1 critical, 2 suggestions and 0 nits.``, with the dropped count
+        when there is one.
+    """
+    said = (
+        f"The review found {counts['critical']} critical, "
+        f"{counts['suggestion']} suggestion{'' if counts['suggestion'] == 1 else 's'} and "
+        f"{counts['nit']} nit{'' if counts['nit'] == 1 else 's'}."
+    )
+    if dropped:
+        said += (
+            f" {dropped} more {'was' if dropped == 1 else 'were'} left out: a finding needs "
+            "a line the diff shows, and a review has a size limit."
+        )
+    return said
+
+
+def _published_sentence(published: ReviewPublished, number: int, head: str) -> str:
+    """What became of a review on the host, as one sentence.
+
+    Args:
+        published: The control plane's answer.
+        number: The pull request.
+        head: The head commit reviewed.
+
+    Returns:
+        The sentence a transcript entry and the finish reason both carry.
+    """
+    if published.reason == "dry_run":
+        return (
+            f"Dry-run is on for this repository, so nothing was posted to pull request "
+            f"#{number}; the findings are in this transcript."
+        )
+    if not published.published:
+        return (
+            f"Nothing was posted to pull request #{number}: its source cannot post inline "
+            "reviews. The findings are in this transcript."
+        )
+    where = "" if published.url is None else f": {published.url}"
+    if published.review == "unchanged":
+        return (
+            f"Pull request #{number} already had a review of {head[:7]}, so no comment "
+            f"was posted again and the summary was brought up to date{where}."
+        )
+    return f"Posted one review and its summary on pull request #{number}{where}."
 
 
 def _refusal_text(refused: ControlPlaneError) -> str:

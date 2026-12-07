@@ -178,7 +178,7 @@ export default defineLoop("<slug>", {          // 2. the one call
 file uses, in this fixed order:
 
 ```
-defineLoop, effort, route, trigger, llm, infra, decision, gate, openPr, backToQueue, needsReview
+defineLoop, effort, route, trigger, llm, infra, decision, gate, openPr, backToQueue, needsReview, postReview
 ```
 
 `effort` only when something compares one (`effort.M`), `route` only when there is a model
@@ -269,6 +269,7 @@ grammar, and ids stay the exact slugs edges quote.
 | `openPr` | `type: "term"`, `config.action: "open_pr_automerge"` |
 | `backToQueue` | `type: "term"`, `config.action: "back_to_queue"` |
 | `needsReview` | `type: "term"`, `config.action: "needs_review"` |
+| `postReview` | `type: "term"`, `config.action: "post_review"` |
 
 **Every stage's options are written in one fixed order**, the callee's row below. The printer
 emits them by walking this table, `STAGE_OPTIONS` in `code.grammar.ts`, and the spec asserts
@@ -280,8 +281,9 @@ every printed stage follows it.
 | `llm` | `title` `description` · `skill` `model` `retries` `tokenBudget` `permissions` `prompt` · `next` `branches` `onFail` |
 | `infra` | `title` `description` · `farm` `cmd` · `next` `branches` `onFail` |
 | `decision`, `gate` | `title` `description` · `require` `when` · `next` `branches` `onFail` |
-| `openPr` | `title` `description` · `merge` `deleteBranch` |
-| `backToQueue`, `needsReview` | `title` `description` |
+| `openPr` | `title` `description` · `merge` `deleteBranch` `chain` |
+| `backToQueue` | `title` `description` |
+| `needsReview`, `postReview` | `title` `description` · `chain` |
 
 Terminals take no edge options, because nothing may leave a terminal (`edge.out_of_terminal`).
 

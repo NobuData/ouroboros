@@ -155,13 +155,14 @@ describe("the generated form — a new node type gets one for free", () => {
     ]);
   });
 
-  it("draws a terminal's merge options as a required select and a required toggle", () => {
+  it("draws a terminal's merge options as a required select and toggle, and its chain as optional text", () => {
     const options = propertySchema(branchSchema(TERM, "action", "open_pr_automerge", TERM), "options", TERM);
     const fields = genericFields(options, TERM);
 
     expect(fields.map((field) => [field.name, field.widget, field.required])).toEqual([
       ["merge_method", "select", true],
       ["delete_branch", "toggle", true],
+      ["chain", "text", false],
     ]);
     expect(generatedDefaults(fields)).toEqual({ merge_method: "squash", delete_branch: false });
   });

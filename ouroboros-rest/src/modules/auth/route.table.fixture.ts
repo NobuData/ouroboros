@@ -66,6 +66,7 @@ import {
   INTERNAL_RUN_BUILD_PATH,
   INTERNAL_RUN_BUILD_CANCEL_PATH,
   INTERNAL_RUN_PULL_REQUEST_PATH,
+  INTERNAL_RUN_REVIEW_PATH,
   INTERNAL_DRY_RUN_REPLAY_ESTIMATES_PATH,
   INTERNAL_REGRESSION_WATCH_RELEASES_PATH,
   INTERNAL_INVESTIGATION_BRIEF_PATH,
@@ -225,6 +226,7 @@ export const INTERNAL_SURFACE: readonly string[] = [
   `GET ${INTERNAL_RUN_BUILD_PATH}`,
   `POST ${INTERNAL_RUN_BUILD_CANCEL_PATH}`,
   `POST ${INTERNAL_RUN_PULL_REQUEST_PATH}`,
+  `POST ${INTERNAL_RUN_REVIEW_PATH}`,
   // The research tool surface (CL.1, #614, decision V2): every research tool operation the
   // engine's investigation loop makes. A stranger who could reach it could spend a workspace's
   // tool credentials and write into its citation ledger.

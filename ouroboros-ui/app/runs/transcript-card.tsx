@@ -26,6 +26,7 @@ import { SteerBox } from "./steer-box";
 import {
   ENTRIES_LABEL,
   type EntryView,
+  type FindingSeverity,
   JUMP_TO_LATEST,
   LOADING_ENTRIES,
   NO_ENTRIES,
@@ -113,6 +114,13 @@ const DIFF_CLASS: Readonly<Record<NonNullable<EntryView["diff"]>[number]["kind"]
 };
 
 /** Each result tone's class. */
+/** A finding's severity chip, by severity (#2115). */
+const FINDING_CLASS: Readonly<Record<FindingSeverity, string>> = {
+  critical: "run-entry__severity run-entry__severity--critical",
+  suggestion: "run-entry__severity run-entry__severity--suggestion",
+  nit: "run-entry__severity run-entry__severity--nit",
+};
+
 const RESULT_CLASS: Readonly<Record<NonNullable<EntryView["result"]>["tone"], string>> = {
   ok: "run-entry__result run-entry__result--ok",
   warn: "run-entry__result run-entry__result--warn",
@@ -410,6 +418,30 @@ const Entry = memo(function Entry({ entry, pulsing }: Readonly<{ entry: EntryVie
         )}
 
         {entry.result !== null && <p className={RESULT_CLASS[entry.result.tone]}>{entry.result.text}</p>}
+
+        {entry.review !== null && (
+          <div className="run-entry__review">
+            {entry.review.empty !== null && <p className="run-entry__review-empty">{entry.review.empty}</p>}
+            {entry.review.findings.length > 0 && (
+              <ul aria-label="Review findings" className="run-entry__findings">
+                {entry.review.findings.map((finding, index) => (
+                  <li className="run-entry__finding" key={index}>
+                    <div className="run-entry__finding-head">
+                      <span className={FINDING_CLASS[finding.severity]}>{finding.label}</span>
+                      <span className="run-entry__finding-where">{finding.where}</span>
+                    </div>
+                    <p className="run-entry__finding-body">{finding.body}</p>
+                    {finding.replacement !== null && (
+                      <pre aria-label="Suggested change" className="run-entry__finding-fix">
+                        {finding.replacement}
+                      </pre>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {entry.progress !== null && (
           <>

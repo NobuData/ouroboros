@@ -296,15 +296,39 @@ export interface FlowConfig {
   predicate: Predicate;
 }
 
-/** The per-action option schemas for a terminal. */
+/** Another workflow of the same workspace, by slug — `$defs/workflow_slug`. */
+export const WorkflowSlugSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+
+/**
+ * The per-action option schemas for a terminal.
+ *
+ * **`chain`** (FQ.2 [#2115](https://github.com/NobuData/ouroboros/issues/2115)) is the workflow a
+ * terminal queues on its pull request with no person in between. It lives on the terminal — and
+ * not at the document's root — because it is the terminal that reaches the pull request, and
+ * because a stage's config is what every editor's operations already carry. The two terminals
+ * that open a pull request queue it on the one they opened; `post_review` queues it on the pull
+ * request it reviewed, and only when the review kept a critical or suggestion finding.
+ * `back_to_queue` reaches no pull request, so it has none.
+ */
 export const TERM_OPTION_SCHEMAS = {
   open_pr_automerge: z.strictObject({
     merge_method: z.enum(["squash", "merge", "rebase"]),
     delete_branch: z.boolean(),
+    chain: WorkflowSlugSchema.optional(),
   }),
   back_to_queue: z.strictObject({}),
-  needs_review: z.strictObject({}),
+  needs_review: z.strictObject({ chain: WorkflowSlugSchema.optional() }),
+  // FQ.2 (#2115): post the run's findings as one comment-only review, and end. Nothing
+  // configures the review itself — its event is fixed, so there is no approve or merge to choose.
+  post_review: z.strictObject({ chain: WorkflowSlugSchema.optional() }),
 } as const;
+
+/** The terminal actions that may carry a `chain`. */
+export const CHAINING_TERM_ACTIONS = ["open_pr_automerge", "needs_review", "post_review"] as const;
 
 /** The `action` values a terminal may carry. */
 export const TERM_ACTIONS = Object.keys(
@@ -318,7 +342,7 @@ export const TERM_ACTIONS = Object.keys(
  * schema rather than a field that quietly appears in stored documents.
  */
 export const TermConfigShapeSchema = z.strictObject({
-  action: z.enum(["open_pr_automerge", "back_to_queue", "needs_review"]),
+  action: z.enum(["open_pr_automerge", "back_to_queue", "needs_review", "post_review"]),
   options: z.record(z.string(), z.unknown()),
 });
 

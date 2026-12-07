@@ -59,6 +59,8 @@ import type {
   MergePrResult,
   PrCommentInput,
   PrCommentResult,
+  PrReviewInput,
+  PrReviewMode,
   PrRef,
   PullRequestSnapshot,
   ReviewRequestResult,
@@ -87,6 +89,25 @@ export interface PrSourceOpener {
     run: (context: TicketSyncContext) => Promise<T>,
   ): Promise<T>;
 }
+
+/** A review run's two texts — what {@link PrSyncService.publishReview} posts. */
+export interface PrReviewPublication {
+  /** The review and its inline comments, keyed by head commit. */
+  readonly review: PrReviewInput;
+  /** The summary comment, keyed so every later run edits it. */
+  readonly summary: PrCommentInput;
+}
+
+/** What {@link PrSyncService.publishReview} did. */
+export type PrReviewPublished =
+  /** Nothing was sent to the host. */
+  | { readonly published: false; readonly reason: "dry_run" | "reviews_unsupported" }
+  /** The host holds the review (posted now, or already there) and the summary. */
+  | {
+      readonly published: true;
+      readonly review: PrReviewMode;
+      readonly summary: PrCommentResult;
+    };
 
 @Injectable()
 export class PrSyncService {
@@ -344,6 +365,55 @@ export class PrSyncService {
     return this.withHost(organizationId, sourceId, (provider, context) =>
       provider.requestReview(context, prNumber, login),
     );
+  }
+
+  /**
+   * Post a review run's findings on a mirrored PR: **one** comment-only review for the head commit
+   * and **one** summary comment — or nothing at all while the repository is in dry-run (FQ.2,
+   * [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+   *
+   * Dry-run is decided here, where {@link PrSyncService.create} decides a draft, and before the
+   * source's credential is opened: under it no request reaches the host. Outside it the review is
+   * posted once per `review.key` (the caller keys it by head commit), and the summary is edited in
+   * place under its own key, so a second run on the same head leaves one review and one summary.
+   * A review with no inline comments is not posted — a host shows it as an empty review — and the
+   * summary alone says the pull request is clean.
+   *
+   * @param organizationId - The workspace asking.
+   * @param sourceId - The git-host source the PR lives on.
+   * @param prNumber - The host's number.
+   * @param publication - The review and the summary comment.
+   * @param githubRepoId - The repository the PR is on (`github_repos.id`), when known — what
+   *   dry-run is asked for. Unknown gets the stricter answer.
+   * @returns What reached the host, or why nothing did.
+   * @throws {NotFoundError} `pr_source_not_found` for a source the workspace does not have.
+   * @throws {ConflictError} `pr_source_has_no_pull_requests` for a tracker without PRs.
+   * @throws {TicketSourceError} The host's refusal, classified by the provider.
+   */
+  async publishReview(
+    organizationId: string,
+    sourceId: string,
+    prNumber: number,
+    publication: PrReviewPublication,
+    githubRepoId: string | null = null,
+  ): Promise<PrReviewPublished> {
+    if (await this.dryRunFor(organizationId, githubRepoId)) {
+      return { published: false, reason: "dry_run" };
+    }
+
+    return this.withHost(organizationId, sourceId, async (provider, context) => {
+      if (!provider.capabilities().pr.inlineReviews) {
+        return { published: false, reason: "reviews_unsupported" };
+      }
+
+      const review =
+        publication.review.comments.length === 0
+          ? null
+          : await provider.createReview(context, prNumber, publication.review);
+      const summary = await provider.commentPR(context, prNumber, publication.summary);
+
+      return { published: true, review: review?.mode ?? "unchanged", summary };
+    });
   }
 
   /**

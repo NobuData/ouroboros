@@ -75,6 +75,7 @@ const READ_ONLY = {
     create: false,
     mergeStrategies: [],
     reviews: false,
+    inlineReviews: false,
     events: "none",
   },
   push: {

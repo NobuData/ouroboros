@@ -70,6 +70,7 @@ import { EngineModule } from "../engine/engine.module";
 import { GithubModule } from "../github/github.module";
 import { GatesModule } from "../pull-requests/gates/gates.module";
 import { PullRequestsModule } from "../pull-requests/pull-requests.module";
+import { PullRequestRunsModule } from "../pull-requests/run/run.module";
 import { CodeModule } from "../research/code/code.module";
 import { RoutingModule } from "../routing/routing.module";
 import { TicketSourcesModule } from "../ticket-sources/ticket-sources.module";
@@ -86,6 +87,9 @@ import { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
 import { RunPullRequestController } from "./run-pull-request.controller";
 import { RunPullRequestRepository } from "./run-pull-request.repository";
 import { RunPullRequestService } from "./run-pull-request.service";
+import { RunChainService } from "./run-chain.service";
+import { RunReviewController } from "./run-review.controller";
+import { RunReviewService } from "./run-review.service";
 import { RunPushController } from "./run-push.controller";
 import { RunPushRepository } from "./run-push.repository";
 import { RunPushService } from "./run-push.service";
@@ -112,6 +116,9 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     // The draft PR publisher (DI.3, #1311): the PR plane's opener, sync and plan-criteria import,
     // and the providers by kind — whether a source can open pull requests at all.
     PullRequestsModule,
+    // Chained workflows (FQ.2, #2115): the same queue write a person's *Run workflow* uses, so a
+    // chained run is held to everything a queued one is.
+    PullRequestRunsModule,
     TicketSourcesModule,
     // The start answer's task_models (DI.6, #1321): each inherited task's route, resolved.
     RoutingModule,
@@ -123,6 +130,7 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     RunExecutionController,
     RunPushController,
     RunPullRequestController,
+    RunReviewController,
   ],
   providers: [
     IngestRepository,
@@ -138,6 +146,8 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     RunPushService,
     RunPullRequestRepository,
     RunPullRequestService,
+    RunChainService,
+    RunReviewService,
     RunSupervisor,
   ],
 })

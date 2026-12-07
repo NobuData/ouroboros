@@ -266,9 +266,22 @@ treatment and the code view, which is an honest thing for them to buy.
 
 | `action` | `options` |
 |---|---|
-| `open_pr_automerge` | `{ merge_method: "squash" \| "merge" \| "rebase", delete_branch: boolean }` — both required; the mockup's chip prints both |
+| `open_pr_automerge` | `{ merge_method: "squash" \| "merge" \| "rebase", delete_branch: boolean, chain?: slug }` — the first two required; the mockup's chip prints both |
 | `back_to_queue` | `{}` — closed and empty |
-| `needs_review` | `{}` — closed and empty |
+| `needs_review` | `{ chain?: slug }` — closed |
+| `post_review` | `{ chain?: slug }` — closed. Posts the run's review findings on the pull request the run is about — one comment-only review, one summary — and ends; nothing is pushed or opened. There is no option for the review's event: it is always a comment (FQ.2, #2115). A run of it that is not about a pull request fails. |
+
+**`chain` — the workflow a terminal starts on its pull request** (FQ.2, #2115). A slug
+(`^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64) naming another workflow of the workspace. When a run finishes
+at the terminal, `ouroboros-rest` (`ingest/run-chain.service.ts`) queues that workflow: for
+`open_pr_automerge` and `needs_review`, on the draft pull request the run opened; for
+`post_review`, on the pull request it reviewed, and only when the review kept at least one
+`critical` or `suggestion` finding. `back_to_queue` reaches no pull request and has no chain. The
+slug is a validated string, never a foreign key (decision **P7**): whether the workflow exists, is
+published and takes a `pull_request` subject is decided when the chain is followed, from **the
+version the run is pinned to**, and a chain that cannot be followed is skipped with a line on the
+run's transcript. It lives on the terminal rather than at the root so that the stage operations
+every editor already has (`add_stage`, `set_stage`) carry it.
 
 `options` is required for every action and closed for every action, so adding one is an edit to
 the published schema rather than a field that quietly appears in stored documents.

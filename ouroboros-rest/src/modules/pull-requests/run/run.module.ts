@@ -24,5 +24,7 @@ import { PullRequestRunService } from "./run.service";
   imports: [DbModule, BacklogModule, PullRequestsModule, WorkflowsModule],
   controllers: [PullRequestRunController],
   providers: [PullRequestRunRepository, PullRequestRunService],
+  // The ingest surface queues through it when a run's workflow chains another (FQ.2, #2115).
+  exports: [PullRequestRunService],
 })
 export class PullRequestRunsModule {}

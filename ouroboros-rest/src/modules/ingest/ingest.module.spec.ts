@@ -76,7 +76,8 @@ describe("the ingestion module", () => {
     // `EngineModule`, `CodeModule` and `ScheduleModule` the execution bridge's (#160): the engine
     // the supervisor resubmits to, the repository ref a start hands out, and the supervisor's timer;
     // `GithubModule` and `AuditModule` the branch publisher's (#1310): whether the workspace holds a
-    // GitHub token, the protected-branch read, and the push's audit rows.
+    // GitHub token, the protected-branch read, and the push's audit rows;
+    // `PullRequestRunsModule` the queue write a chained workflow goes through (#2115).
     const imports = Reflect.getMetadata("imports", IngestModule) as {
       name?: string;
       module?: { name: string };
@@ -95,6 +96,7 @@ describe("the ingestion module", () => {
       "GithubModule",
       "AuditModule",
       "PullRequestsModule",
+      "PullRequestRunsModule",
       "TicketSourcesModule",
       "RoutingModule",
       "ScheduleModule",

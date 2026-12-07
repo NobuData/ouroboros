@@ -57,6 +57,10 @@ RUN_PUSH_RESULT_PATH = "/internal/runs/{id}/push/result"
 #: ``POST``: open the run branch's draft pull request, or answer the one already open (DI.3).
 RUN_PULL_REQUEST_PATH = "/internal/runs/{id}/pull-request"
 
+#: ``POST``: publish a review run's findings as one comment-only review and one summary
+#: comment on the pull request the run is about, or answer why nothing was posted (FQ.2).
+RUN_REVIEW_PATH = "/internal/runs/{id}/review"
+
 #: Every execution path, in the order a run meets them.
 EXECUTION_PATHS: tuple[str, ...] = (
     RUN_START_PATH,
@@ -65,6 +69,7 @@ EXECUTION_PATHS: tuple[str, ...] = (
     RUN_PUSH_PATH,
     RUN_PUSH_RESULT_PATH,
     RUN_PULL_REQUEST_PATH,
+    RUN_REVIEW_PATH,
     RUN_FINISH_PATH,
 )
 
@@ -117,6 +122,16 @@ PULL_REQUEST_REFUSALS: tuple[str, ...] = (
     "pr_source_unavailable",
     "draft_refused",
     "pr_create_failed",
+)
+
+#: Why ``ouroboros-rest`` refuses to publish a review (FQ.2, #2115), in the order it checks
+#: them after ``fenced`` and ``run_not_executable``: the run is not about a pull request, that
+#: pull request's row or source is gone, or the host failed (``review_failed`` is the one
+#: ``502``). Dry-run and a host without inline reviews are *answers*, not refusals.
+REVIEW_REFUSALS: tuple[str, ...] = (
+    "not_a_pull_request_run",
+    "pr_source_unavailable",
+    "review_failed",
 )
 
 #: The codes after which a worker must stop writing: it no longer holds the run.
@@ -375,6 +390,23 @@ class CheckpointSaved(_Response):
     checkpoint_at: str
 
 
+class ReviewCounts(_SnakeRequest):
+    """How many findings a review kept, by severity (FQ.2, #2115).
+
+    Sent with a review run's finish: a count of ``critical`` plus ``suggestion`` above zero
+    is what lets the ``post_review`` terminal's ``chain`` queue the fix.
+
+    Attributes:
+        critical: Bugs, security problems, data loss.
+        suggestion: Real improvements.
+        nit: Style.
+    """
+
+    critical: int = Field(ge=0, le=1000)
+    suggestion: int = Field(ge=0, le=1000)
+    nit: int = Field(ge=0, le=1000)
+
+
 class FinishRunRequest(_SnakeRequest):
     """The body of ``POST /internal/runs/{id}/finish``.
 
@@ -391,6 +423,8 @@ class FinishRunRequest(_SnakeRequest):
     outcome: FinishOutcome
     reason: str = Field(min_length=1, max_length=500)
     stage_key: str | None = Field(default=None, max_length=64)
+    findings: ReviewCounts | None = None
+    """A review run's findings by severity (FQ.2, #2115); absent for every other run."""
 
 
 class RunFinished(_Response):
@@ -528,3 +562,69 @@ class PullRequestOpened(_Response):
     url: str
     draft: bool
     created: bool
+
+
+class ReviewFinding(_SnakeRequest):
+    """One finding of a review, as the control plane posts it (FQ.2, #2115).
+
+    Attributes:
+        path: The changed file, relative to the repository root.
+        line: The line in the file's new version.
+        severity: ``critical``, ``suggestion`` or ``nit``.
+        body: What is wrong and why.
+        replacement: The line's corrected text, posted as a suggested change.
+    """
+
+    path: str = Field(min_length=1, max_length=1024)
+    line: int = Field(ge=1, le=10_000_000)
+    severity: Literal["critical", "suggestion", "nit"]
+    body: str = Field(min_length=1, max_length=4000)
+    replacement: str | None = Field(default=None, max_length=4000)
+
+
+class ReviewRequest(_SnakeRequest):
+    """The body of ``POST /internal/runs/{id}/review`` — publish a review run's findings.
+
+    The engine names what it found and at which commit; ``ouroboros-rest`` decides whether
+    anything reaches the host (nothing does under dry-run), composes the review and the
+    summary, and always posts the review as a **comment** — there is no field here that
+    could ask for an approval or a request for changes. The same head commit sent twice
+    posts no second review and edits the one summary.
+
+    Attributes:
+        idempotency_key: This submission's name.
+        epoch: The epoch this worker holds.
+        head_sha: The pull request's head commit the findings are about.
+        model: The model that produced them, as the run recorded it.
+        findings: The findings anchored in the diff, at most 50.
+        dropped: How many findings were left out because their line is not in the diff.
+    """
+
+    idempotency_key: IdempotencyKey
+    epoch: int = Field(ge=1)
+    head_sha: str = Field(pattern=_COMMIT)
+    model: str = Field(min_length=1, max_length=200)
+    findings: list[ReviewFinding] = Field(max_length=50)
+    dropped: int = Field(ge=0, le=100_000)
+
+
+class ReviewPublished(_Response):
+    """The answer to a review request.
+
+    Attributes:
+        published: Whether the host now holds this head commit's review and summary.
+        reason: Why nothing was posted — ``dry_run`` (the repository is in dry-run) or
+            ``reviews_unsupported`` (the source cannot post inline reviews); ``None`` when
+            ``published``.
+        review: ``created`` when this call posted the review, ``unchanged`` when the head
+            commit already had one; ``None`` when nothing was posted.
+        summary: ``created``, ``edited`` or ``unchanged`` — what happened to the one summary
+            comment; ``None`` when nothing was posted.
+        url: The summary comment's page on the host, when there is one.
+    """
+
+    published: bool
+    reason: str | None = None
+    review: str | None = None
+    summary: str | None = None
+    url: str | None = None

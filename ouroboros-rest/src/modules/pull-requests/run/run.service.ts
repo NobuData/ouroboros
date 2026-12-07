@@ -22,7 +22,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { queueWorkflowUnknown } from "../../backlog/queue.errors";
-import { BacklogQueueService } from "../../backlog/queue.service";
+import { BacklogQueueService, type ChainCaller } from "../../backlog/queue.service";
 import { isForkPullRequest, isOpenPullRequest } from "../../ingest/run-subject";
 import { TriggerSchema } from "../../workflows/dsl.schema";
 import { WorkflowRegistryService } from "../../workflows/registry.service";
@@ -46,6 +46,13 @@ export interface QueueCaller {
   readonly roles: readonly string[];
 }
 
+/**
+ * A run queueing the next workflow of its chain (FQ.2,
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) — see {@link ChainCaller} in
+ * `backlog/queue.service.ts` for who confirms such an item.
+ */
+export type { ChainCaller };
+
 @Injectable()
 export class PullRequestRunService {
   /**
@@ -66,7 +73,8 @@ export class PullRequestRunService {
    *
    * @param organizationId - The workspace, established by the tenant guard.
    * @param body - The pull request, by id or by repository and number, and the workflow.
-   * @param caller - The signed-in person queueing, or undefined for a service account.
+   * @param caller - The signed-in person queueing; a run queueing the next workflow of its chain
+   *   (FQ.2, #2115); or undefined for a service account.
    * @returns The queue item with why it is waiting, and the pull request.
    * @throws {InvalidRequestError} `pull_request_reference_invalid`, `queue_workflow_unknown`,
    *   `workflow_subject_mismatch`.
@@ -78,7 +86,7 @@ export class PullRequestRunService {
   async queuePullRequest(
     organizationId: string,
     body: QueuePullRequestBody,
-    caller?: QueueCaller,
+    caller?: QueueCaller | ChainCaller,
   ): Promise<QueuedPullRequest> {
     const version = await this.pullRequestWorkflow(organizationId, body.workflow);
     const { home, number } = await this.locate(organizationId, body);

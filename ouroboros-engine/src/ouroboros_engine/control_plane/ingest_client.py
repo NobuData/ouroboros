@@ -61,6 +61,8 @@ from ouroboros_engine.control_plane.execution import (
     PushRecorded,
     PushRequest,
     PushResultRequest,
+    ReviewPublished,
+    ReviewRequest,
     RunFinished,
     RunStarted,
     StartRunRequest,
@@ -407,6 +409,19 @@ class IngestClient:
         """
         answer = self._transport.send(self._client.pull_request_request(run, body))
         return self._client.read_pull_request_opened(answer.status, answer.body)
+
+    def review(self, run: str, body: ReviewRequest) -> ReviewPublished:
+        """Publish a review run's findings on its pull request (FQ.2, #2115).
+
+        Args:
+            run: The run.
+            body: The findings and the head commit they are about, keyed.
+
+        Returns:
+            What reached the host, or why nothing did.
+        """
+        answer = self._transport.send(self._client.review_request(run, body))
+        return self._client.read_review_published(answer.status, answer.body)
 
     # --- run controls (AP.4, #306; honoured by the interpreter since #315) -------------------
 

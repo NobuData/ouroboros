@@ -63,6 +63,9 @@ def render_prompt(
     body: str | None,
     acceptance_criteria: Sequence[AcceptanceCriterion] = (),
     pull_request: StartedPullRequest | None = None,
+    *,
+    instructions: str | None = None,
+    data: str | None = None,
 ) -> str:
     """The prompt one attempt runs with.
 
@@ -77,6 +80,11 @@ def render_prompt(
     into — what a review compares against — and, for a fork, that it is read-only. All of it
     is the host's data and stays inside the untrusted block like the rest.
 
+    A review run (FQ.2, #2115) adds two things, on opposite sides of the line: ``data`` — the
+    pull request's diff, which its author wrote — goes inside the untrusted block, and
+    ``instructions`` — the shape the answer must have — follows the stage's template, outside
+    it. Neither can be supplied by the pull request.
+
     Args:
         config: The stage.
         issue_number: The issue's number — or the pull request's, when ``pull_request`` is set.
@@ -84,6 +92,8 @@ def render_prompt(
         body: Its body, or ``None``.
         acceptance_criteria: Its imported acceptance criteria, in order.
         pull_request: The pull request the run is about, or ``None`` for an issue.
+        instructions: More of the workflow's own instruction, after the template.
+        data: More untrusted data, after the issue or pull request.
 
     Returns:
         The prompt.
@@ -109,10 +119,15 @@ def render_prompt(
             f"- [{criterion.id}] {criterion.text.strip()}"
             for criterion in acceptance_criteria
         ]
-    data = _neutralise("\n".join(lines))
+    if data:
+        lines += ["", data]
+    block = _neutralise("\n".join(lines))
+    template = config.prompt_template.strip()
+    if instructions:
+        template = f"{template}\n\n{instructions.strip()}"
     return (
-        f"{config.prompt_template.strip()}\n\n{UNTRUSTED_NOTICE}\n"
-        f"<{UNTRUSTED_TAG}>\n{data}\n</{UNTRUSTED_TAG}>"
+        f"{template}\n\n{UNTRUSTED_NOTICE}\n"
+        f"<{UNTRUSTED_TAG}>\n{block}\n</{UNTRUSTED_TAG}>"
     )
 
 

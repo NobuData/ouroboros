@@ -12,6 +12,7 @@ import {
   syncContext,
 } from "./github.provider.fixture";
 import {
+  CREATE_REVIEW_ROUTE,
   DELETE_REF_ROUTE,
   GITHUB_PR_CAPABILITIES,
   MAX_COMMENT_LENGTH,
@@ -94,6 +95,7 @@ describe("GITHUB_PR_CAPABILITIES", () => {
       create: true,
       mergeStrategies: ["merge", "squash", "rebase"],
       reviews: true,
+      inlineReviews: true,
       events: "poll",
     });
     expect(Object.isFrozen(GITHUB_PR_CAPABILITIES.mergeStrategies)).toBe(true);
@@ -416,6 +418,94 @@ describe("the GitHub PR members", () => {
         "validation",
       );
     }
+  });
+
+  it("posts a review once per head commit, as a comment on the new side of the diff", async () => {
+    const { github, provider, prNumber } = withPR();
+    const head = "a".repeat(40);
+    const review = {
+      key: `code-review:${head}`,
+      commitSha: head,
+      body: "Ouroboros code review · 1 critical, 1 nit",
+      comments: [
+        { path: FIRST_PUSH[0].path, line: 12, body: "**critical** — unchecked frame." },
+        { path: FIRST_PUSH[0].path, line: 14, body: "**nit** — spacing." },
+      ],
+    };
+
+    const first = await provider.createReview(syncContext(), prNumber, review);
+    const again = await provider.createReview(syncContext(), prNumber, review);
+    const posts = github.calls.filter((call) => call.route === CREATE_REVIEW_ROUTE);
+
+    expect(first).toEqual({
+      reviewId: expect.stringMatching(/^\d+$/) as string,
+      url: `https://github.com/${SOURCE_LOGIN}/${SOURCE_REPO}/pull/${String(prNumber)}#pullrequestreview-${String(first?.reviewId)}`,
+      mode: "created",
+    });
+    expect(again).toEqual({ ...first, mode: "unchanged" });
+    expect(posts).toHaveLength(1);
+    expect(posts[0].params).toMatchObject({
+      pull_number: prNumber,
+      commit_id: head,
+      event: "COMMENT",
+      comments: [
+        {
+          path: FIRST_PUSH[0].path,
+          line: 12,
+          side: "RIGHT",
+          body: "**critical** — unchecked frame.",
+        },
+        { path: FIRST_PUSH[0].path, line: 14, side: "RIGHT", body: "**nit** — spacing." },
+      ],
+    });
+    expect(String(posts[0].params.body)).toContain(
+      `<!-- ouroboros:pr-comment code-review:${head} -->`,
+    );
+    expect(github.ledger().reviews).toEqual([[prNumber, first?.reviewId, "COMMENT", 2]]);
+
+    // A new head commit is a new key, and so a second review.
+    const next = "b".repeat(40);
+    const moved = await provider.createReview(syncContext(), prNumber, {
+      ...review,
+      key: `code-review:${next}`,
+      commitSha: next,
+    });
+
+    expect(moved?.mode).toBe("created");
+    expect(github.ledger().reviews).toHaveLength(2);
+  });
+
+  it("refuses a malformed review before asking GitHub, and classifies a line GitHub refuses", async () => {
+    const { github, provider, prNumber } = withPR();
+    const review = {
+      key: "code-review:abc1234",
+      commitSha: "abc1234",
+      body: "Review",
+      comments: [{ path: "src/a.c", line: 1, body: "x" }],
+    };
+    const before = github.calls.length;
+
+    for (const bad of [
+      { ...review, commitSha: "HEAD" },
+      { ...review, body: " " },
+      { ...review, key: "has space" },
+      { ...review, comments: [{ path: " ", line: 1, body: "x" }] },
+      { ...review, comments: [{ path: "src/a.c", line: 1.5, body: "x" }] },
+      { ...review, comments: Array.from({ length: 51 }, () => review.comments[0]) },
+      { ...review, body: "x".repeat(MAX_COMMENT_LENGTH) },
+    ]) {
+      expect((await refusal(provider.createReview(syncContext(), prNumber, bad))).errorClass).toBe(
+        "validation",
+      );
+    }
+
+    expect(github.calls).toHaveLength(before);
+
+    // GitHub's answer to a comment on a line the diff does not show.
+    github.refuse(httpError(422, HEALTHY));
+    expect((await refusal(provider.createReview(syncContext(), prNumber, review))).errorClass).toBe(
+      "validation",
+    );
   });
 
   it("holds no token between calls, and hands the seam the source's", async () => {

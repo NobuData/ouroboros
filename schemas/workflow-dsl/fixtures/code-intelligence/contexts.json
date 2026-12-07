@@ -474,6 +474,38 @@
       "50:15 stage.openPr.merge merge",
       "51:7 stage.openPr.options deleteBranch",
       "51:21 stage.openPr.deleteBranch false"
+    ],
+    "code_review": [
+      "4:3 loop.options dsl",
+      "4:9 loop.dsl 1.0",
+      "5:3 loop.options trigger",
+      "6:5 trigger.options on",
+      "6:10 trigger.on issue.queued",
+      "7:5 trigger.options subject",
+      "7:15 trigger.subject pull_request",
+      "9:3 loop.options stages",
+      "10:5 loop.stages trigger",
+      "11:7 stage.trigger.options title",
+      "12:7 stage.trigger.options next",
+      "14:5 loop.stages llm",
+      "15:7 stage.llm.options title",
+      "16:7 stage.llm.options description",
+      "17:7 stage.llm.options model",
+      "17:14 stage.llm.model route.task(\"\")",
+      "17:20 route.methods task",
+      "17:26 route.task review",
+      "18:7 stage.llm.options retries",
+      "19:7 stage.llm.options tokenBudget",
+      "20:7 stage.llm.options permissions",
+      "20:22 permissions.options pushFixup",
+      "20:33 permissions.pushFixup false",
+      "20:40 permissions.options touchCi",
+      "20:49 permissions.touchCi false",
+      "21:7 stage.llm.options prompt",
+      "22:7 stage.llm.options next",
+      "24:5 loop.stages postReview",
+      "25:7 stage.postReview.options title",
+      "26:7 stage.postReview.options chain"
     ]
   }
 }

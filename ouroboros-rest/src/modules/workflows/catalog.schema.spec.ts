@@ -123,7 +123,7 @@ describe("the node types of the committed schema", () => {
       // `predicate` is reached from `flow_config`, and `effort`, `source_kind`, `label` and
       // `path_glob` from it.
       flow: ["effort", "source_kind", "label", "path_glob", "predicate"],
-      term: [],
+      term: ["workflow_slug"],
     });
   });
 

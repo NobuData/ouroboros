@@ -330,11 +330,14 @@ def test_an_empty_command_is_not_the_same_as_no_command() -> None:
     assert not accepts(InfraConfig, {"command": ""})
 
 
-def test_the_terminal_actions_are_the_three_the_issue_specifies() -> None:
+def test_the_terminal_actions_are_the_three_the_issue_specifies_and_post_review() -> (
+    None
+):
     assert list(TERM_OPTION_MODELS) == [
         "open_pr_automerge",
         "back_to_queue",
         "needs_review",
+        "post_review",
     ]
 
 

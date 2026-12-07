@@ -26367,7 +26367,9 @@ export interface components {
          *     that says otherwise, or a tracker that is not a git host declaring PRs. `create` says
          *     whether a PR can be opened; `mergeStrategies` is the host's advertised list, and a merge
          *     with any other strategy is refused before the host is asked; `reviews` whether a review
-         *     can be requested; `events` how changes are learned — `poll` for now, `webhook` being
+         *     can be requested; `inlineReviews` whether a comment-only review with comments on lines of
+         *     the diff can be posted (added in 0.43.20, `false` whenever `pullRequests` is); `events` how
+         *     changes are learned — `poll` for now, `webhook` being
          *     reserved for the GitHub App ([#122](https://github.com/NobuData/ouroboros/issues/122)).
          *
          *     **Added in 0.37.3.**
@@ -26387,6 +26389,8 @@ export interface components {
             mergeStrategies: ("merge" | "squash" | "rebase")[];
             /** @example false */
             reviews: boolean;
+            /** @example false */
+            inlineReviews: boolean;
             /**
              * @example poll
              * @enum {string}
@@ -28058,11 +28062,12 @@ export interface components {
          * WorkflowTerminalAction
          * @description What a workflow does when it finishes, from its definition's `term` nodes — the second
          *     half of the rail caption. The words the rail prints for these are `auto-merge`,
-         *     `needs review` and `back to queue`, already composed into `caption`.
+         *     `needs review`, `review` and `back to queue`, already composed into `caption`.
+         *     `post_review` was added in 0.43.20.
          * @example open_pr_automerge
          * @enum {string}
          */
-        WorkflowTerminalAction: "open_pr_automerge" | "needs_review" | "back_to_queue";
+        WorkflowTerminalAction: "open_pr_automerge" | "needs_review" | "post_review" | "back_to_queue";
         /**
          * WorkflowRailEntry
          * @description One workflow on mockup 04's rail, with the statistics P.4
@@ -38276,6 +38281,7 @@ export interface operations {
                      *                 "rebase"
                      *               ],
                      *               "reviews": true,
+                     *               "inlineReviews": true,
                      *               "events": "poll"
                      *             },
                      *             "probe": {
@@ -66407,122 +66413,6 @@ export interface operations {
                      *             "type": "object",
                      *             "additionalProperties": false,
                      *             "properties": {}
-                     *           }
-                     *         },
-                     *         {
-                     *           "label": "Terminal",
-                     *           "glyph": "●",
-                     *           "class": "term",
-                     *           "defaults": {
-                     *             "title": "Needs review",
-                     *             "config": {
-                     *               "action": "needs_review",
-                     *               "options": {}
-                     *             }
-                     *           },
-                     *           "type": "term",
-                     *           "configSchemaRef": "https://ouroboros.build/schemas/workflow-dsl/v1.json#/$defs/term_config",
-                     *           "configSchema": {
-                     *             "$schema": "https://json-schema.org/draft/2020-12/schema",
-                     *             "description": "Where a run ends. Options are per action and closed, so adding one is an edit to this file rather than a field that quietly appears.",
-                     *             "type": "object",
-                     *             "required": [
-                     *               "action",
-                     *               "options"
-                     *             ],
-                     *             "properties": {
-                     *               "action": {
-                     *                 "enum": [
-                     *                   "open_pr_automerge",
-                     *                   "back_to_queue",
-                     *                   "needs_review"
-                     *                 ]
-                     *               },
-                     *               "options": {
-                     *                 "type": "object"
-                     *               }
-                     *             },
-                     *             "allOf": [
-                     *               {
-                     *                 "if": {
-                     *                   "required": [
-                     *                     "action"
-                     *                   ],
-                     *                   "properties": {
-                     *                     "action": {
-                     *                       "const": "open_pr_automerge"
-                     *                     }
-                     *                   }
-                     *                 },
-                     *                 "then": {
-                     *                   "properties": {
-                     *                     "options": {
-                     *                       "type": "object",
-                     *                       "additionalProperties": false,
-                     *                       "required": [
-                     *                         "merge_method",
-                     *                         "delete_branch"
-                     *                       ],
-                     *                       "properties": {
-                     *                         "merge_method": {
-                     *                           "enum": [
-                     *                             "squash",
-                     *                             "merge",
-                     *                             "rebase"
-                     *                           ]
-                     *                         },
-                     *                         "delete_branch": {
-                     *                           "type": "boolean"
-                     *                         }
-                     *                       }
-                     *                     }
-                     *                   }
-                     *                 }
-                     *               },
-                     *               {
-                     *                 "if": {
-                     *                   "required": [
-                     *                     "action"
-                     *                   ],
-                     *                   "properties": {
-                     *                     "action": {
-                     *                       "const": "back_to_queue"
-                     *                     }
-                     *                   }
-                     *                 },
-                     *                 "then": {
-                     *                   "properties": {
-                     *                     "options": {
-                     *                       "type": "object",
-                     *                       "additionalProperties": false,
-                     *                       "properties": {}
-                     *                     }
-                     *                   }
-                     *                 }
-                     *               },
-                     *               {
-                     *                 "if": {
-                     *                   "required": [
-                     *                     "action"
-                     *                   ],
-                     *                   "properties": {
-                     *                     "action": {
-                     *                       "const": "needs_review"
-                     *                     }
-                     *                   }
-                     *                 },
-                     *                 "then": {
-                     *                   "properties": {
-                     *                     "options": {
-                     *                       "type": "object",
-                     *                       "additionalProperties": false,
-                     *                       "properties": {}
-                     *                     }
-                     *                   }
-                     *                 }
-                     *               }
-                     *             ],
-                     *             "unevaluatedProperties": false
                      *           }
                      *         }
                      *       ],

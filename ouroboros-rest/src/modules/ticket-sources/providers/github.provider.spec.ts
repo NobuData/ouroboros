@@ -126,6 +126,7 @@ describe("the GitHub ticket source provider", () => {
         create: true,
         mergeStrategies: ["merge", "squash", "rebase"],
         reviews: true,
+        inlineReviews: true,
         events: "poll",
       },
       // BB.1 (#384): languages, the tree and files of every covered repository.

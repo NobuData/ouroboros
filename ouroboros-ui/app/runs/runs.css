@@ -950,6 +950,80 @@
   color: var(--err);
 }
 
+/* A review's findings (#2115): one row per finding — severity, where, what, and the fix. */
+.run-entry__review {
+  margin-top: var(--sp-3);
+}
+
+.run-entry__review-empty {
+  margin: 0;
+  color: var(--ink-mut);
+  font-size: var(--t-sm);
+}
+
+.run-entry__findings {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-entry__finding {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--raised);
+}
+
+.run-entry__finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+.run-entry__severity {
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.run-entry__severity--critical {
+  color: var(--err);
+}
+
+.run-entry__severity--suggestion {
+  color: var(--warn);
+}
+
+.run-entry__severity--nit {
+  color: var(--ink-mut);
+}
+
+.run-entry__finding-where {
+  color: var(--ink-dim);
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+  overflow-wrap: anywhere;
+}
+
+.run-entry__finding-body {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+
+.run-entry__finding-fix {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  overflow-x: auto;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ok);
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+}
+
 /* The meter — the mockup's `.meter`; its width is the one number the sheet cannot know. */
 .run-entry__meter {
   height: 0.375rem;

@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { TicketSourceError } from "./ticket-source.errors";
 import {
   MAX_DIFF_EXCERPT,
+  MAX_REVIEW_COMMENTS,
   NO_PR_CAPABILITIES,
+  PR_REVIEW_EVENT,
   assertAdvertisedStrategy,
   closingReferences,
   diffExcerptOf,
@@ -12,6 +14,7 @@ import {
   prCapabilityViolations,
   prCommentMarker,
   prFileViolations,
+  reviewBodyOf,
   withPrCommentMarker,
   type TicketSourcePrCapabilities,
 } from "./ticket-source.pr";
@@ -35,6 +38,7 @@ const EVERYTHING: TicketSourcePrCapabilities = {
   create: true,
   mergeStrategies: ["merge", "squash", "rebase"],
   reviews: true,
+  inlineReviews: true,
   events: "poll",
 };
 
@@ -64,6 +68,7 @@ describe("NO_PR_CAPABILITIES", () => {
       create: false,
       mergeStrategies: [],
       reviews: false,
+      inlineReviews: false,
       events: "none",
     });
     expect(Object.isFrozen(NO_PR_CAPABILITIES)).toBe(true);
@@ -79,6 +84,7 @@ describe("prCapabilityViolations", () => {
         ...EVERYTHING,
         create: false,
         reviews: false,
+        inlineReviews: false,
         mergeStrategies: ["squash"],
       }),
     ).toEqual([]);
@@ -98,6 +104,7 @@ describe("prCapabilityViolations", () => {
         pullRequests: true,
         mergeStrategies: ["squash", "squash", "octopus"],
         reviews: true,
+        inlineReviews: true,
         events: "push",
       }),
     ).toEqual([
@@ -123,6 +130,7 @@ describe("prCapabilityViolations", () => {
     expect(prCapabilityViolations({ ...EVERYTHING, pullRequests: false })).toEqual([
       "capabilities().pr.create is true but pullRequests is false",
       "capabilities().pr.reviews is true but pullRequests is false",
+      "capabilities().pr.inlineReviews is true but pullRequests is false",
       "capabilities().pr.mergeStrategies is non-empty but pullRequests is false",
       "capabilities().pr.events is poll but pullRequests is false — a provider without PRs watches none",
     ]);
@@ -164,6 +172,45 @@ describe("the V9 comment marker", () => {
     }
 
     expectValidation(() => withPrCommentMarker("  ", "evidence"));
+  });
+});
+
+describe("reviewBodyOf", () => {
+  const review = {
+    key: "code-review:abc1234",
+    commitSha: "abc1234",
+    body: "Ouroboros code review",
+    comments: [{ path: "src/a.c", line: 3, body: "**nit** — spacing." }],
+  };
+
+  it("answers the body with the key's marker, which is how a second post finds the first", () => {
+    const body = reviewBodyOf(review);
+
+    expect(body).toBe("Ouroboros code review\n\n<!-- ouroboros:pr-comment code-review:abc1234 -->");
+    expect(hasPrCommentMarker(body, review.key)).toBe(true);
+    expect(reviewBodyOf({ ...review, comments: [] })).toBe(body);
+  });
+
+  it.each([
+    ["a commit that is not a sha", { commitSha: "main" }],
+    ["a blank body", { body: "  " }],
+    ["a key that could close the marker", { key: "a--b" }],
+    ["a blank path", { comments: [{ path: "", line: 3, body: "x" }] }],
+    ["a blank comment", { comments: [{ path: "src/a.c", line: 3, body: " " }] }],
+    ["line zero", { comments: [{ path: "src/a.c", line: 0, body: "x" }] }],
+    ["a fractional line", { comments: [{ path: "src/a.c", line: 2.5, body: "x" }] }],
+    [
+      "more comments than a review carries",
+      { comments: Array.from({ length: MAX_REVIEW_COMMENTS + 1 }, () => review.comments[0]) },
+    ],
+  ])("refuses %s", (_what, change) => {
+    expectValidation(() => reviewBodyOf({ ...review, ...change }));
+  });
+
+  it("has no event to set: a review is a comment whatever it is passed", () => {
+    expect(PR_REVIEW_EVENT).toBe("COMMENT");
+    // An extra property is not an input: nothing reads it, and the posted event stays the constant.
+    expect(Object.keys(review).sort()).toEqual(["body", "comments", "commitSha", "key"]);
   });
 });
 
@@ -264,7 +311,7 @@ describe("supportsPullRequests and prMemberViolations", () => {
 
   it("catches a flag with no members behind it, and members with no flag", () => {
     expect(prMemberViolations(provider(EVERYTHING, { getPR: () => undefined }))).toEqual([
-      "pr.pullRequests is true but createPR, syncPR, mergePR, commentPR, requestReview, prEvents is absent",
+      "pr.pullRequests is true but createPR, syncPR, mergePR, commentPR, requestReview, createReview, prEvents is absent",
     ]);
     expect(prMemberViolations(provider(NO_PR_CAPABILITIES, { mergePR: () => undefined }))).toEqual([
       "pr.pullRequests is false but mergePR is present — an unreachable PR member is a declaration somebody forgot to update",

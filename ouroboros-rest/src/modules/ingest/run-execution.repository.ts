@@ -196,6 +196,24 @@ export class RunExecutionRepository {
     reason: string,
     payload: Record<string, unknown>,
   ): Promise<void> {
+    await this.appendSystemEvent(writer, run, reason, payload);
+  }
+
+  /**
+   * Write one stage-less line of the store's own (`system`) onto a run's transcript — a finish's
+   * reason, or what a chain link did (FQ.2, #2115).
+   *
+   * @param writer - The transaction, holding the run's lock.
+   * @param run - The run.
+   * @param body - The sentence.
+   * @param payload - The same thing, structured.
+   */
+  async appendSystemEvent(
+    writer: Writer,
+    run: string,
+    body: string,
+    payload: Record<string, unknown>,
+  ): Promise<void> {
     await writer
       .insertInto("run_events")
       .values({
@@ -205,7 +223,7 @@ export class RunExecutionRepository {
         attempt: null,
         tool_tag: null,
         model_id: null,
-        body: reason,
+        body,
         payload,
       })
       .execute();
@@ -279,6 +297,34 @@ export class RunExecutionRepository {
           baseBranch: row.base_branch,
           headRepository: row.head_repository,
         };
+  }
+
+  /**
+   * Where a review of the run's pull request is posted (FQ.2,
+   * [#2115](https://github.com/NobuData/ouroboros/issues/2115)): the mirror row's source and the
+   * host's number.
+   *
+   * @param writer - The connection.
+   * @param run - The run.
+   * @returns The source and the number, or `undefined` when the run links no pull request — an
+   *   issue run, or one whose mirror row was deleted.
+   */
+  async reviewTargetOf(
+    writer: Writer,
+    run: Pick<Run, "organization_id" | "pull_request_id">,
+  ): Promise<{ readonly sourceId: string; readonly number: number } | undefined> {
+    if (run.pull_request_id === null) {
+      return undefined;
+    }
+
+    const row = await writer
+      .selectFrom("pull_requests")
+      .select(["source_id", "external_number"])
+      .where("id", "=", run.pull_request_id)
+      .where("organization_id", "=", run.organization_id)
+      .executeTakeFirst();
+
+    return row === undefined ? undefined : { sourceId: row.source_id, number: row.external_number };
   }
 
   /**

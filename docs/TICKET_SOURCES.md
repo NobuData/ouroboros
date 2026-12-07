@@ -114,7 +114,7 @@ flag means.
 | `labels` | whether the concept of a label exists at your tracker at all — **not** whether a given ticket has any. It is the difference between an empty chip-set because nothing matched and one because there is nothing to match. |
 | `bidirectionalWrites` | whether you implement `WriteCapableProvider`. Always equal to `write.createTicket`; the registry refuses a disagreement at boot. |
 | `write` | which writes — `{ createTicket, nativeDependencies, epicMapping, milestones }`. A read-only provider answers `READ_ONLY_WRITE_CAPABILITIES`. See [§ 7a](#7a-writing-back-optional). |
-| `pr` | what it can do with pull requests — `{ pullRequests, create, mergeStrategies, reviews, events }`. A ticket tracker answers `NO_PR_CAPABILITIES`. See [§ 7b](#7b-pull-requests-optional). |
+| `pr` | what it can do with pull requests — `{ pullRequests, create, mergeStrategies, reviews, inlineReviews, events }`. A ticket tracker answers `NO_PR_CAPABILITIES`. See [§ 7b](#7b-pull-requests-optional). |
 
 They must be **stable**: two calls answer equal values. A capability that changed between two
 renders would show an affordance that then failed.
@@ -597,6 +597,7 @@ capabilities().pr = {
   create: boolean;                                    // else createPR answers null
   mergeStrategies: ("merge" | "squash" | "rebase")[]; // the host's advertised list
   reviews: boolean;                                   // else requestReview answers null
+  inlineReviews: boolean;                             // else createReview answers null
   events: "poll" | "webhook" | "none";                // poll for now; webhook reserved for #122
 };
 
@@ -606,10 +607,11 @@ syncPR(context, n, knownHeadSha)                   → { pr, revision | null }
 mergePR(context, n, { strategy, message, deleteBranch }) → { sha, alreadyMerged, branchDeleted, closures[] }
 commentPR(context, n, { key, body })               → { commentId, url | null, mode: "created" | "edited" | "unchanged" }
 requestReview(context, n, user)                    → { requested[] } | null
+createReview(context, n, { key, commitSha, body, comments[] }) → { reviewId, url | null, mode: "created" | "unchanged" } | null
 prEvents(context, cursor)                          → { events[], nextCursor, hasMore }
 ```
 
-The registry refuses at boot a declaration that disagrees with the seven members, the reserved
+The registry refuses at boot a declaration that disagrees with the eight members, the reserved
 `webhook` mode, and **a kind that is not a git host** (`github`, `gitlab`, `custom`) declaring PRs —
 V052's `pull_requests_source_is_git_host` would refuse every row it synced.
 
@@ -630,6 +632,17 @@ exactly when the head differs. A comment moves a PR's stamp and is not a push.
 `<!-- ouroboros:pr-comment <key> -->` on its own last line (`withPrCommentMarker`); publish finds the
 comment carrying the key's marker (`hasPrCommentMarker`) and edits it.
 
+**A review is a comment, posted once per key** (FQ.2,
+[#2115](https://github.com/NobuData/ouroboros/issues/2115)). `createReview` posts one review with
+comments on lines of the diff (`{ path, line, body }`, the line in the file's new version). Its input
+has **no event**: post `PR_REVIEW_EVENT` (`COMMENT`) and nothing else — a provider must not be able
+to approve or request changes, and `review.event.spec.ts` fails the build if the words appear. Call
+`reviewBodyOf(review)` first: it refuses a malformed review before any request and answers the body
+with the key's marker, which is how a second post under the same key finds the first and posts
+nothing (a host cannot edit a review's inline comments, so a review is never re-posted). The caller
+keys a review by head commit, so a new push is a new review. A host without line comments declares
+`inlineReviews: false` and answers `null`.
+
 **Issue closure is verified after the merge, not assumed.** Parse the merge message and the PR
 description with `closingReferences` and read each issue back. Keyword closing silently fails
 across repositories and on a merge into a non-default branch; report those as
@@ -642,7 +655,8 @@ background) or on a PR that is not open. The merge executor's re-check (AX.4,
 and lets a `null` through to the merge request, which the host refuses if there is a conflict.
 
 **Every member is idempotent** — `createPR` answers the open PR for the same branch and base,
-`mergePR` of a merged PR merges nothing (`alreadyMerged: true`), `requestReview` asks once.
+`mergePR` of a merged PR merges nothing (`alreadyMerged: true`), `requestReview` asks once,
+`createReview` posts once per key.
 
 ### The per-host mapping
 
@@ -655,6 +669,7 @@ carried, rather than a `switch (kind)` in the gate engine.
 | `create` | `POST …/pulls` | `POST …/merge_requests` |
 | `mergeStrategies` | `merge`, `squash`, `rebase` — the merge endpoint's `merge_method`; a repository that switched one off answers `405` | `merge` (merge commit), `squash` (`squash: true`), `rebase` (fast-forward after `…/rebase`) — per the project's merge method |
 | `reviews` | requested reviewers — `POST …/pulls/{n}/requested_reviewers` | reviewers; **approvals are not reviews**, and approval rules are the project's |
+| `inlineReviews` | a `COMMENT` review with line comments — `POST …/pulls/{n}/reviews` | a discussion per line on the merge request's diff; not implemented, so `false` until AZ.3 |
 | `events` | `poll` over `GET …/issues?since=…&sort=updated&direction=asc` (PRs only) | `poll` over `GET …/merge_requests?updated_after=…` |
 | comment | issue comments — `POST`/`PATCH …/issues/…/comments` | MR notes |
 | closing keywords | `Closes #N` on a merge into the default branch, same repository | `Closes #N` on a merge into the default branch, per project setting |
@@ -664,7 +679,7 @@ carried, rather than a `switch (kind)` in the gate engine.
 
 `providers/github.pr.ts` implements every member over K.3's client — no Octokit import, the same
 seam as the rest of the provider — and declares
-`{ pullRequests: true, create: true, mergeStrategies: ["merge", "squash", "rebase"], reviews: true, events: "poll" }`.
+`{ pullRequests: true, create: true, mergeStrategies: ["merge", "squash", "rebase"], reviews: true, inlineReviews: true, events: "poll" }`.
 The PR plane of a source is its **push target** (the first enabled repository): V052 keys a PR by
 `(source_id, external_number)`, and a number is only unique within one repository.
 
@@ -673,6 +688,7 @@ The PR plane of a source is its **push target** (the first enabled repository): 
 | `createPR` | `GET …/pulls?head=owner:branch&base=…&state=open`, else `POST …/pulls` |
 | `getPR` / `syncPR` | `GET …/pulls/{n}`; when the head moved, every page of `GET …/pulls/{n}/files`. `pushedAt` is the PR's `updated_at` — GitHub reports no push time. `mergeable` is the payload's own, null while GitHub computes it (#360) |
 | `mergePR` | strategy gate (no request) → `GET …/pulls/{n}` → `PUT …/pulls/{n}/merge` with the message's first line as `commit_title` and the rest as `commit_message` → `DELETE …/git/refs/heads/{b}` (`422` = already gone) → `GET …/issues/{N}` per closing reference |
+| `createReview` | every page of `GET …/pulls/{n}/reviews` for the key's marker, else `POST …/pulls/{n}/reviews` with `commit_id`, `event: "COMMENT"` and each comment on `side: "RIGHT"`. A line the diff does not show is GitHub's `422`, a `validation` refusal (#2115) |
 | `commentPR` | `GET …/issues/{n}/comments`, then `PATCH …/issues/comments/{id}` or `POST …/issues/{n}/comments`. `url` is the comment's `html_url` (null when absent or not https) — what a criterion waiver's *annotated on PR* pill links to (#359) |
 | `requestReview` | `POST …/pulls/{n}/requested_reviewers` |
 | `prEvents` | inclusive `since` cursor — a PR on the last instant repeats rather than being skipped; `syncPR` is idempotent |

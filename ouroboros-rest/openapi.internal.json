@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ouroboros-rest (internal)",
-    "version": "0.43.19",
+    "version": "0.43.20",
     "summary": "What ouroboros-engine may ask the control plane for — and what it is never given.",
     "description": "The **engine-facing** surface of\n[Ouroboros](https://github.com/NobuData/ouroboros)' communications layer. Two\noperations, one caller, and one idea holding both of them together — roadmap decision\n**P3**, [#224](https://github.com/NobuData/ouroboros/issues/224):\n\n> **A worker never holds a provider credential.**\n\nMockup 07's page subline promises something weaker — *\"keys never leave the control\nplane — workers only ever see short-lived tokens\"* — and this document is where the\nfirst clause is made literal and the second is **improved on**. There is no token. A\nfifteen-minute credential is still a credential: it genuinely reaches the worker,\nrevocation is bounded only by its TTL, and the audit surface widens to every process\nthat ever held one. It is also, for most LLM providers, fiction — almost none support\nderiving short-lived scoped keys, so such a token would in practice be a full API key\nwith a timer bolted on by us.\n\nSo the two operations divide the world:\n\n| Operation | For | Hands over |\n|---|---|---|\n| `POST /internal/llm/invoke` | every **cloud** provider | nothing — the control plane makes the call and streams back the answer |\n| `POST /internal/credentials/lease` | **local** providers only | an address, TTL-bounded and audited |\n\nThe exception is narrow and is not a compromise. An engine worker calling an Ollama\ndaemon on the same box gains nothing from proxying its traffic through this service,\nbecause there is no key on that path to protect — so it is told the address and nothing\nelse, and a lease naming a cloud provider is a `403` by policy, enforced here rather\nthan trusted to the caller.\n\n**What is built.** The lease and the proxy are both implemented. The proxy was\n*specified* by this document first (AD.3) so that AF.1\n([#234](https://github.com/NobuData/ouroboros/issues/234)) could choose an executor\n**against** it, and AF.2 ([#235](https://github.com/NobuData/ouroboros/issues/235))\nimplemented it — a custom chain executor inside this service, with no sidecar.\n\n**Authentication is the #51 pattern, in the other direction.** Every operation requires\n`X-Ouro-Internal-Key`, carrying `OURO_ENGINE_SHARED_SECRET` — the same header and the\nsame variable `ouroboros-rest` sends when *it* calls the engine\n([#51](https://github.com/NobuData/ouroboros/issues/51)). The comparison is constant\ntime, a missing header takes the same path as a wrong one, and the rejection is one\nconstant body: `401` with `code: \"unauthenticated\"` and nothing else. A session cookie\nis not accepted here, whoever it belongs to.\n\n**These paths are outside `/api`, and unversioned.** `/api` is the browser's boundary;\nthe only caller of these two is deployed alongside this service and upgraded with it, so\na version in the path would be one nobody could ever be on a different side of. That is\nthe same argument `/health/live` and `ouroboros-engine`'s `/healthz` are written under.\n\n**Every error has the shape every other error in this system has** — `{code, message,\ndetails}`, `docs/ARCHITECTURE.md` § 5.3 — so a worker parses one envelope whether it\nwas refused at the boundary or inside a handler.\n\n**The naming convention changes at this boundary, once.** This service writes\n`camelCase` in its contracts and `ouroboros-engine` writes `snake_case` in its own; each\nside translates in exactly one file — `src/modules/engine/engine.contract.ts` here,\n`ouroboros_engine/control_plane/contract.py` there — so no code on either side carries\nthe other's spelling.",
     "license": {
@@ -3172,6 +3172,167 @@
                   "details": {
                     "error_class": "rate_limit",
                     "host_message": "API rate limit exceeded"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/runs/{id}/review": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Publish a review run's findings on its pull request",
+        "description": "The engine asks, at a `post_review` terminal, to publish what a review run found on the\npull request it is about (FQ.2, #2115). The request carries findings as data — `path`,\n`line`, `severity`, `body`, optional `replacement` — and the control plane composes the\ntexts: **one** review on the head commit with one inline comment per finding (the\nseverity tag, what and why, and a `suggestion` block when there is a replacement), and\n**one** summary comment with counts by severity, the dropped count, and the workflow\nversion and model taken from the run.\n\n**Never an approval.** The review is always posted as a comment. No field of the request\nnames a review event, and the body is closed, so nothing a caller sends can ask for an\napproval or a request for changes.\n\n**Nothing is posted under dry-run.** While the run's repository is in dry-run the answer\nis `published: false`, `reason: dry_run`, and no request reaches the host; the findings\nstay readable in the run's transcript. A source that declares no inline reviews answers\n`reason: reviews_unsupported` the same way.\n\n**Idempotent by head commit.** The review is keyed by `head_sha` on the host itself: a\nsecond request for the same head posts no second review (`review: unchanged`) and edits\nthe one summary in place, whichever run or worker sent it. No receipt is kept under\n`idempotency_key`. A review with no findings posts the summary only.\n\nAdded in 0.43.20.",
+        "operationId": "publishRunReview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RunId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunReviewRequest"
+              },
+              "example": {
+                "idempotency_key": "run-482-review-1",
+                "epoch": 3,
+                "head_sha": "5f0c1b6f3b6f4f0e9c1d2a3b4c5d6e7f80910a1b",
+                "model": "claude-sonnet-5-5",
+                "dropped": 1,
+                "findings": [
+                  {
+                    "path": "src/watchdog.c",
+                    "line": 12,
+                    "severity": "critical",
+                    "body": "The 200 ms kick is past the 150 ms watchdog window, so the board resets under load.",
+                    "replacement": "    wdt_kick_every_ms(100);"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What reached the host — or why nothing did.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunReviewPublished"
+                },
+                "examples": {
+                  "published": {
+                    "summary": "One review and its summary were posted",
+                    "value": {
+                      "published": true,
+                      "reason": null,
+                      "review": "created",
+                      "summary": "created",
+                      "url": "https://github.com/acme/helios-firmware/pull/512#issuecomment-7000001"
+                    }
+                  },
+                  "dryRun": {
+                    "summary": "The repository is in dry-run, so nothing was posted",
+                    "value": {
+                      "published": false,
+                      "reason": "dry_run",
+                      "review": null,
+                      "summary": null,
+                      "url": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No `X-Ouro-Internal-Key`, or a value matching neither principal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "unauthenticated",
+                  "message": "Unauthorized.",
+                  "details": {}
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`run_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "run_not_found",
+                  "message": "No such run. A report is made against the run it is about.",
+                  "details": {
+                    "run": "5eed0009-0000-4000-8000-000000000999"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`fenced`, `run_not_executable`, `not_a_pull_request_run` (the run is about an issue), `pr_source_unavailable` (the run's pull request is no longer mirrored, or its source is gone or has no pull requests).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "not_a_pull_request_run",
+                  "message": "No review was posted: this run is not about a pull request.",
+                  "details": {
+                    "run_id": "5eed0009-0000-4000-8000-000000000482"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`validation_failed` — a missing field, a field of the wrong shape, or one the body does not define (a review event among them).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "validation_failed",
+                  "message": "The request body is not valid.",
+                  "details": {
+                    "event": [
+                      "property event should not exist"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`review_failed` — the host refused the review or the summary, by its class.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "review_failed",
+                  "message": "The review was not posted: the host refused it (validation).",
+                  "details": {
+                    "error_class": "validation",
+                    "host_message": "Line must be part of the diff"
                   }
                 }
               }
@@ -6979,6 +7140,191 @@
           }
         }
       },
+      "RunReviewFinding": {
+        "type": "object",
+        "title": "RunReviewFinding",
+        "description": "One finding of a review run (#2115), anchored to one line of the pull request's new version.",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "line",
+          "severity",
+          "body"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "description": "The changed file, repository-relative."
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000,
+            "description": "The line in the file's new version. It must be a line the diff shows."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "suggestion",
+              "nit"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "What is wrong and why."
+          },
+          "replacement": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The line's corrected text, posted as a suggested change."
+          }
+        }
+      },
+      "RunReviewRequest": {
+        "type": "object",
+        "title": "RunReviewRequest",
+        "description": "Publish a review run's findings (#2115). There is deliberately no review-event field: the\nreview is always a comment.",
+        "additionalProperties": false,
+        "required": [
+          "idempotency_key",
+          "head_sha",
+          "model",
+          "findings",
+          "dropped"
+        ],
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "head_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "description": "The pull request's head commit the findings are about — what the review is keyed by."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The model that produced the findings, as the run's transcript recorded it."
+          },
+          "findings": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/RunReviewFinding"
+            }
+          },
+          "dropped": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "How many findings were left out because their line is not in the diff."
+          }
+        }
+      },
+      "RunReviewPublished": {
+        "type": "object",
+        "title": "RunReviewPublished",
+        "additionalProperties": false,
+        "required": [
+          "published",
+          "reason",
+          "review",
+          "summary",
+          "url"
+        ],
+        "properties": {
+          "published": {
+            "type": "boolean",
+            "description": "Whether the host now holds this head commit's review and the summary."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "dry_run",
+              "reviews_unsupported",
+              null
+            ],
+            "description": "Why nothing was posted; null when `published`."
+          },
+          "review": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "created",
+              "unchanged",
+              null
+            ],
+            "description": "`created` when this request posted the review, `unchanged` when the head commit already had one or there were no findings to post inline."
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "created",
+              "edited",
+              "unchanged",
+              null
+            ],
+            "description": "What happened to the one summary comment."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "The summary comment's page on the host, when the host said."
+          }
+        }
+      },
+      "RunFindingCounts": {
+        "type": "object",
+        "title": "RunFindingCounts",
+        "description": "How many findings a review run kept, by severity (#2115). A `critical` plus `suggestion`\ncount above zero is what lets the `post_review` terminal's `chain` queue the next\nworkflow on the same pull request; nits alone queue nothing.",
+        "additionalProperties": false,
+        "required": [
+          "critical",
+          "suggestion",
+          "nit"
+        ],
+        "properties": {
+          "critical": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "suggestion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "nit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      },
       "RunStartedSubject": {
         "type": "object",
         "title": "RunStartedSubject",
@@ -7378,6 +7724,10 @@
             "maxLength": 64,
             "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
             "description": "The DSL node the run ended at."
+          },
+          "findings": {
+            "$ref": "#/components/schemas/RunFindingCounts",
+            "description": "A review run's findings by severity (#2115, added in 0.43.20); absent for every other run."
           }
         }
       },

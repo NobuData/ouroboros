@@ -21,6 +21,7 @@ import {
   REGENERATE,
   sabotagedFiles,
   seedCaseName,
+  fixtureFiles,
   seedFiles,
   shiftCases,
   shiftedDiagnostics,
@@ -67,8 +68,8 @@ import { DslWarningCode } from "./dsl.errors";
 /** The goldens, compared against — or rewritten, under `OURO_UPDATE_GOLDENS=1`. */
 const GOLDENS = openGoldens();
 
-/** Every seeded document, as the code view opens it. */
-const SEEDS = seedFiles();
+/** Every seeded document and shared fixture, as the code view opens it. */
+const SEEDS = [...seedFiles(), ...fixtureFiles()];
 
 /** The seeded `standard-fix` v14 — mockup 04's canvas. */
 const CANVAS = SEEDS.find((seed) => seed.tag === "standard_fix_v14") as SeedFile;
