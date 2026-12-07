@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { ApiHarness, type Person, type Workspace } from "../../testing/harness.fixture";
 import { bodyOf } from "../../testing/integration.fixture";
+import { seedTriggerWorkflow } from "../../testing/workflow.fixture";
 import { routeTable } from "../auth/route.table.fixture";
 import { BUILT_IN_GATE_KEYS, PR_GATE_VERDICTS, SCHEMA_NAME } from "../db/schema";
 import { TENANT_HEADER } from "../tenancy/tenant.resolver";
@@ -754,6 +755,8 @@ describe("the PR plane, on the application's own services", () => {
   });
 
   describe("isolation: every route of the epic is a 404 to another workspace", () => {
+    /** The pull-request workflow the stranger's own workspace has. */
+    const STRANGER_WORKFLOW = "stranger-fix";
     let at: PrPlaneScene;
     let criterionId: string;
     let evidenceId: string;
@@ -784,6 +787,15 @@ describe("the PR plane, on the application's own services", () => {
       entryId = await objection(at);
       stranger = await api.signUp();
       elsewhere = await api.workspace(stranger);
+      // A workflow the stranger may queue on a pull request, so the queue route reaches the
+      // pull request — and refuses it as one that does not exist — rather than the workflow.
+      await seedTriggerWorkflow(
+        api,
+        elsewhere.id,
+        STRANGER_WORKFLOW,
+        {},
+        { subject: "pull_request" },
+      );
     });
 
     afterAll(clean);
@@ -848,6 +860,11 @@ describe("the PR plane, on the application's own services", () => {
       "POST /api/v1/pull-requests/:id/criteria/:criterionId/waive": {
         path: () => pr(`/criteria/${criterionId}/waive`),
         body: () => ({ reason: "a stranger's waiver" }),
+      },
+      // FQ.1 (#2114): the pull request is named in the body, not the path.
+      "POST /api/v1/pull-requests/queue": {
+        path: () => "/api/v1/pull-requests/queue",
+        body: () => ({ pullRequestId: at.prId, workflow: STRANGER_WORKFLOW }),
       },
     };
 

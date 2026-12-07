@@ -129,13 +129,27 @@ describe("a run about a pull request pushes that pull request's branch only (#21
     }).expect(201);
     const run = bodyOf<RunOpenedResource>(opened);
 
-    // The start's epoch, set directly: starting a run opens the repository's credential, which
-    // this suite has none of and the push rules under test never reach.
     if (started) {
-      await api.sql.query(`update ${SCHEMA_NAME}.runs set exec_epoch = 1 where id = $1`, [run.id]);
+      await markStarted(run.id);
     }
 
     return { run, pullRequestId };
+  }
+
+  /**
+   * Give a run the start's epoch, set directly: starting a run opens the repository's credential,
+   * which this suite has none of and the push rules under test never reach. V147's
+   * `runs_exec_started_whole` holds the three together — an epoch has a worker and a heartbeat.
+   *
+   * @param runId - The run.
+   */
+  async function markStarted(runId: string): Promise<void> {
+    await api.sql.query(
+      `update ${SCHEMA_NAME}.runs
+          set exec_epoch = 1, exec_worker = 'engine-worker-a', exec_heartbeat_at = now()
+        where id = $1`,
+      [runId],
+    );
   }
 
   /**
@@ -316,7 +330,7 @@ describe("a run about a pull request pushes that pull request's branch only (#21
         branchName: HEAD_BRANCH,
       }).expect(201),
     );
-    await api.sql.query(`update ${SCHEMA_NAME}.runs set exec_epoch = 1 where id = $1`, [opened.id]);
+    await markStarted(opened.id);
 
     const refused = bodyOf<ErrorEnvelope>(await push(opened.id, HEAD_BRANCH).expect(409));
 

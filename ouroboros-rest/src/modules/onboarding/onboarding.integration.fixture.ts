@@ -4,7 +4,8 @@
  * lines on the claim it certifies rather than on arranging a workspace.
  *
  * ```
- * shipTemplates   V068's four shipped tiles, put back by the migration's own statement
+ * shipTemplates   V068's four shipped tiles and V163's skill pack, put back by the migrations'
+ *                 own statements
  * wizardBench     a workspace mid-wizard: enabled repository, mockup 03's nine issues, a GitHub
  *                 source covering it, and the canonical ticket of #488
  * wizardIn        the same, in a workspace another fixture already stood up
@@ -19,8 +20,8 @@
  * first truncate the four tiles are gone. A suite that reads them back out of the table in
  * `beforeAll` and restores that copy works only when it is the first suite of the run to touch
  * the database; after any other, the copy is empty and the restore fails. {@link shipTemplates}
- * re-runs V068's own `insert`, read from the migration, so a suite is right whatever ran before
- * it.
+ * re-runs V068's own `insert` and V163's (the skill pack, #2118), read from the migrations, so a
+ * suite is right whatever ran before it.
  *
  * Not shipped: `tsconfig.build.json` excludes `*.fixture.ts`.
  */
@@ -36,7 +37,7 @@ import type { ApiHarness, Method, Person, SignedIn } from "../../testing/harness
 import { seedIntake } from "../../testing/intake.fixture";
 import { SCHEMA_NAME } from "../db/schema";
 import { TENANT_HEADER } from "../tenancy/tenant.resolver";
-import { TEMPLATES_PATH } from "../workflows/dsl.seed.fixture";
+import { PACK_TEMPLATES_PATH, TEMPLATES_PATH } from "../workflows/dsl.seed.fixture";
 
 /** The issue mockup 13's first-issue card picks — the seeded backlog's safest. */
 export const FIRST_ISSUE_NUMBER = 488;
@@ -47,45 +48,66 @@ export const FIRST_ISSUE_TITLE = "Typo sweep in operator manual + pairing guide"
 /** The tile mockup 13 draws selected. */
 export const STARTER_TEMPLATE = "quick-fixes";
 
-/** Where V068's shipped rows begin in its migration — the file's last statement. */
+/** Where a migration's shipped template rows begin — the file's last statement. */
 const SHIPPED_TEMPLATES_STATEMENT = `insert into ${SCHEMA_NAME}.workflow_templates`;
 
-/** V068's `insert`, once read. */
-let shippedTemplates: string | undefined;
+/** The migrations that ship global template rows, in the order they ran. */
+const SHIPPING_MIGRATIONS = [TEMPLATES_PATH, PACK_TEMPLATES_PATH];
+
+/** Each migration's `insert`, once read. */
+const shippedTemplates = new Map<string, string>();
 
 /**
- * V068's own statement shipping the four template tiles.
+ * A statement with its quoted text taken out — dollar-quoted bodies (V163's prompts hold
+ * semicolons) and single-quoted strings — so a `;` left over ends a statement.
  *
+ * @param statement - SQL text.
+ * @returns The text outside every quote.
+ */
+function unquoted(statement: string): string {
+  return statement.replace(/\$(\w*)\$[\s\S]*?\$\1\$/g, "").replace(/'(?:[^']|'')*'/g, "");
+}
+
+/**
+ * A migration's own statement shipping template rows.
+ *
+ * @param path - The migration — V068 (the four tiles) or V163 (the skill pack).
  * @returns The `insert`, from its first word to the end of the migration.
  * @throws {Error} When the migration no longer ends with that statement — the fixture would
  *   otherwise run whatever followed it.
  */
-function shippedTemplatesStatement(): string {
-  if (shippedTemplates === undefined) {
-    const migration = readFileSync(TEMPLATES_PATH, "utf8");
+function shippedTemplatesStatement(path: string): string {
+  let statement = shippedTemplates.get(path);
+
+  if (statement === undefined) {
+    const migration = readFileSync(path, "utf8");
     const start = migration.lastIndexOf(SHIPPED_TEMPLATES_STATEMENT);
 
-    if (start === -1 || migration.indexOf(";", start) !== migration.trimEnd().length - 1) {
+    const tail = migration.slice(start);
+
+    if (start === -1 || unquoted(tail).indexOf(";") !== unquoted(tail).trimEnd().length - 1) {
       throw new Error(
-        `${TEMPLATES_PATH} no longer ends with one "${SHIPPED_TEMPLATES_STATEMENT}" statement; ` +
+        `${path} no longer ends with one "${SHIPPED_TEMPLATES_STATEMENT}" statement; ` +
           "onboarding.integration.fixture.ts reads the shipped tiles from it.",
       );
     }
 
-    shippedTemplates = migration.slice(start);
+    statement = tail;
+    shippedTemplates.set(path, statement);
   }
 
-  return shippedTemplates;
+  return statement;
 }
 
 /**
- * Put V068's shipped template rows back when a truncate emptied them.
+ * Put the shipped template rows — V068's tiles and V163's skill pack — back when a truncate
+ * emptied them.
  *
  * Call it in `beforeEach` — and in `afterAll`, after the suite's last truncate, so a suite that
  * runs next finds the database as the migrations left it.
  *
  * @param api - The started harness.
- * @returns When the four global rows exist. A database that still has them is left alone.
+ * @returns When the global rows exist. A database that still has them is left alone.
  */
 export async function shipTemplates(api: ApiHarness): Promise<void> {
   const { rows } = await api.sql.query(
@@ -93,7 +115,9 @@ export async function shipTemplates(api: ApiHarness): Promise<void> {
   );
 
   if (rows.length === 0) {
-    await api.sql.query(shippedTemplatesStatement());
+    for (const path of SHIPPING_MIGRATIONS) {
+      await api.sql.query(shippedTemplatesStatement(path));
+    }
   }
 }
 

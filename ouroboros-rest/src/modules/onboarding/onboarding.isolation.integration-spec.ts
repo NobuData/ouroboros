@@ -257,7 +257,9 @@ describe("onboarding isolation: two workspaces, one repository, nothing shared",
        select $1, slug, 1, name, description, stage_dots, effort_range, $2, definition, tier,
               unlock_rule, sort_order
          from ${SCHEMA_NAME}.workflow_templates
-        where organization_id is null and slug = 'docs-chores'`,
+        where organization_id is null and slug = 'docs-chores'
+        order by version desc
+        limit 1`,
       [aliceSpace.id, ALICE_CAPTION],
     );
     await selectTemplate(api, alice).expect(200);
@@ -364,7 +366,9 @@ describe("onboarding isolation: two workspaces, one repository, nothing shared",
       const tiles = await bobReads<TemplateTilesResource>("/templates");
 
       expect(tiles.selectedTemplate).toBeNull();
+      // V068's four tiles and V163's implement (#2118).
       expect(tiles.tiles.map((tile) => [tile.scope, tile.selected, tile.workflow])).toEqual([
+        ["global", false, null],
         ["global", false, null],
         ["global", false, null],
         ["global", false, null],

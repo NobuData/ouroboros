@@ -29,6 +29,11 @@ export interface TriggerWorkflowOptions {
   readonly versions?: number;
   /** Which published version is in force. Defaults to the newest; meaningless for a draft. */
   readonly inForce?: number;
+  /**
+   * The subject its trigger declares (FQ.1, #2114). Absent declares none, which reads as an
+   * issue; `pull_request` is what `POST /api/v1/pull-requests/queue` asks of a workflow.
+   */
+  readonly subject?: "issue" | "pull_request";
 }
 
 /**
@@ -36,12 +41,16 @@ export interface TriggerWorkflowOptions {
  * more.
  *
  * @param conditions - The trigger's conditions, as decision P8 spells them.
+ * @param subject - The subject the trigger declares, or undefined to declare none.
  * @returns The definition.
  */
-export function triggerDefinition(conditions: Record<string, unknown>): Record<string, unknown> {
+export function triggerDefinition(
+  conditions: Record<string, unknown>,
+  subject?: TriggerWorkflowOptions["subject"],
+): Record<string, unknown> {
   return {
     dsl_version: "1.0",
-    trigger: { event: "ticket_queued", conditions },
+    trigger: { event: "ticket_queued", ...(subject === undefined ? {} : { subject }), conditions },
     nodes: [],
     edges: [],
   };
@@ -54,7 +63,7 @@ export function triggerDefinition(conditions: Record<string, unknown>): Record<s
  * @param organizationId - The workspace.
  * @param slug - The workflow's slug, which is also its name.
  * @param conditions - Its trigger's conditions.
- * @param options - Its status, how many versions, and which one is in force.
+ * @param options - Its status, how many versions, which one is in force, and its subject.
  * @returns `workflows.id`.
  * @throws {Error} When `versions` is not a whole number of zero or more, or `inForce` names a
  *   version that was not published — an arrangement the database would refuse anyway, named here
@@ -84,7 +93,7 @@ export async function seedTriggerWorkflow(
     [organizationId, slug, options.status ?? "active"],
   );
   const id = rows[0].id;
-  const definition = JSON.stringify(triggerDefinition(conditions));
+  const definition = JSON.stringify(triggerDefinition(conditions, options.subject));
 
   if (versions === 0) {
     await api.sql.query(
