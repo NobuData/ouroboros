@@ -17,6 +17,7 @@ import { Injectable } from "@nestjs/common";
 
 import { DatabaseService } from "../../db/db.service";
 import { SkillsRepository } from "../../skills/skills.repository";
+import { isUniqueViolation, shipSkill } from "../../skills/shipped-skill";
 import { skillUnpublished } from "./pipeline.errors";
 import { SHIPPED_CHANGE_NOTE, SHIPPED_SKILLS, type PipelineSkillSlug } from "./pipeline.skills";
 
@@ -41,9 +42,6 @@ export interface SkillSource {
    */
   resolve(organizationId: string, slug: PipelineSkillSlug): Promise<ResolvedSkill>;
 }
-
-/** PostgreSQL's unique-violation code — two requests creating the same skill at once. */
-const UNIQUE_VIOLATION = "23505";
 
 /**
  * How a shipped skill reads in a `generated_by` stamp — `create-roadmap@v3`.
@@ -76,7 +74,7 @@ export class PipelineSkillRegistry implements SkillSource {
       await this.ship(organizationId, slug);
     } catch (error) {
       // Another request shipped it between the read and the write; theirs is the one to run.
-      if ((error as { code?: unknown }).code !== UNIQUE_VIOLATION) throw error;
+      if (!isUniqueViolation(error)) throw error;
     }
 
     const shipped = await this.current(organizationId, slug);
@@ -118,47 +116,20 @@ export class PipelineSkillRegistry implements SkillSource {
    */
   private async ship(organizationId: string, slug: PipelineSkillSlug): Promise<void> {
     const shipped = SHIPPED_SKILLS[slug];
-    const frontmatter = {
+
+    await shipSkill(this.database, this.skills, organizationId, {
+      slug: shipped.slug,
       name: shipped.slug,
       description: shipped.description,
-      scope: "org",
-      load: "on_trigger",
-      triggers: [...shipped.triggers],
-    };
-
-    await this.database.transaction(async (trx) => {
-      const skillId = await this.skills.create(
-        organizationId,
-        {
-          slug: shipped.slug,
-          name: shipped.slug,
-          description: shipped.description,
-          scope: "org",
-          repoRef: null,
-          workflowId: null,
-          origin: "generated",
-          draft: false,
-          frontmatter,
-          body: shipped.body,
-        },
-        trx,
-      );
-      const draft = await this.skills.draftOf(skillId, trx, true);
-
-      if (draft === undefined) throw new Error(`The first draft of ${slug} vanished.`);
-
-      await this.skills.publish(
-        skillId,
-        draft.id,
-        {
-          changeNote: SHIPPED_CHANGE_NOTE,
-          publishedBy: null,
-          publishedAt: new Date(),
-          name: shipped.slug,
-          description: shipped.description,
-        },
-        trx,
-      );
+      frontmatter: {
+        name: shipped.slug,
+        description: shipped.description,
+        scope: "org",
+        load: "on_trigger",
+        triggers: [...shipped.triggers],
+      },
+      body: shipped.body,
+      changeNote: SHIPPED_CHANGE_NOTE,
     });
   }
 }

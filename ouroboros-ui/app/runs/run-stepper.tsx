@@ -136,6 +136,7 @@ export function RunStepper({ view, selected, onSelect, testsHref = null, onOpenL
                     )}
                   </button>
                   {step.build !== null && <p className="run-step__build">{step.build.line}</p>}
+                  {step.skill !== null && <p className="run-step__skill">{step.skill}</p>}
                   {step.note !== null && <p className="run-step__note">{step.note}</p>}
                   {step.build !== null && onOpenLog !== undefined && (
                     <button

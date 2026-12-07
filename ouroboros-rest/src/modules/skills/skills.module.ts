@@ -10,9 +10,12 @@
  * skills.service            SkillsService — lifecycle, required lock, guards, preview, stats
  * skills.registry.service   SkillsRegistryService — the catalog/inspector/code-view reads
  * skills.controller         the routes
+ * product-skills            ProductSkillRegistry — the skill workflow pack's shipped skills (#2118)
  * ```
  *
- * **Only `SkillsRegistryService` is exported.** `WorkflowsModule` imports this module for the
+ * **`SkillsRegistryService` and `ProductSkillRegistry` are exported** — the second for onboarding,
+ * which ships the pack's skills, and for run start, which hands a run its registry copies.
+ * Of the first: `WorkflowsModule` imports this module for the
  * three reads that make its catalog, its P7 reference check and its code-view tree read registry
  * truth; this module reads workflow references with its own SQL and imports nothing of the
  * workflow module's, so there is no cycle.
@@ -21,6 +24,7 @@
 import { Module } from "@nestjs/common";
 
 import { DbModule } from "../db/db.module";
+import { ProductSkillRegistry } from "./product-skills";
 import { SkillsController } from "./skills.controller";
 import { SkillsRegistryService } from "./skills.registry.service";
 import { SkillsRepository } from "./skills.repository";
@@ -29,7 +33,7 @@ import { SkillsService } from "./skills.service";
 @Module({
   imports: [DbModule],
   controllers: [SkillsController],
-  providers: [SkillsService, SkillsRegistryService, SkillsRepository],
-  exports: [SkillsRegistryService],
+  providers: [SkillsService, SkillsRegistryService, SkillsRepository, ProductSkillRegistry],
+  exports: [SkillsRegistryService, ProductSkillRegistry],
 })
 export class SkillsModule {}

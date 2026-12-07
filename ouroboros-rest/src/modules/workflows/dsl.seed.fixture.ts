@@ -103,6 +103,34 @@ export const TEMPLATE_DOCUMENT_TAGS = [
   ["deep_refactor_v1", "Deep refactor — the locked, advanced tile", "deep-refactor"],
 ] as const;
 
+/** The migration that ships the skill workflow pack's templates (#2118). */
+export const PACK_TEMPLATES_PATH = resolve(
+  __dirname,
+  "../../../../ouroboros-db/migrations/V163__skill_workflow_pack.sql",
+);
+
+/**
+ * The dollar-quoted tag each skill workflow pack template is written under, what it does, and
+ * its template slug. Named for `SEED_DOCUMENT_TAGS`' reason.
+ */
+export const PACK_TEMPLATE_DOCUMENT_TAGS = [
+  ["implement_v1", "Implement — the implement skill on an issue, then a draft PR", "implement"],
+  ["code_review_v1", "Code review — the code-review skill on a pull request", "code-review"],
+  ["fix_code_v1", "Fix code — the fix-code skill on a reviewed pull request", "fix-code"],
+] as const;
+
+/**
+ * Every skill workflow pack template written under one dollar-quoted tag in
+ * `V163__skill_workflow_pack.sql`, parsed.
+ *
+ * @param tag - The tag, without its dollar signs.
+ * @returns One parsed document per block, in file order.
+ * @throws {SyntaxError} When a block is not JSON.
+ */
+export function packTemplateDocuments(tag: string): unknown[] {
+  return dollarQuotedDocuments(readFileSync(PACK_TEMPLATES_PATH, "utf8"), tag);
+}
+
 /** The seed's text, once read. */
 let seed: string | undefined;
 

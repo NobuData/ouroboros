@@ -507,7 +507,8 @@ export class OnboardingRepository {
 
   /**
    * The template tiles the workspace sees — V068's resolver, which lets an organization's row
-   * shadow the global row of the same slug.
+   * shadow the global row of the same slug. A template whose workflow runs on pull requests is
+   * not a tile (#2118, `template-pack.ts`): the wizard's first loop runs on an issue.
    *
    * @param organizationId - The workspace.
    * @returns One row per slug, in tile order.
@@ -515,7 +516,10 @@ export class OnboardingRepository {
   async templates(organizationId: string): Promise<TemplateRow[]> {
     const { rows } = await sql<TemplateRow>`
       select t.slug, t.version, t.tier, t.organization_id
-        from ouroboros.workflow_templates_for(${organizationId}) t`.execute(this.database.db);
+        from ouroboros.workflow_templates_for(${organizationId}) t
+       where coalesce(t.definition #>> '{trigger,subject}', 'issue') <> 'pull_request'`.execute(
+      this.database.db,
+    );
 
     return rows;
   }

@@ -4,6 +4,7 @@ import { Test } from "@nestjs/testing";
 
 import { ConfigurationModule } from "../config/config.module";
 import { testConfiguration } from "../config/configuration.fixture";
+import { ProductSkillRegistry } from "./product-skills";
 import { SkillsController } from "./skills.controller";
 import { SkillsModule } from "./skills.module";
 import { SkillsRegistryService } from "./skills.registry.service";
@@ -20,14 +21,15 @@ describe("the skills module", () => {
     expect(moduleRef.get(SkillsService)).toBeInstanceOf(SkillsService);
     expect(moduleRef.get(SkillsRegistryService)).toBeInstanceOf(SkillsRegistryService);
     expect(moduleRef.get(SkillsRepository)).toBeInstanceOf(SkillsRepository);
+    expect(moduleRef.get(ProductSkillRegistry)).toBeInstanceOf(ProductSkillRegistry);
 
     await moduleRef.close();
   });
 
-  it("exports only the registry read the workflow studio needs", () => {
+  it("exports the studio's registry read and the skill workflow pack's registry", () => {
     const exports = Reflect.getMetadata("exports", SkillsModule) as unknown[] | undefined;
 
-    expect(exports).toEqual([SkillsRegistryService]);
+    expect(exports).toEqual([SkillsRegistryService, ProductSkillRegistry]);
   });
 
   it("imports nothing of the workflow module, so the two cannot form a cycle", () => {

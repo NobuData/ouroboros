@@ -303,6 +303,35 @@ describe("a build stage's farm job and its log (AJ.3 #265)", () => {
     );
   }
 
+  it("prints which skill copy a skill-mode stage ran under its node (#2118)", () => {
+    const view = runStepper(
+      runConsole({
+        stages: seededStages().map((stage) =>
+          stage.stageKey === "implement"
+            ? {
+                ...stage,
+                attempts: [
+                  {
+                    attempt: 1,
+                    status: "active",
+                    startedAt: null,
+                    finishedAt: null,
+                    durationSeconds: null,
+                    note: null,
+                    skill: { slug: "implement", source: "registry", path: null, blob: null, version: 4 },
+                  },
+                ],
+              }
+            : stage,
+        ),
+      }),
+    );
+    render(<RunStepper onSelect={vi.fn()} selected={null} view={view} />);
+
+    const implement = steps().find((step) => step.textContent?.includes("Implement"))!;
+    expect(within(implement).getByText("skill implement · shipped v4")).toHaveClass("run-step__skill");
+  });
+
   it("prints the job's number and outcome under the Build node", () => {
     render(<RunStepper onSelect={vi.fn()} selected={null} view={withBuild()} />);
 

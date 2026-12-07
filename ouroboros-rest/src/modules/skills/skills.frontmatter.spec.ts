@@ -163,6 +163,13 @@ describe("the frontmatter's shape agrees with V069's skill_frontmatter_typed", (
     ["provenance without a source", { provenance: { section: "Build" } }, false],
     ["provenance with an unknown key", { provenance: { source: "CLAUDE.md", line: 3 } }, false],
     ["a blank provenance section", { provenance: { source: "CLAUDE.md", section: "" } }, false],
+    // The Claude skill keys V163 adds (#2118).
+    ["disable-model-invocation", { "disable-model-invocation": true }, true],
+    ["a non-boolean disable-model-invocation", { "disable-model-invocation": "yes" }, false],
+    ["allowed-tools", { "allowed-tools": "Bash, Read" }, true],
+    ["a blank allowed-tools", { "allowed-tools": " " }, false],
+    ["argument-hint", { "argument-hint": "<pr-number>" }, true],
+    ["a non-string argument-hint", { "argument-hint": 3 }, false],
   ])("%s", (_name, extra, accepted) => {
     expect(FrontmatterSchema.safeParse({ ...BASE, ...extra }).success).toBe(accepted);
   });

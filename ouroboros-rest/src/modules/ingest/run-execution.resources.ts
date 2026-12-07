@@ -8,6 +8,7 @@
 
 import type { CodeRepositoryRef } from "../engine/engine.code.contract";
 import type { QueueEffort, RunStatus, RunSubjectType } from "../db/schema";
+import type { ExecutionSkillResource } from "./run-skills";
 
 /** The pinned workflow, as stored. */
 export interface ExecutionWorkflowResource {
@@ -124,6 +125,13 @@ export interface RunStartedResource {
    * the `implement` route rather than by the run's model. A task with no callable route is absent.
    */
   readonly task_models: Record<string, string>;
+  /**
+   * The workspace's published registry copy of each skill the pinned workflow's skill-mode
+   * stages name (#2118). The engine runs the repository's own `.claude/skills/<slug>/SKILL.md`
+   * or `.github/skills/<slug>/SKILL.md` when the checked-out commit has one, and this copy
+   * otherwise. A skill the workspace cannot run is absent.
+   */
+  readonly skills: ExecutionSkillResource[];
   /**
    * The person who started the run (`runs.started_by`, V151, #1310) — named as the co-author of
    * the run's commits — or `null` when no person did.

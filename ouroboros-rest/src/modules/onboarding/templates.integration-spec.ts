@@ -299,7 +299,8 @@ describe("template instantiation, against a migrated database", () => {
       await as(owner, workspace)("get", TILES).expect(200),
     );
 
-    expect(tiles.tiles).toHaveLength(4);
+    // The four V068 tiles and implement (#2118); code-review and fix-code run on pull requests.
+    expect(tiles.tiles).toHaveLength(5);
     for (const tile of tiles.tiles) {
       expect(tile.caption ?? "").not.toMatch(/[0-9%]/);
     }

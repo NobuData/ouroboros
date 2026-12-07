@@ -84,6 +84,12 @@ export const FAILED_CAPTION = "failed";
 /** The caption of a skipped stage. */
 export const SKIPPED_CAPTION = "skipped";
 
+/** One attempt of a stage, as the timeline carries it. */
+export type RunTimelineAttempt = RunTimelineStage["attempts"][number];
+
+/** The skill copy an attempt ran, as the timeline carries it (#2118). */
+export type RunStageSkill = NonNullable<RunTimelineAttempt["skill"]>;
+
 /** A build stage's farm job, as the timeline carries it (AJ.3, #265). */
 export type RunStageBuild = NonNullable<RunTimelineStage["build"]>;
 
@@ -133,6 +139,11 @@ export interface StepView {
   readonly accessibleName: string;
   /** The farm job a build stage's latest attempt submitted, or `null` (AJ.3, #265). */
   readonly build: StepBuild | null;
+  /**
+   * Which copy of its skill a skill-mode stage's latest attempt ran — `skill implement ·
+   * repository .claude/skills/implement/SKILL.md @ 3f2a9c1` — or `null` (#2118).
+   */
+  readonly skill: string | null;
 }
 
 /** The whole card, ready to draw. */
@@ -227,6 +238,25 @@ export function buildLogJob(build: StepBuild, label: string, origin: DataOrigin)
     startedAt: null,
     origin,
   };
+}
+
+/**
+ * The line saying which copy of its skill a stage ran (#2118).
+ *
+ * @param skill The latest attempt's skill provenance, or `undefined` for a stage without one.
+ * @returns `skill implement · repository .claude/skills/implement/SKILL.md @ 3f2a9c1` for the
+ *   repository's own copy (the blob id shortened to seven), `skill implement · shipped v4` for
+ *   the workspace's registry copy, or `null`.
+ */
+export function stepSkill(skill: RunStageSkill | undefined): string | null {
+  if (skill === undefined) return null;
+
+  if (skill.source === "repository") {
+    const blob = skill.blob === null ? "" : ` @ ${skill.blob.slice(0, 7)}`;
+    return `skill ${skill.slug} · repository ${skill.path ?? ""}${blob}`;
+  }
+
+  return skill.version === null ? `skill ${skill.slug} · shipped` : `skill ${skill.slug} · shipped v${skill.version}`;
 }
 
 /**
@@ -334,6 +364,7 @@ export function runStepper(snapshot: RunConsole): StepperView {
       doneSegment: previousDone && REACHED.has(tone),
       accessibleName: stepName(stage.label, tone, caption),
       build: stepBuild(stage.build),
+      skill: stepSkill(stage.attempts.at(-1)?.skill),
     };
     previousDone = tone === "done";
     return view;

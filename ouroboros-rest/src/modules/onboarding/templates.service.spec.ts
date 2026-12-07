@@ -17,6 +17,7 @@ import type { WorkflowPublishGate } from "../workflows/publish.gate";
 import type { WorkflowStatsService } from "../workflows/stats.service";
 import type { WorkflowsRepository } from "../workflows/workflows.repository";
 import { WorkflowsService } from "../workflows/workflows.service";
+import type { ProductSkillRegistry } from "../skills/product-skills";
 import type { OnboardingRepository } from "./onboarding.repository";
 import type { OnboardingService } from "./onboarding.service";
 import type { InstantiatedWorkflowRow, TemplateTileRow } from "./templates.repository";
@@ -77,12 +78,20 @@ function instantiated(overrides: Partial<InstantiatedWorkflowRow> = {}): Instant
 }
 
 /** Everything the service is built from. */
-function harness(options: { workflows?: InstantiatedWorkflowRow[]; override?: number } = {}) {
+function harness(
+  options: {
+    workflows?: InstantiatedWorkflowRow[];
+    override?: number;
+    offered?: TemplateTileRow[];
+    taken?: string[];
+  } = {},
+) {
   const state = { transactions: 0 };
   const tiles = {
     mergedLoops: jest.fn().mockResolvedValue(3),
-    templates: jest.fn().mockResolvedValue(OFFERED),
+    templates: jest.fn().mockResolvedValue(options.offered ?? OFFERED),
     instantiatedWorkflows: jest.fn().mockResolvedValue(options.workflows ?? []),
+    takenSlugs: jest.fn().mockResolvedValue(options.taken ?? []),
   } as unknown as jest.Mocked<TemplateTilesRepository>;
   const onboarding = {
     state: jest.fn().mockResolvedValue({ selected_template: "quick-fixes" }),
@@ -141,10 +150,21 @@ function harness(options: { workflows?: InstantiatedWorkflowRow[]; override?: nu
     database,
   );
   const config = { onboardingUnlockThreshold: options.override } as AppConfigService;
-  const service = new TemplateInstantiationService(tiles, onboarding, wizard, workflows, config);
+  const skills = {
+    ensure: jest.fn().mockResolvedValue(true),
+  } as unknown as jest.Mocked<ProductSkillRegistry>;
+  const service = new TemplateInstantiationService(
+    tiles,
+    onboarding,
+    wizard,
+    workflows,
+    config,
+    skills,
+  );
 
   return {
     service,
+    skills,
     tiles,
     onboarding,
     wizard,
@@ -388,6 +408,141 @@ describe("selecting a template", () => {
       expect.objectContaining({ template: { slug: "quick-fixes", version: 3 } }),
       expect.anything(),
     );
+  });
+});
+
+/**
+ * A skill-bound template of the pack (#2118): one skill-mode agent stage and a chaining terminal.
+ *
+ * @param slug - The template.
+ * @param subject - What its workflow runs on.
+ * @param chain - The slug its terminal chains to, if any.
+ * @returns The row.
+ */
+function packTemplate(
+  slug: string,
+  subject: "issue" | "pull_request",
+  chain?: string,
+): TemplateTileRow {
+  return template({
+    slug,
+    version: 1,
+    name: slug,
+    definition: {
+      dsl_version: "1.0",
+      trigger: { event: "ticket_queued", subject, conditions: {} },
+      nodes: [
+        { id: "start", type: "trigger", config: {} },
+        { id: "agent", type: "llm", config: { mode: "skill", skill: slug } },
+        {
+          id: "end",
+          type: "term",
+          config: { action: "post_review", options: chain === undefined ? {} : { chain } },
+        },
+      ],
+      edges: [],
+    },
+  });
+}
+
+const PACK = [
+  template(),
+  packTemplate("implement", "issue", "code-review"),
+  packTemplate("code-review", "pull_request", "fix-code"),
+  packTemplate("fix-code", "pull_request", "code-review"),
+];
+
+describe("the skill workflow pack (#2118)", () => {
+  it("offers only issue-subject templates as tiles", async () => {
+    const tiles = await harness({ offered: PACK }).service.list(WORKSPACE, REPO);
+
+    expect(tiles.tiles.map((tile) => tile.slug)).toEqual(["quick-fixes", "implement"]);
+  });
+
+  it("refuses to select a pull-request template, listing only the tiles", async () => {
+    const run = harness({ offered: PACK });
+
+    const error = await refusal(run.service.select(WORKSPACE, REPO, "code-review", PERSON));
+
+    expect(error.code).toBe("onboarding_template_unknown");
+    expect(error.details).toMatchObject({ offered: ["quick-fixes", "implement"] });
+    expect(run.workflowsRepository.create).not.toHaveBeenCalled();
+  });
+
+  it("instantiates every chained template under its exact slug, root first", async () => {
+    const run = harness({ offered: PACK });
+
+    const selection = await run.service.select(WORKSPACE, REPO, "implement", PERSON);
+
+    expect(run.workflowsRepository.create.mock.calls.map(([, input]) => input.slug)).toEqual([
+      "implement",
+      "code-review",
+      "fix-code",
+    ]);
+    expect(run.workflowsRepository.slugFamily).toHaveBeenCalledTimes(3);
+    expect(selection.workflow.slug).toBe("implement");
+    expect(selection.created).toBe(true);
+    expect(run.onboarding.saveChoices).toHaveBeenCalledWith(
+      WORKSPACE,
+      "acme-robotics/helios-firmware",
+      { selected_template: "implement" },
+    );
+  });
+
+  it("ships the pack's product skills into the workspace before instantiating", async () => {
+    const run = harness({ offered: PACK });
+
+    await run.service.select(WORKSPACE, REPO, "implement", PERSON);
+
+    expect(run.skills.ensure.mock.calls).toEqual([
+      [WORKSPACE, "implement"],
+      [WORKSPACE, "code-review"],
+      [WORKSPACE, "fix-code"],
+    ]);
+    expect(run.skills.ensure.mock.invocationCallOrder[2]).toBeLessThan(
+      run.workflowsRepository.create.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("reuses pack members already instantiated and creates only the rest", async () => {
+    const run = harness({
+      offered: PACK,
+      workflows: [
+        instantiated({ id: "w-review", slug: "code-review", template_slug: "code-review" }),
+      ],
+    });
+
+    await run.service.select(WORKSPACE, REPO, "implement", PERSON);
+
+    expect(run.tiles.takenSlugs).toHaveBeenCalledWith(WORKSPACE, ["implement", "fix-code"]);
+    expect(run.workflowsRepository.create.mock.calls.map(([, input]) => input.slug)).toEqual([
+      "implement",
+      "fix-code",
+    ]);
+  });
+
+  it("refuses a pack whose slug another workflow holds, creating nothing", async () => {
+    const run = harness({ offered: PACK, taken: ["code-review"] });
+
+    const error = await refusal(run.service.select(WORKSPACE, REPO, "implement", PERSON));
+
+    expect(error).toMatchObject({
+      code: "onboarding_template_pack_slug_taken",
+      details: { slug: "implement", taken: ["code-review"] },
+    });
+    expect(run.workflowsRepository.create).not.toHaveBeenCalled();
+    expect(run.skills.ensure).not.toHaveBeenCalled();
+    expect(run.onboarding.saveChoices).not.toHaveBeenCalled();
+  });
+
+  it("leaves an unchained template's suffix flow and skills alone", async () => {
+    const run = harness({ offered: PACK });
+
+    await run.service.select(WORKSPACE, REPO, "quick-fixes", PERSON);
+
+    expect(run.tiles.takenSlugs).not.toHaveBeenCalled();
+    expect(run.skills.ensure).not.toHaveBeenCalled();
+    expect(run.workflowsRepository.create).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -138,6 +138,29 @@ describe("the stepper", () => {
     });
   });
 
+  it("carries which skill copy an attempt ran, and nothing for an attempt without one (#2118)", () => {
+    const [skilled, plain] = timelineOf("implement", 1, [
+      stageRow({
+        stage_key: "implement",
+        position: 1,
+        skill_slug: "implement",
+        skill_source: "repository",
+        skill_path: ".claude/skills/implement/SKILL.md",
+        skill_blob: "0123456789abcdef0123456789abcdef01234567",
+      }),
+      stageRow({ stage_key: "build", position: 2 }),
+    ]).stages;
+
+    expect(skilled.attempts[0].skill).toEqual({
+      slug: "implement",
+      source: "repository",
+      path: ".claude/skills/implement/SKILL.md",
+      blob: "0123456789abcdef0123456789abcdef01234567",
+      version: null,
+    });
+    expect(plain.attempts[0]).not.toHaveProperty("skill");
+  });
+
   it("draws a stage not yet entered as pending with nothing to caption", () => {
     expect(timeline.stages[4]).toMatchObject({
       stageKey: "build",

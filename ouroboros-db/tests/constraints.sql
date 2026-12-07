@@ -13489,6 +13489,40 @@ select pg_temp.must_hold(
     where stage_key = 'implement' and attempt = 1),
   'two runs may each be on attempt 1 of the same stage — the key is per run');
 
+-- --- V163 (#2118): a skill-mode stage records which copy of its skill ran ------
+insert into ouroboros.run_stages
+    (run_id, stage_key, stage_label, "position", attempt, status, started_at,
+     skill_slug, skill_source, skill_path, skill_blob, skill_version)
+  values ('a5100000-0000-0000-0000-000000000483', 'skill-repo', 'Implement', 5, 1,
+          'skipped', null, 'implement', 'repository', '.claude/skills/implement/SKILL.md',
+          '0123456789abcdef0123456789abcdef01234567', null),
+         ('a5100000-0000-0000-0000-000000000483', 'skill-registry', 'Review', 6, 1,
+          'skipped', null, 'code-review', 'registry', null, null, 2);
+
+select pg_temp.must_hold(
+  (select count(*) = 2 from ouroboros.run_stages
+    where run_id = 'a5100000-0000-0000-0000-000000000483' and skill_slug is not null),
+  'a stage records a repository copy by path and blob, and a registry copy by version');
+
+select pg_temp.must_reject(
+  format($$insert into ouroboros.run_stages
+      (run_id, stage_key, stage_label, "position", attempt, status, started_at,
+       skill_slug, skill_source, skill_path, skill_blob, skill_version)
+    values ('a5100000-0000-0000-0000-000000000483', 'skill-bad', 'Bad', 7, 1, 'skipped', null,
+            %s)$$, provenance),
+  'skill provenance is whole: ' || provenance, 'run_stages_skill_provenance')
+  from unnest(array[
+    $$'implement', null, null, null, null$$,
+    $$null, 'registry', null, null, 1$$,
+    $$'Implement', 'registry', null, null, 1$$,
+    $$'implement', 'registry', null, null, null$$,
+    $$'implement', 'registry', '.claude/skills/implement/SKILL.md', null, 1$$,
+    $$'implement', 'repository', '.claude/skills/implement/SKILL.md', null, null$$,
+    $$'implement', 'repository', '.claude/skills/implement/SKILL.md', 'abc', null$$,
+    $$'implement', 'repository', null, '0123456789abcdef0123456789abcdef01234567', null$$,
+    $$'implement', 'repository', '.claude/skills/implement/SKILL.md', '0123456789abcdef0123456789abcdef01234567', 3$$,
+    $$'implement', 'vendored', null, null, 1$$]) as provenance;
+
 -- --- the note is composed, and nothing may write one ---------------------------
 --
 -- Acceptance criterion: `note` is populated only by transition records, and no write path
@@ -23563,7 +23597,8 @@ insert into ouroboros.organization ("id", "name", "slug", "createdAt") values
 select pg_temp.must_hold(
   (select array_agg(slug || '|' || name || '|' || description || '|' || tier
                     order by sort_order)
-     from ouroboros.workflow_templates where organization_id is null and version = 1)
+     from ouroboros.workflow_templates where organization_id is null and version = 1
+      and slug not in ('implement', 'code-review', 'fix-code'))
   = array['quick-fixes|Quick fixes|Small bugs and cleanups, fully hands-off.|starter',
           'feature-builder|Feature builder|Plans bigger changes, asks before merging.|starter',
           'docs-chores|Docs & chores|Docs, typos, dep bumps on your cheapest model.|starter',
@@ -23572,7 +23607,8 @@ select pg_temp.must_hold(
 
 select pg_temp.must_hold(
   (select array_agg(stage_dots::text order by sort_order)
-     from ouroboros.workflow_templates where organization_id is null and version = 1)
+     from ouroboros.workflow_templates where organization_id is null and version = 1
+      and slug not in ('implement', 'code-review', 'fix-code'))
   = array['["analyze", "plan", "code", "build", "test", "PR"]',
           '["analyze", "plan", "ask you", "code", "build", "test", "PR"]',
           '["analyze", "code", "check", "PR"]',
@@ -23581,7 +23617,8 @@ select pg_temp.must_hold(
 
 select pg_temp.must_hold(
   (select array_agg(array_to_string(effort_range, ' ') order by sort_order)
-     from ouroboros.workflow_templates where organization_id is null and version = 1)
+     from ouroboros.workflow_templates where organization_id is null and version = 1
+      and slug not in ('implement', 'code-review', 'fix-code'))
   = array['xs s m', 'm l', 'xs s', 'l xl'],
   'each tile''s effort chips are the mockup''s');
 
@@ -23648,6 +23685,7 @@ select pg_temp.must_hold(
   (select count(*) = 4
      from ouroboros.workflow_templates
     where organization_id is null and version in (1, 2)
+      and slug not in ('implement', 'code-review', 'fix-code')
       and jsonb_path_exists(definition,
             '$.nodes[*] ? (@.config.action == "open_pr_automerge")')),
   'and v1 and v2 are untouched, so a stored version still loads');
@@ -23830,14 +23868,16 @@ select pg_temp.must_hold(
   (select array_agg(slug || '@' || version || ':' || coalesce(organization_id, 'global'))
      from ouroboros.workflow_templates_for('org-v068'))
   = array['quick-fixes@1:org-v068', 'feature-builder@2:global', 'docs-chores@3:global',
-          'deep-refactor@2:global'],
+          'deep-refactor@2:global', 'implement@1:global', 'code-review@1:global',
+          'fix-code@1:global'],
   'an organization''s row shadows the global of the same slug, in tile order');
 
 select pg_temp.must_hold(
   (select array_agg(slug || '@' || version || ':' || coalesce(organization_id, 'global'))
      from ouroboros.workflow_templates_for('org-v068-other'))
   = array['quick-fixes@4:global', 'feature-builder@2:global', 'docs-chores@3:global',
-          'deep-refactor@2:global'],
+          'deep-refactor@2:global', 'implement@1:global', 'code-review@1:global',
+          'fix-code@1:global'],
   'another organization sees the latest global versions, not the override');
 
 select pg_temp.must_reject(
@@ -23905,7 +23945,7 @@ delete from ouroboros.organization where "id" in ('org-v068', 'org-v068-other');
 
 select pg_temp.must_hold(
   (select count(*) = 0 from ouroboros.workflow_templates where organization_id like 'org-v068%')
-  and (select count(*) = 11 from ouroboros.workflow_templates where organization_id is null),
+  and (select count(*) = 14 from ouroboros.workflow_templates where organization_id is null),
   'a deleted workspace takes its template overrides, and the global rows stay');
 
 -- ===========================================================================
@@ -45711,6 +45751,58 @@ select pg_temp.must_reject(
            payload_schema, actions, resolution_semantics, ref_shape, escalation_window, merge_class
       from ouroboros.decision_kinds where kind_id = 'fix_round_limit'$$,
   'a kind id outside the shipped vocabulary is still refused', 'decision_kinds_kind_id_known');
+
+-- ===========================================================================
+-- V163 — the skill workflow pack (#2118, FQ.5)
+-- ===========================================================================
+select pg_temp.must_hold(
+  (select array_agg(slug || '|' || (definition #>> '{trigger,subject}') || '|' || tier
+                    order by sort_order)
+     from ouroboros.workflow_templates
+    where organization_id is null and slug in ('implement', 'code-review', 'fix-code'))
+  = array['implement|issue|starter', 'code-review|pull_request|starter',
+          'fix-code|pull_request|starter'],
+  'the pack ships implement on issues and code-review and fix-code on pull requests');
+
+select pg_temp.must_hold(
+  (select bool_and(
+            jsonb_path_exists(definition, '$.nodes[*] ? (@.type == "llm")')
+            and not jsonb_path_exists(definition,
+              '$.nodes[*] ? (@.type == "llm" && (@.config.mode != "skill" || @.config.skill != $slug))',
+              jsonb_build_object('slug', slug)))
+     from ouroboros.workflow_templates
+    where organization_id is null and slug in ('implement', 'code-review', 'fix-code')),
+  'every agent stage in the pack is bound to the skill its template is named for');
+
+select pg_temp.must_hold(
+  (select array_agg(slug || '→' || (jsonb_path_query_first(definition,
+            '$.nodes[*] ? (@.type == "term").config.options.chain') #>> '{}')
+                    order by sort_order)
+     from ouroboros.workflow_templates
+    where organization_id is null and slug in ('implement', 'code-review', 'fix-code'))
+  = array['implement→code-review', 'code-review→fix-code', 'fix-code→code-review'],
+  'the pack is chained: implement → code-review → fix-code → code-review');
+
+select pg_temp.must_hold(
+  (select bool_and(not jsonb_path_exists(definition,
+            '$.nodes[*] ? (@.type == "infra" && !(@.config.runner_pool == "$default"))'))
+     from ouroboros.workflow_templates
+    where organization_id is null and slug in ('implement', 'fix-code')),
+  'the pack''s build and test stages are farm stages on the default pool');
+
+select pg_temp.must_hold(
+  ouroboros.skill_frontmatter_typed(
+    '{"name": "code-review", "description": "Review a pull request.",
+      "disable-model-invocation": true, "allowed-tools": "Bash, Read",
+      "argument-hint": "<pr-number>"}'),
+  'a shipped SKILL.md''s Claude keys are a typed frontmatter');
+
+select pg_temp.must_hold(
+  not ouroboros.skill_frontmatter_typed('{"disable-model-invocation": "true"}')
+  and not ouroboros.skill_frontmatter_typed('{"allowed-tools": " "}')
+  and not ouroboros.skill_frontmatter_typed('{"argument-hint": 3}')
+  and not ouroboros.skill_frontmatter_typed('{"model": "opus"}'),
+  'and they are typed: a boolean, two non-blank strings, and the key set is still closed');
 
 -- ---------------------------------------------------------------------------
 -- Nothing is kept. The database is exactly as it was found.

@@ -40,6 +40,7 @@ import type {
   RunStage,
   RunStageReturnKind,
   RunStageReturnReason,
+  RunStageSkillSource,
   RunStageStatus,
 } from "../db/schema";
 import type { DataOrigin } from "../db/schema";
@@ -200,6 +201,24 @@ export interface RunStageAttempt {
   readonly note: string | null;
   /** The loop edge this attempt came back through. Omitted for an attempt no edge produced. */
   readonly returnedFrom?: RunStageReturn;
+  /**
+   * Which copy of its skill a skill-mode agent stage ran (#2118). Omitted for any other stage.
+   */
+  readonly skill?: RunStageSkill;
+}
+
+/** The skill copy one stage attempt ran (V163's `run_stages.skill_*`). */
+export interface RunStageSkill {
+  /** The skill the node names. */
+  readonly slug: string;
+  /** `repository` — the commit's own SKILL.md — or `registry` — the workspace's published copy. */
+  readonly source: RunStageSkillSource;
+  /** `repository`: the SKILL.md path in the commit; otherwise `null`. */
+  readonly path: string | null;
+  /** `repository`: its git blob id; otherwise `null`. */
+  readonly blob: string | null;
+  /** `registry`: the published version; otherwise `null`. */
+  readonly version: number | null;
 }
 
 /** The transition a note was composed from. */
@@ -452,16 +471,30 @@ function attemptOf(row: RunStage): RunStageAttempt {
     note: row.note,
   };
 
+  const skilled: RunStageAttempt =
+    row.skill_slug === null || row.skill_source === null
+      ? attempt
+      : {
+          ...attempt,
+          skill: {
+            slug: row.skill_slug,
+            source: row.skill_source,
+            path: row.skill_path,
+            blob: row.skill_blob,
+            version: row.skill_version,
+          },
+        };
+
   if (
     row.returned_from_stage_key === null ||
     row.returned_from_kind === null ||
     row.return_reason === null
   ) {
-    return attempt;
+    return skilled;
   }
 
   return {
-    ...attempt,
+    ...skilled,
     returnedFrom: {
       stageKey: row.returned_from_stage_key,
       kind: row.returned_from_kind,

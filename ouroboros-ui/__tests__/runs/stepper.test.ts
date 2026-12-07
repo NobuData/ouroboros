@@ -14,6 +14,7 @@ import {
   stepBuild,
   stepCaption,
   stepName,
+  stepSkill,
   stepTone,
   stepperTag,
   withStage,
@@ -246,5 +247,60 @@ describe("a build stage's farm job (AJ.3 #265)", () => {
       origin: "seeded",
     });
     expect(stepBuild(undefined)).toBeNull();
+  });
+});
+
+describe("the skill a skill-mode stage ran (#2118)", () => {
+  const ATTEMPT = {
+    attempt: 1,
+    status: "active",
+    startedAt: null,
+    finishedAt: null,
+    durationSeconds: null,
+    note: null,
+  } as const;
+  const REPOSITORY = {
+    slug: "implement",
+    source: "repository",
+    path: ".claude/skills/implement/SKILL.md",
+    blob: "3f2a9c1d0e5b4a39f7c6e8d2b1a0f9e8d7c6b5a4",
+    version: null,
+  } as const;
+
+  it("names the repository's copy by path and short blob id", () => {
+    expect(stepSkill(REPOSITORY)).toBe("skill implement · repository .claude/skills/implement/SKILL.md @ 3f2a9c1");
+  });
+
+  it("names the shipped copy by its version", () => {
+    expect(stepSkill({ slug: "code-review", source: "registry", path: null, blob: null, version: 4 })).toBe(
+      "skill code-review · shipped v4",
+    );
+  });
+
+  it("says nothing for a stage without a skill", () => {
+    expect(stepSkill(undefined)).toBeNull();
+  });
+
+  it("reads the latest attempt's skill onto its node, and nothing onto the others", () => {
+    const view = runStepper(
+      runConsole({
+        stages: seededStages().map((stage) =>
+          stage.stageKey === "implement"
+            ? {
+                ...stage,
+                attempts: [
+                  { ...ATTEMPT, skill: { ...REPOSITORY, blob: "0".repeat(40) } },
+                  { ...ATTEMPT, attempt: 2, skill: REPOSITORY },
+                ],
+              }
+            : stage,
+        ),
+      }),
+    );
+
+    expect(view.steps.find((step) => step.key === "implement")?.skill).toBe(
+      "skill implement · repository .claude/skills/implement/SKILL.md @ 3f2a9c1",
+    );
+    expect(view.steps.filter((step) => step.skill !== null)).toHaveLength(1);
   });
 });

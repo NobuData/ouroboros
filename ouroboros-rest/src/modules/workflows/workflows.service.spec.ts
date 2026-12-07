@@ -1021,6 +1021,47 @@ describe("instantiating a template (BB.3, #386)", () => {
     expect(result.workflow.slug).toBe("quick-fixes-2");
   });
 
+  it("takes an exactSlug template's slug as it is when it is free (#2118)", async () => {
+    const run = instantiating(["quick-fixes-2"]);
+
+    const result = await run.service.createFromTemplate(
+      WORKSPACE,
+      { ...TEMPLATE, exactSlug: true },
+      PERSON,
+      AT,
+    );
+
+    expect(result.workflow.slug).toBe("quick-fixes");
+  });
+
+  it("refuses an exactSlug template whose slug is taken, writing nothing", async () => {
+    const run = instantiating(["quick-fixes"]);
+
+    expect(
+      await refusal(
+        run.service.createFromTemplate(WORKSPACE, { ...TEMPLATE, exactSlug: true }, PERSON),
+      ),
+    ).toBe("workflow_slug_taken");
+    expect(run.repository.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an exactSlug template that loses its slug to a concurrent create", async () => {
+    const run = instantiating();
+    run.repository.create.mockRejectedValue(
+      Object.assign(new Error("duplicate key"), {
+        code: UNIQUE_VIOLATION,
+        constraint: WORKFLOW_CONSTRAINTS.slugUnique,
+      }),
+    );
+
+    expect(
+      await refusal(
+        run.service.createFromTemplate(WORKSPACE, { ...TEMPLATE, exactSlug: true }, PERSON),
+      ),
+    ).toBe("workflow_slug_taken");
+    expect(run.transactions).toBe(1);
+  });
+
   it("re-picks the next suffix when a concurrent create wins the slug", async () => {
     const run = instantiating();
     const lost = Object.assign(new Error("duplicate key"), {

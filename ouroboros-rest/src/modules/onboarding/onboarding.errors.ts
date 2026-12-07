@@ -36,6 +36,11 @@ export const ONBOARDING_ERRORS = {
   pickRequired: "onboarding_pick_required",
   /** Live execution is on and the readiness preflight is not ready (DK.1, #1318). */
   loopNotReady: "onboarding_loop_not_ready",
+  /**
+   * A chained template pack needs a workflow slug another workflow already holds (#2118) —
+   * run chaining finds a chain target by its exact slug, so the pack cannot take a suffix.
+   */
+  templatePackSlugTaken: "onboarding_template_pack_slug_taken",
 } as const;
 
 /**
@@ -210,4 +215,22 @@ export function loopNotReady(readiness: LoopReadinessResource): ConflictError {
     workflow: readiness.workflow,
     checks: blocking,
   });
+}
+
+/**
+ * A chained template pack (#2118) whose workflow slugs are already held by workflows that did
+ * not come from the pack's templates. Run chaining resolves a chain target by its exact slug, so
+ * a suffixed copy would never be chained to; nothing was created.
+ *
+ * @param slug - The template picked.
+ * @param taken - The pack's slugs that another workflow holds.
+ * @returns The error.
+ */
+export function templatePackSlugTaken(slug: string, taken: readonly string[]): ConflictError {
+  return new ConflictError(
+    ONBOARDING_ERRORS.templatePackSlugTaken,
+    `The ${slug} template creates chained workflows named ${taken.join(", ")}, and a workflow ` +
+      "already uses that name. Rename or archive it, then pick the template again.",
+    { slug, taken: [...taken] },
+  );
 }

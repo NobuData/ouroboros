@@ -30,6 +30,7 @@ import { DbModule } from "../db/db.module";
 import { LoopReadinessModule } from "../loop/readiness.module";
 import { BacklogHealthRepository } from "../planning/health.repository";
 import { PoliciesModule } from "../policies/policies.module";
+import { SkillsModule } from "../skills/skills.module";
 import { WorkflowsModule } from "../workflows/workflows.module";
 import { FirstIssueRepository } from "./first-issue.repository";
 import { FirstIssueService } from "./first-issue.service";
@@ -43,7 +44,14 @@ import { TemplateTilesRepository } from "./templates.repository";
 import { TemplateInstantiationService } from "./templates.service";
 
 @Module({
-  imports: [DbModule, WorkflowsModule, PoliciesModule, BacklogModule, LoopReadinessModule],
+  imports: [
+    DbModule,
+    WorkflowsModule,
+    PoliciesModule,
+    BacklogModule,
+    LoopReadinessModule,
+    SkillsModule,
+  ],
   controllers: [OnboardingController],
   providers: [
     OnboardingService,

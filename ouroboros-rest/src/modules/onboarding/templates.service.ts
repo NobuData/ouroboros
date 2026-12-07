@@ -18,6 +18,12 @@
  *   * **The lock is a computation**, evaluated by V068's functions against the runs
  *     read-model's merged count, with the operator's `OURO_ONBOARDING_UNLOCK_THRESHOLD` in
  *     force when set.
+ *   * **A tile is the root of a pack** (#2118). Only issue-subject templates are tiles. Picking
+ *     one also instantiates every template its terminal stages `chain` to (`template-pack.ts`),
+ *     each under its exact slug — run chaining finds a target by exact slug — and ships the
+ *     product skills the pack's agent stages are bound to into the workspace's registry. A
+ *     pack slug another workflow already holds is `409 onboarding_template_pack_slug_taken`,
+ *     raised before anything is written.
  */
 
 import { Injectable } from "@nestjs/common";
@@ -26,8 +32,14 @@ import { AppConfigService } from "../config/config.service";
 import { DomainError } from "../errors/error.envelope";
 import type { PublishFinding } from "../workflows/publish.gate";
 import { WORKFLOW_ERRORS } from "../workflows/workflows.errors";
+import { ProductSkillRegistry } from "../skills/product-skills";
 import { WorkflowsService } from "../workflows/workflows.service";
-import { templateInvalid, templateLocked, templateUnknown } from "./onboarding.errors";
+import {
+  templateInvalid,
+  templateLocked,
+  templatePackSlugTaken,
+  templateUnknown,
+} from "./onboarding.errors";
 import { OnboardingRepository } from "./onboarding.repository";
 import { normaliseRepo, OnboardingService } from "./onboarding.service";
 import {
@@ -41,6 +53,7 @@ import {
   type TemplateTilesResource,
 } from "./templates.resources";
 import { TemplateTilesRepository, type TemplateTileRow } from "./templates.repository";
+import { isTileTemplate, packProductSkills, templatePack } from "./template-pack";
 
 @Injectable()
 export class TemplateInstantiationService {
@@ -50,6 +63,7 @@ export class TemplateInstantiationService {
    * @param wizard - The wizard's composed surface, returned beside a selection.
    * @param workflows - The workflow lifecycle: the one door a workflow is created through.
    * @param config - The operator's unlock-threshold override.
+   * @param skills - The product skills a template pack ships (#2118).
    */
   constructor(
     private readonly tiles: TemplateTilesRepository,
@@ -57,6 +71,7 @@ export class TemplateInstantiationService {
     private readonly wizard: OnboardingService,
     private readonly workflows: WorkflowsService,
     private readonly config: AppConfigService,
+    private readonly skills: ProductSkillRegistry,
   ) {}
 
   /**
@@ -64,8 +79,8 @@ export class TemplateInstantiationService {
    *
    * @param organizationId - The workspace.
    * @param repo - `owner/name`; compared case-insensitively.
-   * @returns The tiles in order, each with its evaluated gate, its live workflow if any, and
-   *   whether it is the repository's active choice.
+   * @returns The tiles in order — issue-subject templates only — each with its evaluated gate,
+   *   its live workflow if any, and whether it is the repository's active choice.
    */
   async list(organizationId: string, repo: string): Promise<TemplateTilesResource> {
     const ref = normaliseRepo(repo);
@@ -84,7 +99,9 @@ export class TemplateInstantiationService {
       selectedTemplate,
       mergedLoops,
       studioPath: STUDIO_PATH,
-      tiles: rows.map((row) => tileResource(row, { mergedLoops, selectedTemplate, workflows })),
+      tiles: rows
+        .filter(isTileTemplate)
+        .map((row) => tileResource(row, { mergedLoops, selectedTemplate, workflows })),
     };
   }
 
@@ -100,6 +117,7 @@ export class TemplateInstantiationService {
    * @throws {InvalidRequestError} `onboarding_template_unknown` — a slug the workspace is not
    *   offered; `onboarding_template_invalid` — the gate refused the definition, nothing created.
    * @throws {ConflictError} `onboarding_template_locked` — the tier is still gated;
+   *   `onboarding_template_pack_slug_taken` — a chained pack's slug is held by another workflow;
    *   `workflow_slug_taken` — the suffix flow ran out.
    * @throws {UpstreamError} `engine_unavailable` — the gate's engine could not answer.
    */
@@ -116,12 +134,13 @@ export class TemplateInstantiationService {
       mergedLoops,
       this.config.onboardingUnlockThreshold,
     );
-    const template = offered.find((row) => row.slug === slug);
+    const tiles = offered.filter(isTileTemplate);
+    const template = tiles.find((row) => row.slug === slug);
 
     if (template === undefined) {
       throw templateUnknown(
         slug,
-        offered.map((row) => row.slug),
+        tiles.map((row) => row.slug),
       );
     }
 
@@ -135,7 +154,37 @@ export class TemplateInstantiationService {
       instantiatedWorkflowResource,
     );
     const reused = existing.find((workflow) => workflow.templateSlug === slug);
-    const workflow = reused ?? (await this.instantiate(organizationId, template, userId));
+    const pack = templatePack(template, offered);
+    const chained = pack.length > 1;
+    const missing = pack.filter(
+      (member) => !existing.some((workflow) => workflow.templateSlug === member.slug),
+    );
+
+    if (chained) {
+      const taken = await this.tiles.takenSlugs(
+        organizationId,
+        missing.map((member) => member.slug),
+      );
+
+      if (taken.length > 0) throw templatePackSlugTaken(slug, taken);
+    }
+
+    // Skills first: a stage bound to a skill the workspace lacks would run on nothing. A
+    // shipped skill is the workspace's to keep even if an instantiation below is refused.
+    for (const skill of packProductSkills(pack)) await this.skills.ensure(organizationId, skill);
+
+    let created: InstantiatedWorkflowResource | undefined;
+
+    for (const member of missing) {
+      const instantiated = await this.instantiate(organizationId, member, userId, chained);
+
+      if (member.slug === slug) created = instantiated;
+    }
+
+    const workflow = reused ?? created;
+
+    // The root is in `missing` whenever it was not reused, so one of the two is set.
+    if (workflow === undefined) throw new Error(`The ${slug} template was not instantiated.`);
 
     await this.onboarding.saveChoices(organizationId, ref, { selected_template: slug });
 
@@ -153,6 +202,7 @@ export class TemplateInstantiationService {
    * @param organizationId - The workspace.
    * @param template - The template version.
    * @param userId - The publisher.
+   * @param exactSlug - Take the template's slug or refuse — a chained pack's members.
    * @returns The workflow, as a selection reports it.
    * @throws {InvalidRequestError} `onboarding_template_invalid` in place of the gate's
    *   `workflow_definition_invalid`, carrying the same findings.
@@ -161,6 +211,7 @@ export class TemplateInstantiationService {
     organizationId: string,
     template: TemplateTileRow,
     userId: string,
+    exactSlug: boolean,
   ): Promise<InstantiatedWorkflowResource> {
     try {
       const { workflow } = await this.workflows.createFromTemplate(
@@ -170,6 +221,7 @@ export class TemplateInstantiationService {
           version: template.version,
           name: template.name,
           definition: template.definition,
+          exactSlug,
         },
         userId,
       );

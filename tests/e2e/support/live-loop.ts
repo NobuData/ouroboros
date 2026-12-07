@@ -47,7 +47,10 @@ export interface SliceTemplate {
   readonly status: "review" | "needs_human";
 }
 
-/** The four shipped templates, in the order the leg runs them. `live-slice` is *Quick fixes*. */
+/**
+ * The shipped issue-subject templates, in the order the leg runs them. `live-slice` is *Quick
+ * fixes*.
+ */
 export const SLICE_TEMPLATES: readonly SliceTemplate[] = [
   {
     template: "Quick fixes",
@@ -72,6 +75,14 @@ export const SLICE_TEMPLATES: readonly SliceTemplate[] = [
     workflow: "live-slice-deep-refactor",
     terminal: "needs_review",
     status: "needs_human",
+  },
+  // The skill workflow pack's issue-subject template (#2118); its chain to code-review is
+  // skipped in the slice, which has no such workflow.
+  {
+    template: "Implement",
+    workflow: "live-slice-implement",
+    terminal: "open_pr_automerge",
+    status: "review",
   },
 ];
 

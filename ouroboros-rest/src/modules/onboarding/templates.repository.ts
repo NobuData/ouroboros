@@ -6,6 +6,7 @@
  * mergedLoops           the runs read-model's merged count      merged_loop_count(org)       (V068)
  * templates / template  the tiles, with the unlock evaluated    workflow_templates_for(org)  (V068)
  * instantiatedWorkflows the workspace's workflows that carry template provenance
+ * takenSlugs            which of some workflow slugs a workflow already holds (#2118)
  * ```
  *
  * **The lock is evaluated where it is defined.** V068 ships the rule's evaluation as two SQL
@@ -121,5 +122,27 @@ export class TemplateTilesRepository {
         ? []
         : [{ ...row, template_slug: row.template_slug, template_version: row.template_version }],
     );
+  }
+
+  /**
+   * Which of some workflow slugs a workflow of the workspace already holds — archived ones
+   * included, since `workflows_organization_slug_key` still counts them.
+   *
+   * @param organizationId - The workspace.
+   * @param slugs - The slugs a template pack needs.
+   * @returns The taken ones, in the order asked.
+   */
+  async takenSlugs(organizationId: string, slugs: readonly string[]): Promise<string[]> {
+    if (slugs.length === 0) return [];
+
+    const rows = await this.database.db
+      .selectFrom("workflows")
+      .select("slug")
+      .where("organization_id", "=", organizationId)
+      .where("slug", "in", [...slugs])
+      .execute();
+    const taken = new Set(rows.map((row) => row.slug));
+
+    return slugs.filter((slug) => taken.has(slug));
   }
 }

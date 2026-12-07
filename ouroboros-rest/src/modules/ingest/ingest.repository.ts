@@ -56,6 +56,7 @@ import type {
 } from "../db/schema";
 import { readSpendTotals, type SpendTotals } from "../runs/run.spend";
 import { enqueueRunEvent } from "../webhooks/webhook.run-events";
+import type { StageSkillColumns } from "./ingest.transitions";
 
 /** A connection or a transaction — every method takes whichever the caller is inside. */
 export type Writer = Kysely<Database> | Transaction<Database>;
@@ -599,7 +600,7 @@ export class IngestRepository {
       status: RunStageStatus;
       started_at?: Date | null;
       finished_at?: Date | null;
-    },
+    } & Partial<StageSkillColumns>,
   ): Promise<RunStage> {
     return writer
       .updateTable("run_stages")

@@ -73,6 +73,7 @@ import { PullRequestsModule } from "../pull-requests/pull-requests.module";
 import { PullRequestRunsModule } from "../pull-requests/run/run.module";
 import { CodeModule } from "../research/code/code.module";
 import { RoutingModule } from "../routing/routing.module";
+import { SkillsModule } from "../skills/skills.module";
 import { TicketSourcesModule } from "../ticket-sources/ticket-sources.module";
 import { IngestController } from "./ingest.controller";
 import { IngestRepository } from "./ingest.repository";
@@ -125,6 +126,8 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     TicketSourcesModule,
     // The start answer's task_models (DI.6, #1321): each inherited task's route, resolved.
     RoutingModule,
+    // The start answer's skills (#2118): each skill-mode stage's registry copy.
+    SkillsModule,
     ScheduleModule.forRoot(),
   ],
   controllers: [

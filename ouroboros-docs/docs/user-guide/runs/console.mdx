@@ -87,6 +87,21 @@ the workflow says, usually to **Implement**. The next attempt then shows a note 
 **attempt 1 failed the build — loop returned from gate ↺**. The gate's verdict appears in the
 transcript with the exit code and ccache result it decided on.
 
+### Skill stages
+
+A stage that follows a **skill** — like the agent stages of the
+[Implement, Code review and Fix code templates](../../administration/workflows.mdx) — shows
+under it which copy of the skill it followed:
+
+- **skill implement · repository .claude/skills/implement/SKILL.md @ 3f2a9c1** — the
+  repository's own `SKILL.md`, with the start of its git blob id, so you can find the exact
+  text in the repository's history.
+- **skill implement · shipped v4** — your workspace's published copy in Knowledge, at that
+  version.
+
+If neither exists, the stage fails without running a model and the transcript says which skill
+was missing.
+
 ## The agent transcript
 
 The **Agent transcript** is what the loop did, entry by entry, each with its time and who

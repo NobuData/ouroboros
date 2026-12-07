@@ -447,7 +447,7 @@ wheels = [
 
 [[package]]
 name = "ouroboros-engine"
-version = "0.7.52"
+version = "0.7.53"
 source = { editable = "." }
 dependencies = [
     { name = "claude-agent-sdk" },

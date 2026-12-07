@@ -1857,6 +1857,15 @@ export interface paths {
          *     workflow in `kept`. Selecting a template that already has a live workflow reuses it
          *     (`created: false`) rather than copying it again.
          *
+         *     **A tile is the root of a pack** ([#2118](https://github.com/NobuData/ouroboros/issues/2118)).
+         *     Only templates that run on issues are tiles; a pull-request template is not selectable.
+         *     Selecting a template whose terminal stages `chain` to other templates — `implement`
+         *     chains to `code-review`, which chains to `fix-code` — also instantiates every template
+         *     the chains reach, each under its **exact** slug (run chaining finds its target by slug,
+         *     so the suffix flow does not apply), and writes the product skills the pack's agent
+         *     stages are bound to into the workspace's Knowledge registry when the workspace has no
+         *     skill of that slug. `workflow` is the selected template's workflow.
+         *
          *     `owner` or `admin` — the rule for publishing a workflow, because this publishes one.
          */
         post: operations["selectOnboardingTemplate"];
@@ -16582,6 +16591,25 @@ export interface components {
             durationSeconds: number | null;
             note: string | null;
             returnedFrom?: components["schemas"]["RunStageReturn"];
+            skill?: components["schemas"]["RunStageSkill"];
+        };
+        /**
+         * RunStageSkill
+         * @description Which copy of its skill a skill-mode agent stage ran
+         *     ([#2118](https://github.com/NobuData/ouroboros/issues/2118)). Omitted for any other stage.
+         *     A `repository` copy is the checked-out commit's own `.claude/skills/<slug>/SKILL.md` or
+         *     `.github/skills/<slug>/SKILL.md`, named by `path` and its git `blob` id; a `registry`
+         *     copy is the workspace's published Knowledge skill, named by `version`.
+         */
+        RunStageSkill: {
+            /** @example implement */
+            slug: string;
+            /** @enum {string} */
+            source: "repository" | "registry";
+            /** @example .claude/skills/implement/SKILL.md */
+            path: string | null;
+            blob: string | null;
+            version: number | null;
         };
         /**
          * RunStageReturn
@@ -40709,6 +40737,10 @@ export interface operations {
              *     same pair the tile prints. Nothing was created.
              *
              *     Or `workflow_slug_taken` — every suffix of the template's slug is taken.
+             *
+             *     Or `onboarding_template_pack_slug_taken` — a template pack's workflow slug is held
+             *     by a workflow that did not come from that template (#2118). `details` carries `slug`
+             *     and `taken`, the slugs in the way. Nothing was created.
              */
             409: {
                 headers: {

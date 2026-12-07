@@ -6,6 +6,7 @@ import type { GuardrailService } from "../guardrails/guardrails.service";
 import type { CodeWorkspace } from "../research/code/code.workspace";
 import type { ResolutionService } from "../routing/resolution.service";
 import { routeNotFound } from "../routing/routing.errors";
+import type { ProductSkillRegistry } from "../skills/product-skills";
 import type { IngestRepository } from "./ingest.repository";
 import { requestDigest } from "./ingest.idempotency";
 import type { RunExecutionRepository, RunPullRequestFacts } from "./run-execution.repository";
@@ -99,6 +100,8 @@ function rig(
     criteria?: { id: string; text: string }[];
     starter?: { name: string; email: string } | undefined;
     resolve?: jest.Mock;
+    /** The registry's published copy of a skill (#2118). */
+    skill?: jest.Mock;
     /** The pull request the run links (#2114); absent for an issue run. */
     pullRequest?: RunPullRequestFacts;
   } = {},
@@ -159,6 +162,7 @@ function rig(
   const needsHuman = { handedOver: options.emitter ?? jest.fn().mockResolvedValue(null) };
   const resolutions = { resolve: options.resolve ?? jest.fn() };
   const chain = { finished: jest.fn().mockResolvedValue({ kind: "off" }) };
+  const skills = { resolve: options.skill ?? jest.fn().mockResolvedValue(undefined) };
 
   const service = new RunExecutionService(
     runs as unknown as IngestRepository,
@@ -168,9 +172,10 @@ function rig(
     needsHuman as unknown as RunNeedsHumanEmitter,
     resolutions as unknown as ResolutionService,
     chain as unknown as RunChainService,
+    skills as unknown as ProductSkillRegistry,
   );
 
-  return { service, runs, execution, code, guardrails, needsHuman, resolutions, chain };
+  return { service, runs, execution, code, guardrails, needsHuman, resolutions, chain, skills };
 }
 
 /** A finish request. */
@@ -303,6 +308,7 @@ describe("the run-execution service (#160)", () => {
         acceptance_criteria: CRITERIA,
         model: "coder-max",
         task_models: {},
+        skills: [],
         started_by: null,
         branch_name: `ouro/run-${RUN}-482`,
         workflow: { tag: "docs-loop", version: 1, document: DOCUMENT },
@@ -352,6 +358,32 @@ describe("the run-execution service (#160)", () => {
       const { service } = rig({ pinned: { definition }, resolve });
 
       expect((await service.start(RUN, { worker: "w" })).task_models).toEqual({});
+    });
+
+    it("hands over the registry copy of each skill a skill-mode stage names (#2118)", async () => {
+      const definition = {
+        ...DOCUMENT,
+        nodes: [
+          { id: "implement", type: "llm", config: { mode: "skill", skill: "implement" } },
+          { id: "again", type: "llm", config: { mode: "skill", skill: "implement" } },
+          { id: "review", type: "llm", config: { mode: "skill", skill: "code-review" } },
+          { id: "plan", type: "llm", config: { mode: "prompt" } },
+        ],
+      };
+      const skill = jest.fn((_org: string, slug: string) =>
+        Promise.resolve(
+          slug === "implement" ? { slug, version: 3, body: "# Implement" } : undefined,
+        ),
+      );
+      const { service } = rig({ pinned: { definition }, skill });
+
+      const started = await service.start(RUN, { worker: "w" });
+
+      expect(skill.mock.calls).toEqual([
+        [ORG, "implement"],
+        [ORG, "code-review"],
+      ]);
+      expect(started.skills).toEqual([{ slug: "implement", version: 3, body: "# Implement" }]);
     });
 
     it("reads the acceptance criteria of the run's canonical ticket", async () => {

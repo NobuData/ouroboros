@@ -42,7 +42,7 @@
  * than what it is named for.
  */
 
-import type { RunStageStatus } from "../db/schema";
+import type { RunStageSkillSource, RunStageStatus } from "../db/schema";
 
 /**
  * Where a stage attempt may be created.
@@ -120,4 +120,54 @@ export function hasStarted(status: RunStageStatus): boolean {
  */
 export function hasFinished(status: RunStageStatus): boolean {
   return status === "succeeded" || status === "failed";
+}
+
+/** `run_stages`' five skill provenance columns (V163, #2118). */
+export interface StageSkillColumns {
+  skill_slug: string | null;
+  skill_source: RunStageSkillSource | null;
+  skill_path: string | null;
+  skill_blob: string | null;
+  skill_version: number | null;
+}
+
+/**
+ * The columns a stage's skill provenance is written to.
+ *
+ * Only the fields the source names are kept — a `repository` copy's path and blob, a `registry`
+ * copy's version — so `run_stages_skill_provenance` holds whatever else the request carried.
+ *
+ * @param skill - The provenance an executor reported, or `undefined` for a stage without one.
+ * @returns The five columns; all null when there is no provenance.
+ */
+export function stageSkillColumns(
+  skill:
+    | {
+        readonly slug: string;
+        readonly source: RunStageSkillSource;
+        readonly path?: string;
+        readonly blob?: string;
+        readonly version?: number;
+      }
+    | undefined,
+): StageSkillColumns {
+  if (skill === undefined) {
+    return {
+      skill_slug: null,
+      skill_source: null,
+      skill_path: null,
+      skill_blob: null,
+      skill_version: null,
+    };
+  }
+
+  const fromRepository = skill.source === "repository";
+
+  return {
+    skill_slug: skill.slug,
+    skill_source: skill.source,
+    skill_path: fromRepository ? (skill.path ?? null) : null,
+    skill_blob: fromRepository ? (skill.blob ?? null) : null,
+    skill_version: fromRepository ? null : (skill.version ?? null),
+  };
 }

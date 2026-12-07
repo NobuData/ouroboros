@@ -36,6 +36,7 @@ import { CodeWorkspace } from "../research/code/code.workspace";
 import type { Resolution } from "../routing/resolution";
 import { ResolutionService } from "../routing/resolution.service";
 import { ROUTING_ERRORS } from "../routing/routing.errors";
+import { ProductSkillRegistry } from "../skills/product-skills";
 import {
   baseCommitMismatch,
   repositoryNotFound,
@@ -65,6 +66,7 @@ import type {
 import { RunChainService } from "./run-chain.service";
 import { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
 import { isForkPullRequest } from "./run-subject";
+import { registrySkills } from "./run-skills";
 import { taskModels } from "./run-task-models";
 
 /** Where each finish outcome leaves the run. */
@@ -95,6 +97,7 @@ export class RunExecutionService {
     private readonly needsHuman: RunNeedsHumanEmitter,
     private readonly resolutions: ResolutionService,
     private readonly chain: RunChainService,
+    private readonly skills: ProductSkillRegistry,
   ) {}
 
   /**
@@ -207,6 +210,9 @@ export class RunExecutionService {
     const models = await taskModels(context.document, (taskKind) =>
       this.routedTask(started.organization_id, taskKind),
     );
+    const skills = await registrySkills(context.document, (slug) =>
+      this.skills.resolve(started.organization_id, slug),
+    );
 
     return {
       run_id: started.id,
@@ -235,6 +241,7 @@ export class RunExecutionService {
       acceptance_criteria: context.criteria.map(({ id, text }) => ({ id, text })),
       model: started.model,
       task_models: models,
+      skills,
       started_by: context.starter ?? null,
       // Set by the start when the run had none, so never null here.
       branch_name: started.branch_name ?? "",

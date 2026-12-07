@@ -169,6 +169,8 @@ class FakeControl:
         self.effort = effort
         self.needs_human = False
         self.acceptance_criteria: list[dict[str, str]] = []
+        #: The workspace's published skills, as ``start`` answers them (#2118).
+        self.skills: list[dict[str, Any]] = []
         self.calls: list[tuple[str, Any]] = []
         self.refusals: dict[str, list[ControlPlaneError | None]] = {}
         self.claimed: QueueItemClaimed | None = None
@@ -323,6 +325,7 @@ class FakeControl:
                 "status": "coding",
                 "acceptance_criteria": self.acceptance_criteria,
                 "started_by": self.started_by,
+                "skills": self.skills,
             }
         )
 
@@ -621,10 +624,14 @@ def llm(
     max_retries: int = 0,
     touch_ci: bool = False,
     pinned: str | None = None,
+    skill: str | None = None,
 ) -> dict[str, Any]:
-    """A model stage."""
+    """A model stage — in skill mode, bound to ``skill``, when one is named (#2118)."""
     routing = (
         {"pinned_model": {"alias": pinned}} if pinned else {"inherit_task": "code"}
+    )
+    mode: dict[str, Any] = (
+        {"mode": "prompt"} if skill is None else {"mode": "skill", "skill": skill}
     )
     return {
         "id": node_id,
@@ -632,7 +639,7 @@ def llm(
         "title": node_id,
         "position": _AT,
         "config": {
-            "mode": "prompt",
+            **mode,
             "prompt_template": f"Do the {node_id} stage.",
             "routing": routing,
             "limits": {"max_retries": max_retries, "token_budget": 100_000},

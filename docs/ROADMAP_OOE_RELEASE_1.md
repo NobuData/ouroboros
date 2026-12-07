@@ -122,7 +122,7 @@ Positions refer to the table below.
 | 12 | ✅ [#2114](https://github.com/NobuData/ouroboros/issues/2114) | L | FQ.1 · `ouroboros-rest` | Lets a run take an existing pull request as its subject, check out its branch and push only to that branch. |
 | 13 | ✅ [#2115](https://github.com/NobuData/ouroboros/issues/2115) | L | FQ.2 · `ouroboros-engine` | Ships `code-review` as a workflow that starts when `implement` opens its pull request, posts one review with severity-tagged suggested diffs, and never approves or merges. |
 | 14 | ✅ [#2116](https://github.com/NobuData/ouroboros/issues/2116) | L | FQ.3 · `ouroboros-engine` | Ships `fix-code` as a workflow that starts itself when the code review completes with findings, fixes them, builds, pushes to the same branch and reports per comment. |
-| 15 | ⬜ [#2118](https://github.com/NobuData/ouroboros/issues/2118) | M | FQ.5 · `ouroboros-db` | Seeds `implement`, `code-review` and `fix-code` as chained product templates bound to registry skills, with the repository's own copy taking precedence. |
+| 15 | ✅ [#2118](https://github.com/NobuData/ouroboros/issues/2118) | M | FQ.5 · `ouroboros-db` | Seeds `implement`, `code-review` and `fix-code` as chained product templates bound to registry skills, with the repository's own copy taking precedence. |
 
 #### ▶ You do this — Hook up the hosted team for testing the build
 
