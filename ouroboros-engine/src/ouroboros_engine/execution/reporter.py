@@ -604,8 +604,8 @@ class RunReporter:
         """Ask ``ouroboros-rest`` to publish a review run's findings (FQ.2, #2115).
 
         The control plane posts one comment-only review and one summary comment — or
-        nothing, under dry-run — and a head commit it has already reviewed gets no second
-        review, so asking again after a restart is safe.
+        nothing, when the source cannot post inline reviews — and a head commit it has
+        already reviewed gets no second review, so asking again after a restart is safe.
 
         Args:
             head_sha: The pull request's head commit the findings are about.

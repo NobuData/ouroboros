@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ouroboros-rest (internal)",
-    "version": "0.43.22",
+    "version": "0.44.0",
     "summary": "What ouroboros-engine may ask the control plane for — and what it is never given.",
     "description": "The **engine-facing** surface of\n[Ouroboros](https://github.com/NobuData/ouroboros)' communications layer. Two\noperations, one caller, and one idea holding both of them together — roadmap decision\n**P3**, [#224](https://github.com/NobuData/ouroboros/issues/224):\n\n> **A worker never holds a provider credential.**\n\nMockup 07's page subline promises something weaker — *\"keys never leave the control\nplane — workers only ever see short-lived tokens\"* — and this document is where the\nfirst clause is made literal and the second is **improved on**. There is no token. A\nfifteen-minute credential is still a credential: it genuinely reaches the worker,\nrevocation is bounded only by its TTL, and the audit surface widens to every process\nthat ever held one. It is also, for most LLM providers, fiction — almost none support\nderiving short-lived scoped keys, so such a token would in practice be a full API key\nwith a timer bolted on by us.\n\nSo the two operations divide the world:\n\n| Operation | For | Hands over |\n|---|---|---|\n| `POST /internal/llm/invoke` | every **cloud** provider | nothing — the control plane makes the call and streams back the answer |\n| `POST /internal/credentials/lease` | **local** providers only | an address, TTL-bounded and audited |\n\nThe exception is narrow and is not a compromise. An engine worker calling an Ollama\ndaemon on the same box gains nothing from proxying its traffic through this service,\nbecause there is no key on that path to protect — so it is told the address and nothing\nelse, and a lease naming a cloud provider is a `403` by policy, enforced here rather\nthan trusted to the caller.\n\n**What is built.** The lease and the proxy are both implemented. The proxy was\n*specified* by this document first (AD.3) so that AF.1\n([#234](https://github.com/NobuData/ouroboros/issues/234)) could choose an executor\n**against** it, and AF.2 ([#235](https://github.com/NobuData/ouroboros/issues/235))\nimplemented it — a custom chain executor inside this service, with no sidecar.\n\n**Authentication is the #51 pattern, in the other direction.** Every operation requires\n`X-Ouro-Internal-Key`, carrying `OURO_ENGINE_SHARED_SECRET` — the same header and the\nsame variable `ouroboros-rest` sends when *it* calls the engine\n([#51](https://github.com/NobuData/ouroboros/issues/51)). The comparison is constant\ntime, a missing header takes the same path as a wrong one, and the rejection is one\nconstant body: `401` with `code: \"unauthenticated\"` and nothing else. A session cookie\nis not accepted here, whoever it belongs to.\n\n**These paths are outside `/api`, and unversioned.** `/api` is the browser's boundary;\nthe only caller of these two is deployed alongside this service and upgraded with it, so\na version in the path would be one nobody could ever be on a different side of. That is\nthe same argument `/health/live` and `ouroboros-engine`'s `/healthz` are written under.\n\n**Every error has the shape every other error in this system has** — `{code, message,\ndetails}`, `docs/ARCHITECTURE.md` § 5.3 — so a worker parses one envelope whether it\nwas refused at the boundary or inside a handler.\n\n**The naming convention changes at this boundary, once.** This service writes\n`camelCase` in its contracts and `ouroboros-engine` writes `snake_case` in its own; each\nside translates in exactly one file — `src/modules/engine/engine.contract.ts` here,\n`ouroboros_engine/control_plane/contract.py` there — so no code on either side carries\nthe other's spelling.",
     "license": {
@@ -3187,7 +3187,7 @@
           "runs"
         ],
         "summary": "Publish a review run's findings on its pull request",
-        "description": "The engine asks, at a `post_review` terminal, to publish what a review run found on the\npull request it is about (FQ.2, #2115). The request carries findings as data — `path`,\n`line`, `severity`, `body`, optional `replacement` — and the control plane composes the\ntexts: **one** review on the head commit with one inline comment per finding (the\nseverity tag, what and why, and a `suggestion` block when there is a replacement), and\n**one** summary comment with counts by severity, the dropped count, and the workflow\nversion and model taken from the run.\n\n**Never an approval.** The review is always posted as a comment. No field of the request\nnames a review event, and the body is closed, so nothing a caller sends can ask for an\napproval or a request for changes.\n\n**Nothing is posted under dry-run.** While the run's repository is in dry-run the answer\nis `published: false`, `reason: dry_run`, and no request reaches the host; the findings\nstay readable in the run's transcript. A source that declares no inline reviews answers\n`reason: reviews_unsupported` the same way.\n\n**Idempotent by head commit.** The review is keyed by `head_sha` on the host itself: a\nsecond request for the same head posts no second review (`review: unchanged`) and edits\nthe one summary in place, whichever run or worker sent it. No receipt is kept under\n`idempotency_key`. A review with no findings posts the summary only.\n\nAdded in 0.43.20.",
+        "description": "The engine asks, at a `post_review` terminal, to publish what a review run found on the\npull request it is about (FQ.2, #2115). The request carries findings as data — `path`,\n`line`, `severity`, `body`, optional `replacement` — and the control plane composes the\ntexts: **one** review on the head commit with one inline comment per finding (the\nseverity tag, what and why, and a `suggestion` block when there is a replacement), and\n**one** summary comment with counts by severity, the dropped count, and the workflow\nversion and model taken from the run.\n\n**Never an approval.** The review is always posted as a comment. No field of the request\nnames a review event, and the body is closed, so nothing a caller sends can ask for an\napproval or a request for changes.\n\n**Posted under dry-run too** (#2146, since 0.44.0). Dry-run holds back what changes\ncode — a merge, a ready pull request, a push to one — and a comment-only review changes\nnone of it; live runs are only admitted under dry-run, so the review reaches the host\neither way. Until 0.44.0 the answer under dry-run was `published: false`,\n`reason: dry_run`; that reason is gone. A source that declares no inline reviews answers\n`published: false`, `reason: reviews_unsupported`, and no request reaches the host; the\nfindings stay readable in the run's transcript.\n\n**Idempotent by head commit.** The review is keyed by `head_sha` on the host itself: a\nsecond request for the same head posts no second review (`review: unchanged`) and edits\nthe one summary in place, whichever run or worker sent it. No receipt is kept under\n`idempotency_key`. A review with no findings posts the summary only.\n\nAdded in 0.43.20.",
         "operationId": "publishRunReview",
         "parameters": [
           {
@@ -3239,11 +3239,11 @@
                       "url": "https://github.com/acme/helios-firmware/pull/512#issuecomment-7000001"
                     }
                   },
-                  "dryRun": {
-                    "summary": "The repository is in dry-run, so nothing was posted",
+                  "reviewsUnsupported": {
+                    "summary": "The source cannot post inline reviews, so nothing was posted",
                     "value": {
                       "published": false,
-                      "reason": "dry_run",
+                      "reason": "reviews_unsupported",
                       "review": null,
                       "summary": null,
                       "url": null
@@ -3505,7 +3505,7 @@
           "runs"
         ],
         "summary": "Report a fix run per item on its pull request, and record its push as a revision",
-        "description": "The engine asks, at a `push_fixes` terminal, to report what a fix run did with every item\nof its list (FQ.3, #2116). The request names each item by its number and says what\nbecame of it — `fixed`, `declined`, `needs_person`, or `untrusted` (by an untrusted\nauthor: not acted on) — with the run's own one-line note. The control plane composes\n**one** comment listing every item, the pushed commit, and the workflow version and\nmodel taken from the run.\n\n**No commenter's text is echoed.** The request carries no comment body, logins are\nprinted as code and never as mentions, and the body is closed.\n\n**Never closes, never deletes.** This route reaches the host through a comment only.\nThe pull request is not closed and its branch is not deleted by anything here.\n\n**Nothing is posted under dry-run.** While the run's repository is in dry-run the answer\nis `published: false`, `reason: dry_run`, and no comment reaches the host; the outcomes\nstay readable in the run's transcript.\n\n**One comment per run.** The comment is keyed by the run on the host itself: a resumed\nterminal edits it (`comment: edited` or `unchanged`), and a later round is a new run\nwith a comment of its own. No receipt is kept under `idempotency_key`.\n\n**A push is a revision.** When `pushed_sha` is present the pull request's mirror is\nsynced after the comment, so the push is recorded as a revision (`synced: true`). A sync\nthat fails is logged and answered `synced: false`; the next sync records the revision.\n\nAdded in 0.43.21.",
+        "description": "The engine asks, at a `push_fixes` terminal, to report what a fix run did with every item\nof its list (FQ.3, #2116). The request names each item by its number and says what\nbecame of it — `fixed`, `declined`, `needs_person`, or `untrusted` (by an untrusted\nauthor: not acted on) — with the run's own one-line note. The control plane composes\n**one** comment listing every item, the pushed commit, and the workflow version and\nmodel taken from the run.\n\n**No commenter's text is echoed.** The request carries no comment body, logins are\nprinted as code and never as mentions, and the body is closed.\n\n**Never closes, never deletes.** This route reaches the host through a comment only.\nThe pull request is not closed and its branch is not deleted by anything here.\n\n**Posted under dry-run too** (#2146, since 0.44.0): a comment changes no code, so the\nreport reaches the host whether or not the repository is in dry-run — dry-run still holds\nback the *push* (`409 dry_run_push` on the branch grant). Until 0.44.0 the answer under\ndry-run was `published: false`, `reason: dry_run`; the answer is now always\n`published: true`, `reason: null`.\n\n**One comment per run.** The comment is keyed by the run on the host itself: a resumed\nterminal edits it (`comment: edited` or `unchanged`), and a later round is a new run\nwith a comment of its own. No receipt is kept under `idempotency_key`.\n\n**A push is a revision.** When `pushed_sha` is present the pull request's mirror is\nsynced after the comment, so the push is recorded as a revision (`synced: true`). A sync\nthat fails is logged and answered `synced: false`; the next sync records the revision.\n\nAdded in 0.43.21.",
         "operationId": "publishRunFixReport",
         "parameters": [
           {
@@ -3548,7 +3548,7 @@
         },
         "responses": {
           "200": {
-            "description": "What reached the host — or why nothing did — and whether the push was recorded.",
+            "description": "What reached the host, and whether the push was recorded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3563,16 +3563,6 @@
                       "comment": "created",
                       "url": "https://github.com/acme/helios-firmware/pull/512#issuecomment-7000002",
                       "synced": true
-                    }
-                  },
-                  "dryRun": {
-                    "summary": "The repository is in dry-run, so nothing was posted",
-                    "value": {
-                      "published": false,
-                      "reason": "dry_run",
-                      "comment": null,
-                      "url": null,
-                      "synced": false
                     }
                   }
                 }
@@ -7623,7 +7613,6 @@
               "null"
             ],
             "enum": [
-              "dry_run",
               "reviews_unsupported",
               null
             ],
@@ -7960,29 +7949,19 @@
         "properties": {
           "published": {
             "type": "boolean",
-            "description": "Whether the host now holds this run's report comment."
+            "const": true,
+            "description": "Whether the host now holds this run's report comment — always `true` since 0.44.0 (#2146); a host refusal is an error, not an answer."
           },
           "reason": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "dry_run",
-              null
-            ],
-            "description": "Why nothing was posted; null when `published`."
+            "type": "null",
+            "description": "Always null since 0.44.0, when `dry_run` was retired (#2146); kept so the answer's shape stays the review's."
           },
           "comment": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "enum": [
               "created",
               "edited",
-              "unchanged",
-              null
+              "unchanged"
             ],
             "description": "How the comment landed."
           },

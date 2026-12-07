@@ -30,8 +30,8 @@ export class RunReviewController {
   constructor(private readonly reviews: RunReviewService) {}
 
   /**
-   * Publish the run's findings as one comment-only review and one summary — or answer why
-   * nothing was posted (dry-run, or a source without inline reviews).
+   * Publish the run's findings as one comment-only review and one summary — dry-run or not
+   * (#2146) — or answer why nothing was posted (a source without inline reviews).
    *
    * @param params - The run.
    * @param request - The epoch, the head commit, the model and the findings.

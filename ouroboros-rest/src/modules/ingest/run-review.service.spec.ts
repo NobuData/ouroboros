@@ -21,7 +21,7 @@ import { RunReviewService } from "./run-review.service";
  * Publishing a review run's findings (FQ.2,
  * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) — the service over a **real**
  * `PrSyncService` and the in-memory PR host, so what is asserted is what a host would hold: one
- * review, posted as a comment, and one summary; nothing at all under dry-run; and no duplicate
+ * review, posted as a comment, and one summary — under dry-run too (#2146); and no duplicate
  * when the same head commit is published twice.
  */
 
@@ -206,30 +206,30 @@ describe("publishing a review run's findings", () => {
     expect(comments[0][1]).toContain(`<!-- ouroboros:pr-comment ${REVIEW_SUMMARY_KEY} -->`);
   });
 
-  it("posts nothing to the host under dry-run, and opens no credential to find that out", async () => {
-    const { service, host, opener, number } = rig({ dryRun: true });
-    const before = host.ledger();
+  it("posts the review and the summary under dry-run too — a comment changes no code (#2146)", async () => {
+    const { service, host, number } = rig({ dryRun: true });
 
-    await expect(service.publish(RUN, ask())).resolves.toEqual({
-      published: false,
-      reason: "dry_run",
-      review: null,
-      summary: null,
-      url: null,
+    await expect(service.publish(RUN, ask())).resolves.toMatchObject({
+      published: true,
+      reason: null,
+      review: "created",
+      summary: "created",
     });
 
-    expect(opener.withCredentials).not.toHaveBeenCalled();
-    expect(host.ledger()).toEqual(before);
-    expect(host.ledger().reviews).toEqual([]);
-    expect(host.ledger().comments.filter(([pull]) => pull === number)).toEqual([]);
+    const [[, review]] = host.reviews(IN_MEMORY_TOKEN, IN_MEMORY_PROJECT, number);
+
+    expect(host.ledger().reviews).toHaveLength(1);
+    expect(review.event).toBe(PR_REVIEW_EVENT);
+    expect(host.comments(IN_MEMORY_TOKEN, IN_MEMORY_PROJECT, number)).toHaveLength(1);
   });
 
-  it("asks dry-run about the run's own repository", async () => {
-    const { service, policy } = rig();
+  it("never asks dry-run: posting a review does not depend on it", async () => {
+    const { service, policy } = rig({ dryRun: true });
 
     await service.publish(RUN, ask());
 
-    expect(policy.dryRunNow).toHaveBeenCalledWith(ORG);
+    expect(policy.dryRunNow).not.toHaveBeenCalled();
+    expect(policy.dryRun).not.toHaveBeenCalled();
   });
 
   it("posts no duplicate when the same head commit is published a second time", async () => {

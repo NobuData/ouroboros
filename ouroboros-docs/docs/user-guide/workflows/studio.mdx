@@ -90,7 +90,7 @@ why; its work is kept for a retry. A [dry run](#dry-runs) pushes and opens nothi
 
 A fourth terminal, `post_review`, ends a workflow that **reviews** a pull request instead of
 changing one. It pushes nothing and opens nothing: it posts the run's findings as one
-comment-only review and one summary comment, and under dry-run posts nothing at all. It belongs
+comment-only review and one summary comment, in dry-run too. It belongs
 in a workflow whose trigger is about pull requests; a run of it on an issue fails and says so.
 Write it in the [code view](./code.mdx#a-short-primer-on-the-dsl) as `postReview`. See
 [Asking for a review](../pull-requests.mdx#asking-for-a-review) for what the review looks like.

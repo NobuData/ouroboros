@@ -6,15 +6,15 @@
 import type { PrCommentMode, PrReviewMode } from "../ticket-sources/ticket-source.pr";
 
 /** Why nothing was posted, when nothing was. */
-export type ReviewUnpublishedReason = "dry_run" | "reviews_unsupported";
+export type ReviewUnpublishedReason = "reviews_unsupported";
 
 /** `POST /internal/runs/:id/review` → `200`. */
 export interface ReviewPublishedResource {
   /** Whether the host now holds this head commit's review and the summary. */
   readonly published: boolean;
   /**
-   * Why nothing was posted: `dry_run` (the repository is in dry-run — nothing reaches the host)
-   * or `reviews_unsupported` (the source declares no inline reviews). `null` when `published`.
+   * Why nothing was posted: `reviews_unsupported` (the source declares no inline reviews). `null`
+   * when `published`. Dry-run does not hold a review back (#2146): a comment changes no code.
    */
   readonly reason: ReviewUnpublishedReason | null;
   /**

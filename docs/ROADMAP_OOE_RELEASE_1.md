@@ -200,7 +200,7 @@ Dates are targets. No velocity has been recorded for this order.
 | | **P2a — Before the first chain run on the hosted server (was two rows; the validation of 2026-12-07 found the rest)** | | | |
 | 16 | ✅ [#2145](https://github.com/NobuData/ouroboros/issues/2145) | M* | bug · `ouroboros` | Security defect, tracked in a private advisory. Fixed before the hosted chain run. |
 | 17 | ⬜ [#1401](https://github.com/NobuData/ouroboros/issues/1401) | S | DT.1 · `ouroboros` | Publishes SECURITY.md and the vulnerability disclosure policy. **Moved up from 39.** No `SECURITY.md` exists and private vulnerability reporting is off while an advisory is already open. **Needs you:** mailbox, reporting toggle, safe-harbour wording. |
-| 18 | ⬜ [#2146](https://github.com/NobuData/ouroboros/issues/2146) | M* | bug · `ouroboros-rest` | **Decision D1.** Live runs need dry-run on; reviews and fix reports post only with it off. Blocks #2119. |
+| 18 | ✅ [#2146](https://github.com/NobuData/ouroboros/issues/2146) | M* | bug · `ouroboros-rest` | **Decision D1.** Live runs need dry-run on; reviews and fix reports post only with it off. Blocks #2119. |
 | 19 | ⬜ [#2149](https://github.com/NobuData/ouroboros/issues/2149) | S* | bug · `ouroboros-rest` | **Decision D2.** Pull-request runs push a second, verification branch; two closed criteria say they must not. Also decides what #1363 may enforce. |
 | 20 | ⬜ [#2147](https://github.com/NobuData/ouroboros/issues/2147) | M* | bug · `ouroboros-rest` | 18 integration tests red, including 13 of the 14 that prove #2114's push refusal. |
 | 21 | 🆕 FS.5 | M | FS.5 · `ouroboros-rest` | Make `ouroboros-rest · integration` able to go green at all. **Needs you:** someone with CI access confirms the three green runs. |

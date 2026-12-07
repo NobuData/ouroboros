@@ -655,7 +655,7 @@ class ReviewRequest(_SnakeRequest):
     """The body of ``POST /internal/runs/{id}/review`` — publish a review run's findings.
 
     The engine names what it found and at which commit; ``ouroboros-rest`` decides whether
-    anything reaches the host (nothing does under dry-run), composes the review and the
+    anything reaches the host (dry-run or not, #2146), composes the review and the
     summary, and always posts the review as a **comment** — there is no field here that
     could ask for an approval or a request for changes. The same head commit sent twice
     posts no second review and edits the one summary.
@@ -789,9 +789,10 @@ class FixReported(_Response):
     """The answer to a fix report.
 
     Attributes:
-        published: Whether the host now holds this run's report comment.
-        reason: Why nothing was posted — ``dry_run``; ``None`` when ``published``.
-        comment: ``created``, ``edited`` or ``unchanged``; ``None`` when nothing was posted.
+        published: Whether the host now holds this run's report comment — always ``True``:
+            dry-run does not hold a report back (#2146).
+        reason: Always ``None``; kept so the answer's shape stays the review's.
+        comment: ``created``, ``edited`` or ``unchanged``.
         url: The comment's page on the host, when there is one.
         synced: Whether the push was recorded as a revision of the pull request.
     """
@@ -808,9 +809,9 @@ class ReviewPublished(_Response):
 
     Attributes:
         published: Whether the host now holds this head commit's review and summary.
-        reason: Why nothing was posted — ``dry_run`` (the repository is in dry-run) or
-            ``reviews_unsupported`` (the source cannot post inline reviews); ``None`` when
-            ``published``.
+        reason: Why nothing was posted — ``reviews_unsupported`` (the source cannot post
+            inline reviews); ``None`` when ``published``. Dry-run does not hold a review
+            back (#2146).
         review: ``created`` when this call posted the review, ``unchanged`` when the head
             commit already had one; ``None`` when nothing was posted.
         summary: ``created``, ``edited`` or ``unchanged`` — what happened to the one summary

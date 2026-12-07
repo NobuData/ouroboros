@@ -21,8 +21,8 @@ import { RunFixService } from "./run-fix.service";
 /**
  * A fix run's two calls (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)) — the
  * service over a **real** `PrSyncService` and the in-memory PR host, so what is asserted is what a
- * host would hold: the list a run is handed, the one comment it leaves, and nothing at all under
- * dry-run.
+ * host would hold: the list a run is handed and the one comment it leaves — under dry-run too
+ * (#2146).
  */
 
 const ORG = "org-acme";
@@ -188,6 +188,7 @@ function rig(
     host,
     number,
     opener,
+    policy,
     mirror,
     execution,
   };
@@ -366,30 +367,29 @@ describe("reporting a fix run", () => {
     expect(host.ledger().prs).toContain(number);
   });
 
-  it("posts nothing to the host under dry-run, and says why", async () => {
-    const { service, host, number, opener } = rig({ dryRun: true });
+  it("posts the report under dry-run too — a comment changes no code (#2146)", async () => {
+    const { service, host, number, policy } = rig({ dryRun: true });
 
     await expect(service.report(RUN, report({ pushed_sha: undefined }))).resolves.toEqual({
-      published: false,
-      reason: "dry_run",
-      comment: null,
-      url: null,
+      published: true,
+      reason: null,
+      comment: "created",
+      url: expect.stringContaining(`/pull/${String(number)}`) as string,
       synced: false,
     });
-    expect(conversation(host, number)).toEqual([]);
-    // Not even the credential was opened.
-    expect(opener.withCredentials).not.toHaveBeenCalled();
+    expect(conversation(host, number)).toHaveLength(1);
+    expect(policy.dryRunNow).not.toHaveBeenCalled();
   });
 
-  it("still records a draft push as a revision under dry-run, with no comment", async () => {
+  it("records a draft push as a revision under dry-run, with its comment", async () => {
     const { service, host, number, mirror } = rig({ dryRun: true });
 
     await expect(service.report(RUN, report())).resolves.toMatchObject({
-      published: false,
-      reason: "dry_run",
+      published: true,
+      reason: null,
       synced: true,
     });
-    expect(conversation(host, number)).toEqual([]);
+    expect(conversation(host, number)).toHaveLength(1);
     expect(mirror.applySync).toHaveBeenCalledTimes(1);
   });
 

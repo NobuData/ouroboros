@@ -14,8 +14,7 @@
  *       ─▶ its pull request mirrored?   no → 409 pr_source_unavailable
  * host  feedback    PrSyncService.readFeedback ─▶ consolidate (trust-tiered, bounded, numbered)
  *       fix-report  PrSyncService.publishFixReport
- *                     dry-run?           yes → {published: false, reason: "dry_run"}   nothing sent
- *                     commentPR  key fix-code:<run id>      one comment per run, edited in place
+ * *                     commentPR  key fix-code:<run id>      one comment per run, edited in place
  *                   pushed_sha?          yes → PrSyncService.sync    the push becomes a revision
  * ```
  *
@@ -77,8 +76,7 @@ export class RunFixService {
   /**
    * @param runs - The run's lock and the transaction.
    * @param execution - Where the run's pull request lives, and its round.
-   * @param prs - The PR plane — the only way to the SPI's `listFeedback` and `commentPR`, and where
-   *   dry-run is decided.
+   * @param prs - The PR plane — the only way to the SPI's `listFeedback` and `commentPR`.
    */
   constructor(
     private readonly runs: IngestRepository,
@@ -152,19 +150,16 @@ export class RunFixService {
         target.sourceId,
         target.number,
         { key: fixReportKey(run.id), body },
-        run.github_repo_id,
       );
       const synced = request.pushed_sha !== undefined && (await this.synced(target));
 
-      return outcome.published
-        ? {
-            published: true,
-            reason: null,
-            comment: outcome.comment.mode,
-            url: outcome.comment.url,
-            synced,
-          }
-        : { published: false, reason: outcome.reason, comment: null, url: null, synced };
+      return {
+        published: true,
+        reason: null,
+        comment: outcome.comment.mode,
+        url: outcome.comment.url,
+        synced,
+      };
     } catch (error) {
       throw hostRefusal(error, fixReportFailed);
     }

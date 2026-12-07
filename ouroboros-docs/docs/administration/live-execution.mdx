@@ -281,14 +281,13 @@ request from a **fork** is read-only: its head branch lives in another repositor
 may review it and every push is refused. See
 [Running a workflow on a pull request](../user-guide/pull-requests.mdx#running-a-workflow-on-a-pull-request).
 
-**A review run writes comments, and only outside dry-run.** A run whose workflow ends by
-posting a review pushes nothing. Outside dry-run it posts **one review** — always as a comment,
-never an approval or a request for changes — and **one summary comment** on the pull request,
-through the GitHub source that mirrors it; a second review of the same commit posts no new
-comments and updates the summary. **While the repository is in dry-run it posts nothing at
-all**, and the findings are in the run console only. Because a live run is admitted only while
-dry-run is on (see [The admission check](#the-admission-check)), a review started as a live
-run today reports in the console and leaves your host untouched. See
+**A review run writes comments, in dry-run too.** A run whose workflow ends by posting a review
+pushes nothing. It posts **one review** — always as a comment, never an approval or a request
+for changes — and **one summary comment** on the pull request, through the GitHub source that
+mirrors it; a second review of the same commit posts no new comments and updates the summary.
+Dry-run does not hold these comments back, because a comment changes no code, and a live run is
+admitted only while dry-run is on (see [The admission check](#the-admission-check)). A fix run's
+report comment is posted the same way. See
 [Asking for a review](../user-guide/pull-requests.mdx#asking-for-a-review).
 
 **The `fix-code` workflow.** A workflow whose terminal is **Push fixes** (`push_fixes`) is

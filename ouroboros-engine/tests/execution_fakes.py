@@ -536,7 +536,7 @@ class FakeControl:
         return self.feedback_answer
 
     def fix_report(self, run: str, body: FixReportRequest) -> FixReported:
-        """Leave the run's report — or answer ``fix_report_answer``, a scripted dry-run.
+        """Leave the run's report — or answer ``fix_report_answer``, a scripted answer.
 
         The first call creates the one comment; a later one edits it, as the host does.
         """

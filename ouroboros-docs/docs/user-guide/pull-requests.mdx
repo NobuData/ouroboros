@@ -309,11 +309,9 @@ change is left out rather than posted somewhere else, and the summary says how m
 comments; it updates the summary. Push a new commit and the next review is a new one, for that
 commit, with the same single summary brought up to date.
 
-**While dry-run is on, nothing is posted.** If the repository is in
-[dry-run](../administration/policies.mdx#dry-run), the run still reviews the pull request, and its
-findings are listed in the run console, but no review and no comment reach your host. The run's
-last line says so: **Dry-run is on for this repository, so nothing was posted to pull
-request #514; the findings are in this transcript.**
+**Dry-run does not stop the review.** If the repository is in
+[dry-run](../administration/policies.mdx#dry-run), the review and its summary are still posted,
+because a comment changes no code. The findings are also listed in the run console.
 
 **A review can start the fix.** A review workflow's terminal can name another workflow — such
 as `fix-code` — to queue on the same pull request when it finds at least one **Critical** or
@@ -389,7 +387,7 @@ push and says so.
 
 **While dry-run is on.** If the repository is in
 [dry-run](../administration/policies.mdx#dry-run), a fix round pushes only when the pull
-request is a **draft**, and never posts its comment. On a pull request that is ready for
+request is a **draft**, but always posts its comment. On a pull request that is ready for
 review it pushes nothing, skips its build, and finishes with **nothing was pushed to pull
 request #514 (held back by dry-run)**. Either way every item's outcome is listed in the
 [run console](./runs/console.mdx#the-agent-transcript).
