@@ -21,7 +21,7 @@
 MIN_HEAP_MB=1536
 
 _ncpu=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
-_mem_bytes=$(sysctl -n hw.memsize 2>/dev/null || awk '/MemTotal/ { print $2 * 1024 }' /proc/meminfo 2>/dev/null || echo 4294967296)
+_mem_bytes=$(sysctl -n hw.memsize 2>/dev/null || awk '/MemTotal/ { printf "%.0f", $2 * 1024 }' /proc/meminfo 2>/dev/null || echo 4294967296)
 
 HALF_MEM_MB=$(( _mem_bytes / 1048576 / 2 ))
 HALF=$(( _ncpu / 2 ))

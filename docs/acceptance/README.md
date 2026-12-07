@@ -91,3 +91,55 @@ Copy it into the export directory. Then publish the bundle with `scripts/referen
 --export <the export directory> …`, as
 [`docs/DEMONSTRATION_LIVE_LOOP.md` § Publish the evidence](../DEMONSTRATION_LIVE_LOOP.md#publish-the-evidence)
 describes. Commit the report and the bundle together.
+
+## Skill workflows on the hosted deployment (FQ.6, [#2119](https://github.com/NobuData/ouroboros/issues/2119))
+
+`scripts/skill-chain-acceptance.sh` runs the skill workflow pack once, in order, against this
+repository: it queues one issue with `implement`, follows `code-review` and `fix-code` as each
+run's terminal queues the next, waits for a person to merge the pull request, and writes
+`skill-workflows-<date>.md` here from
+[`skill-workflows-report.template.md`](skill-workflows-report.template.md). The report holds the
+stack that ran, the self-build pool, every run with its link, cost and duration, the pull request,
+and every point where a person had to act.
+
+**The self-build pool.** The workspace's default pool must be able to build and unit-test every
+module of this repository. `scripts/self-build.Dockerfile` is a job image with all of it (Node and
+Yarn, Python and uv, Go, PostgreSQL 17 and Flyway), and `scripts/self-build.sh` is the command:
+`scripts/self-build.sh build` on the workflows' build nodes, `scripts/self-build.sh test` on their
+test nodes. It runs the per-module commands the `implement` skill lists and sources that skill's
+`budget.sh`, so every test run is held to half the machine's CPU threads and half its RAM.
+
+**Before you run it**
+
+1. The deployment allows live execution, and the workspace has `implement`, `code-review` and
+   `fix-code` instantiated and published, and a GitHub token that can push a branch and open a
+   pull request on `NobuData/ouroboros`.
+2. The self-build pool is the workspace's default, with a runner online, and a build of `main`
+   submitted by hand passes on it.
+3. Choose an issue the review is likely to have something to say about: a review that finds
+   nothing to fix starts no `fix-code` run, and the acceptance needs all three.
+
+**Run it**
+
+```sh
+read -r OURO_ACCEPT_SESSION          # paste the cookie value; it stays out of your shell history
+export OURO_ACCEPT_SESSION
+export OURO_ACCEPT_URL=https://app.ouroboros.build OURO_ACCEPT_ORIGIN=https://app.ouroboros.build
+export OURO_ACCEPT_ISSUE_ID=<the issue's id from the Issues page> OURO_ACCEPT_ISSUE_NUMBER=<its number>
+scripts/skill-chain-acceptance.sh             # add --release-manifest release.json on a stack release
+```
+
+When the chain has settled it names the pull request and waits (`--merge-timeout`, 3600 s by
+default) while you review and merge it. Then it lists the actions of a person it found. Queueing,
+confirming and merging are classed as *required by policy*. For any other — a run control, a
+message written to a run, an answered decision — it asks whether policy required it or it was
+*friction*, and for the number of the issue filed for friction. Last, it asks for actions it could
+not see, such as marking the draft ready for review.
+
+It exits `0` only when all three workflows ran, the chain queued the second and third, the builds
+passed on the self-build pool, the pull request was merged, and every friction action names its
+issue. Otherwise it exits `1` and the report's **Not shown** list says what was missing; `2` means
+nothing was queued. The procedure is on the documentation site, *Administration › Deploying ›
+Overview › Developing Ouroboros with Ouroboros*.
+
+Read the report, add who ran it and the deployed commit under **Notes**, and commit it.
