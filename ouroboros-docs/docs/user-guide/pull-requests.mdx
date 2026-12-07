@@ -332,8 +332,9 @@ any other (see [Running a workflow on a pull request](#running-a-workflow-on-a-p
 2. **Fix.** The model works through the list and changes only what an item asks for. It
    answers for every item: **Fixed**, **Declined** with the reason, or **Needs a person** when
    an item is ambiguous or contradicts another — it does not guess.
-3. **Build and test.** The workflow's build and test stages run on a branch of the run's own,
-   `ouro/run-<run id>-<pull request number>`. A failing build goes back to the fix stage with
+3. **Build and test.** The workflow's build and test stages run on a temporary branch of the
+   run's own, `ouro/run-<run id>-<pull request number>`, which Ouroboros
+   [deletes when the run ends](../administration/live-execution.mdx#the-temporary-branch). A failing build goes back to the fix stage with
    the failing output; nothing reaches your pull request until the checks are green.
 4. **Publish.** Ouroboros pushes **once** to the pull request's branch — never a force push —
    and leaves **one comment** that lists every item and what became of it.

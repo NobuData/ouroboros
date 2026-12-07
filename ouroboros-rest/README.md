@@ -7015,6 +7015,14 @@ engine ── POST /internal/runs {…, queueItem: {id, claimToken}}
   receipt stores its answer. `POST …/push/result {epoch, idempotency_key, branch, outcome,
   pushed_sha?, reason?}` writes `run.branch_pushed` (receipt-backed, operation
   `run.push_result`). Both audit rows name the person who started the run as their actor.
+- **Deleting a pull-request run's verification branch (#2149).** Each run-supervisor tick,
+  `RunBranchCleanupService` (`src/modules/ingest/run-branch-cleanup.*`) takes up to 20
+  pull-request runs that are no longer `coding`/`building`, hold a `run.push_granted` or
+  `run.branch_pushed` row for `ouro/run-<run id>-<pull request number>` and no `run.branch_deleted`
+  row as new, and calls `DELETE …/git/refs/heads/<branch>`. A `422` for a branch `GET
+  …/branches/{branch}` no longer finds counts as deleted. A rate limit, a `5xx` or no answer is
+  left for a later tick; any other refusal writes `run.branch_deleted` with outcome `failed` and
+  is not retried.
 - **A run's build stage on the farm (AJ.3, #265).** `POST /internal/runs/{id}/builds
   {idempotencyKey, epoch?, stageKey, attempt, pool, commit, command?}`
   (`src/modules/run-builds/`) submits through `FarmJobsService.submitForRun` with the run's own

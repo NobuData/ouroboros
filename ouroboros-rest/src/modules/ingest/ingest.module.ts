@@ -89,6 +89,8 @@ import { RunPullRequestController } from "./run-pull-request.controller";
 import { RunPullRequestRepository } from "./run-pull-request.repository";
 import { RunPullRequestService } from "./run-pull-request.service";
 import { FixRoundLimitEmitter } from "./fix-round-limit.emitter";
+import { RunBranchCleanupRepository } from "./run-branch-cleanup.repository";
+import { RunBranchCleanupService } from "./run-branch-cleanup.service";
 import { RunChainService } from "./run-chain.service";
 import { RunFixController } from "./run-fix.controller";
 import { RunFixService } from "./run-fix.service";
@@ -157,6 +159,8 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     RunChainService,
     RunFixService,
     RunReviewService,
+    RunBranchCleanupRepository,
+    RunBranchCleanupService,
     RunSupervisor,
   ],
 })

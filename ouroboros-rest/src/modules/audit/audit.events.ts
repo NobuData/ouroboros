@@ -793,6 +793,14 @@ export const RUN_PUSH_GRANTED_EVENT = "run.push_granted";
 export const RUN_BRANCH_PUSHED_EVENT = "run.branch_pushed";
 
 /**
+ * The control plane removed an ended pull-request run's verification branch from its host, or was
+ * refused for good ([#2149](https://github.com/NobuData/ouroboros/issues/2149)). Subject `run`;
+ * the actor is the person who started the run. The detail is flat: `branch`, `outcome` (`deleted`
+ * or `failed`), and `reason` for a refusal.
+ */
+export const RUN_BRANCH_DELETED_EVENT = "run.branch_deleted";
+
+/**
  * The control plane opened a live run's pull request on its host — always as a draft — and linked
  * it to the run (DI.3, [#1311](https://github.com/NobuData/ouroboros/issues/1311)). Subject
  * `run`; the actor is **the person who started the run** (`runs.started_by`), null when no person
@@ -925,6 +933,7 @@ export const AUDIT_ACTIONS = [
   RUNNER_SOURCE_CREDENTIAL_REDEEMED_EVENT,
   RUN_PUSH_GRANTED_EVENT,
   RUN_BRANCH_PUSHED_EVENT,
+  RUN_BRANCH_DELETED_EVENT,
   RUN_PULL_REQUEST_OPENED_EVENT,
 ] as const;
 

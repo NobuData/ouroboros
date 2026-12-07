@@ -309,6 +309,11 @@ export const WEBHOOK_REGISTRY: readonly WebhookRegistryVersion[] = [
     // DI.3 (#1311): a live run's draft pull request was opened and linked to the run.
     adds: ["audit.run.pull_request_opened"],
   },
+  {
+    version: 22,
+    // #2149: an ended pull-request run's verification branch was deleted from its host.
+    adds: ["audit.run.branch_deleted"],
+  },
 ];
 
 /** The newest registry version — what a new endpoint subscribes under. */

@@ -277,6 +277,12 @@ const TEMPLATES: Readonly<Record<string, Template>> = {
     const where = branch === undefined ? "a run's branch" : branch;
     return outcome === "failed" ? `could not push ${where}` : `pushed ${where}`;
   },
+  "run.branch_deleted": (f) => {
+    const branch = text(f, "branch");
+    const outcome = text(f, "outcome");
+    const where = branch === undefined ? "a run's branch" : branch;
+    return outcome === "failed" ? `could not delete ${where}` : `deleted ${where}`;
+  },
   "run.pull_request_opened": (f) => {
     const number = count(f, "number");
     return number === undefined
