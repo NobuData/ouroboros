@@ -380,7 +380,9 @@ def test_the_findings_are_in_the_transcript_whatever_is_posted(
     engine, control, _, _ = _review_run(
         seeded, workspaces, answer(finding(), finding(line=40))
     )
-    control.review_answer = ReviewPublished(published=False, reason="dry_run")
+    control.review_answer = ReviewPublished(
+        published=False, reason="reviews_unsupported"
+    )
 
     asyncio.run(engine.execute(RUN))
 
@@ -404,10 +406,10 @@ def test_the_findings_are_in_the_transcript_whatever_is_posted(
 
     finished = control.finished()
     assert finished is not None and finished.outcome == "review"
-    assert "Dry-run is on for this repository, so nothing was posted" in finished.reason
+    assert f"Nothing was posted to pull request #{PR}" in finished.reason
     # The findings still count: the chain reads them from the finish, posted or not.
     assert finished.findings is not None and finished.findings.critical == 1
-    assert any("Dry-run is on" in (note.body or "") for note in notes)
+    assert any("cannot post inline reviews" in (note.body or "") for note in notes)
 
 
 def test_a_head_already_reviewed_is_said_to_be_so(

@@ -179,6 +179,9 @@ merges**, whatever the rules allow:
 - arming and merging are refused, and an armed merge is disarmed when it would fire;
 - workflows that auto-merge are overridden, not edited.
 
+Comments are not held back: a review run still posts its comment-only review and summary, and a
+fix run still posts its report, because a comment changes no code.
+
 Pull requests show **Dry-run — review the draft PR** in place of their merge button. The row
 says where dry-run stands: **On**, **Off**, or *Off — never set. Completing the Get Started
 wizard turns it on.* Finishing Get Started turns it on, so every new workspace starts in

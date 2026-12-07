@@ -102,7 +102,7 @@ export interface PrReviewPublication {
 /** What {@link PrSyncService.publishReview} did. */
 export type PrReviewPublished =
   /** Nothing was sent to the host. */
-  | { readonly published: false; readonly reason: "dry_run" | "reviews_unsupported" }
+  | { readonly published: false; readonly reason: "reviews_unsupported" }
   /** The host holds the review (posted now, or already there) and the summary. */
   | {
       readonly published: true;
@@ -110,12 +110,16 @@ export type PrReviewPublished =
       readonly summary: PrCommentResult;
     };
 
-/** What {@link PrSyncService.publishFixReport} did. */
-export type PrFixReportPublished =
-  /** Nothing was sent to the host. */
-  | { readonly published: false; readonly reason: "dry_run" }
-  /** The host holds the comment — posted now, edited, or already there. */
-  | { readonly published: true; readonly comment: PrCommentResult };
+/**
+ * What {@link PrSyncService.publishFixReport} did: the host holds the comment — posted now,
+ * edited, or already there.
+ */
+export interface PrFixReportPublished {
+  /** Always `true`: a fix report is posted under dry-run too (#2146). */
+  readonly published: true;
+  /** How the comment landed, and where. */
+  readonly comment: PrCommentResult;
+}
 
 @Injectable()
 export class PrSyncService {
@@ -199,8 +203,8 @@ export class PrSyncService {
   }
 
   /**
-   * Whether a repository is in dry-run now — the same uncached answer a PR's opening and a
-   * review's posting are decided by, for the one other writer to a PR: the push of a run about it
+   * Whether a repository is in dry-run now — the same uncached answer a PR's opening is decided
+   * by, for the one other writer to a PR's code: the push of a run about it
    * (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
    *
    * @param organizationId - The workspace.
@@ -390,11 +394,12 @@ export class PrSyncService {
 
   /**
    * Post a review run's findings on a mirrored PR: **one** comment-only review for the head commit
-   * and **one** summary comment — or nothing at all while the repository is in dry-run (FQ.2,
-   * [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+   * and **one** summary comment (FQ.2, [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
    *
-   * Dry-run is decided here, where {@link PrSyncService.create} decides a draft, and before the
-   * source's credential is opened: under it no request reaches the host. Outside it the review is
+   * **Posted under dry-run too** ([#2146](https://github.com/NobuData/ouroboros/issues/2146)):
+   * dry-run holds back what changes code — a merge, a ready PR, a push to one — and a comment-only
+   * review changes none of it. Live runs are only admitted under dry-run, so gating the post on it
+   * would mean a review never reaches the host. The review is
    * posted once per `review.key` (the caller keys it by head commit), and the summary is edited in
    * place under its own key, so a second run on the same head leaves one review and one summary.
    * A review with no inline comments is not posted — a host shows it as an empty review — and the
@@ -404,24 +409,17 @@ export class PrSyncService {
    * @param sourceId - The git-host source the PR lives on.
    * @param prNumber - The host's number.
    * @param publication - The review and the summary comment.
-   * @param githubRepoId - The repository the PR is on (`github_repos.id`), when known — what
-   *   dry-run is asked for. Unknown gets the stricter answer.
    * @returns What reached the host, or why nothing did.
    * @throws {NotFoundError} `pr_source_not_found` for a source the workspace does not have.
    * @throws {ConflictError} `pr_source_has_no_pull_requests` for a tracker without PRs.
    * @throws {TicketSourceError} The host's refusal, classified by the provider.
    */
-  async publishReview(
+  publishReview(
     organizationId: string,
     sourceId: string,
     prNumber: number,
     publication: PrReviewPublication,
-    githubRepoId: string | null = null,
   ): Promise<PrReviewPublished> {
-    if (await this.dryRunFor(organizationId, githubRepoId)) {
-      return { published: false, reason: "dry_run" };
-    }
-
     return this.withHost(organizationId, sourceId, async (provider, context) => {
       if (!provider.capabilities().pr.inlineReviews) {
         return { published: false, reason: "reviews_unsupported" };
@@ -458,33 +456,27 @@ export class PrSyncService {
   }
 
   /**
-   * Post a fix run's report on a mirrored PR: **one** comment per key, edited in place — or
-   * nothing at all while the repository is in dry-run (FQ.3,
+   * Post a fix run's report on a mirrored PR: **one** comment per key, edited in place (FQ.3,
    * [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
    *
-   * Decided where {@link PrSyncService.publishReview} decides it, before the credential is opened.
+   * Posted under dry-run too, as {@link PrSyncService.publishReview} is
+   * ([#2146](https://github.com/NobuData/ouroboros/issues/2146)): a comment changes no code.
    *
    * @param organizationId - The workspace asking.
    * @param sourceId - The git-host source the PR lives on.
    * @param prNumber - The host's number.
    * @param comment - The key and the Markdown.
-   * @param githubRepoId - The repository the PR is on, when known. Unknown gets the stricter answer.
-   * @returns What reached the host, or why nothing did.
+   * @returns What reached the host.
    * @throws {NotFoundError} `pr_source_not_found` for a source the workspace does not have.
    * @throws {ConflictError} `pr_source_has_no_pull_requests` for a tracker without PRs.
    * @throws {TicketSourceError} The host's refusal, classified by the provider.
    */
-  async publishFixReport(
+  publishFixReport(
     organizationId: string,
     sourceId: string,
     prNumber: number,
     comment: PrCommentInput,
-    githubRepoId: string | null = null,
   ): Promise<PrFixReportPublished> {
-    if (await this.dryRunFor(organizationId, githubRepoId)) {
-      return { published: false, reason: "dry_run" };
-    }
-
     return this.withHost(organizationId, sourceId, async (provider, context) => ({
       published: true,
       comment: await provider.commentPR(context, prNumber, comment),

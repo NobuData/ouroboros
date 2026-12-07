@@ -51,7 +51,6 @@ from ouroboros_engine.control_plane.execution import (
     RUN_FIX_REPORT_PATH,
     FeedbackCollected,
     FinishRunRequest,
-    FixReported,
     FixReportRequest,
 )
 from ouroboros_engine.execution.fixes import (
@@ -844,7 +843,6 @@ def test_under_dry_run_a_held_push_skips_the_build_and_goes_to_the_terminal(
         seeded, workspaces, [inline(1)], stage, doc=gated()
     )
     control.refusals["push"] = [refusal(DRY_RUN_PUSH)]
-    control.fix_report_answer = FixReported(published=False, reason="dry_run")
 
     asyncio.run(engine.execute(RUN))
 
@@ -856,7 +854,7 @@ def test_under_dry_run_a_held_push_skips_the_build_and_goes_to_the_terminal(
     assert finished.pushed is False and "held back by dry-run" in finished.reason
 
 
-def test_under_dry_run_a_push_held_back_does_not_fail_the_run_and_nothing_is_written(
+def test_under_dry_run_a_push_held_back_does_not_fail_the_run_and_the_report_is_posted(
     seeded: SeededRepo, workspaces: RunWorkspaces
 ) -> None:
     pull_head(seeded, on_branch=True)
@@ -864,12 +862,11 @@ def test_under_dry_run_a_push_held_back_does_not_fail_the_run_and_nothing_is_wri
     stage = says(answer(resolved(1)), (PATH, "watchdog: kick every 100 ms\n"))
     engine, control, transport = _fix_run(seeded, workspaces, [inline(1)], stage)
     control.refusals["push"] = [refusal(DRY_RUN_PUSH)]
-    control.fix_report_answer = FixReported(published=False, reason="dry_run")
 
     asyncio.run(engine.execute(RUN))
 
     assert host_refs(seeded) == before and transport.calls == [], (
-        "nothing reached the host"
+        "no commit reached the host"
     )
     [report] = control.bodies("fix_report")
     assert report.pushed_sha is None
@@ -877,24 +874,20 @@ def test_under_dry_run_a_push_held_back_does_not_fail_the_run_and_nothing_is_wri
     assert finished is not None and finished.outcome == "review"
     assert finished.pushed is False, "so no review is chained on an unchanged head"
     assert "held back by dry-run" in finished.reason
-    assert (
-        "no comment was posted because the repository is in dry-run" in finished.reason
-    )
+    # A comment changes no code, so dry-run does not hold the report back (#2146).
+    assert "its report was posted as one comment" in finished.reason
     # The outcomes are in the transcript whatever is posted.
     assert any(note.payload and "fixes" in note.payload for note in _notes(control))
 
 
-def test_under_dry_run_a_draft_pull_request_is_pushed_to_and_no_comment_is_posted(
+def test_under_dry_run_a_draft_pull_request_is_pushed_to_and_its_report_is_posted(
     seeded: SeededRepo, workspaces: RunWorkspaces
 ) -> None:
     pull_head(seeded, on_branch=True)
     before = host_refs(seeded)
     stage = says(answer(resolved(1)), (PATH, "watchdog: kick every 100 ms\n"))
     engine, control, transport = _fix_run(seeded, workspaces, [inline(1)], stage)
-    # The control plane grants the push — the pull request is a draft — and posts nothing.
-    control.fix_report_answer = FixReported(
-        published=False, reason="dry_run", synced=True
-    )
+    # The control plane grants the push — the pull request is a draft — and posts the report.
 
     asyncio.run(engine.execute(RUN))
 
@@ -905,6 +898,8 @@ def test_under_dry_run_a_draft_pull_request_is_pushed_to_and_no_comment_is_poste
         and finished.outcome == "review"
         and finished.pushed is True
     )
+    assert "its report was posted as one comment" in finished.reason
+    assert len(control.bodies("fix_report")) == 1
 
 
 def test_any_other_push_refusal_still_fails_the_run(

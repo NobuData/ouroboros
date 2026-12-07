@@ -24,7 +24,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest (internal)
-  version: "0.43.22"
+  version: "0.44.0"
   summary: What ouroboros-engine may ask the control plane for — and what it is never given.
   description: |-
     The **engine-facing** surface of
@@ -2823,10 +2823,13 @@ paths:
         names a review event, and the body is closed, so nothing a caller sends can ask for an
         approval or a request for changes.
 
-        **Nothing is posted under dry-run.** While the run's repository is in dry-run the answer
-        is `published: false`, `reason: dry_run`, and no request reaches the host; the findings
-        stay readable in the run's transcript. A source that declares no inline reviews answers
-        `reason: reviews_unsupported` the same way.
+        **Posted under dry-run too** (#2146, since 0.44.0). Dry-run holds back what changes
+        code — a merge, a ready pull request, a push to one — and a comment-only review changes
+        none of it; live runs are only admitted under dry-run, so the review reaches the host
+        either way. Until 0.44.0 the answer under dry-run was `published: false`,
+        `reason: dry_run`; that reason is gone. A source that declares no inline reviews answers
+        `published: false`, `reason: reviews_unsupported`, and no request reaches the host; the
+        findings stay readable in the run's transcript.
 
         **Idempotent by head commit.** The review is keyed by `head_sha` on the host itself: a
         second request for the same head posts no second review (`review: unchanged`) and edits
@@ -2871,11 +2874,11 @@ paths:
                     review: created
                     summary: created
                     url: https://github.com/acme/helios-firmware/pull/512#issuecomment-7000001
-                dryRun:
-                  summary: The repository is in dry-run, so nothing was posted
+                reviewsUnsupported:
+                  summary: The source cannot post inline reviews, so nothing was posted
                   value:
                     published: false
-                    reason: dry_run
+                    reason: reviews_unsupported
                     review: null
                     summary: null
                     url: null
@@ -3081,9 +3084,11 @@ paths:
         **Never closes, never deletes.** This route reaches the host through a comment only.
         The pull request is not closed and its branch is not deleted by anything here.
 
-        **Nothing is posted under dry-run.** While the run's repository is in dry-run the answer
-        is `published: false`, `reason: dry_run`, and no comment reaches the host; the outcomes
-        stay readable in the run's transcript.
+        **Posted under dry-run too** (#2146, since 0.44.0): a comment changes no code, so the
+        report reaches the host whether or not the repository is in dry-run — dry-run still holds
+        back the *push* (`409 dry_run_push` on the branch grant). Until 0.44.0 the answer under
+        dry-run was `published: false`, `reason: dry_run`; the answer is now always
+        `published: true`, `reason: null`.
 
         **One comment per run.** The comment is keyed by the run on the host itself: a resumed
         terminal edits it (`comment: edited` or `unchanged`), and a later round is a new run
@@ -3123,7 +3128,7 @@ paths:
                   outcome: untrusted
       responses:
         "200":
-          description: What reached the host — or why nothing did — and whether the push was recorded.
+          description: What reached the host, and whether the push was recorded.
           content:
             application/json:
               schema:
@@ -3137,14 +3142,6 @@ paths:
                     comment: created
                     url: https://github.com/acme/helios-firmware/pull/512#issuecomment-7000002
                     synced: true
-                dryRun:
-                  summary: The repository is in dry-run, so nothing was posted
-                  value:
-                    published: false
-                    reason: dry_run
-                    comment: null
-                    url: null
-                    synced: false
         "401":
           description: No `X-Ouro-Internal-Key`, or a value matching neither principal.
           content:
@@ -6323,7 +6320,7 @@ components:
           description: Whether the host now holds this head commit's review and the summary.
         reason:
           type: [string, "null"]
-          enum: [dry_run, reviews_unsupported, null]
+          enum: [reviews_unsupported, null]
           description: Why nothing was posted; null when `published`.
         review:
           type: [string, "null"]
@@ -6519,14 +6516,14 @@ components:
       properties:
         published:
           type: boolean
-          description: Whether the host now holds this run's report comment.
+          const: true
+          description: Whether the host now holds this run's report comment — always `true` since 0.44.0 (#2146); a host refusal is an error, not an answer.
         reason:
-          type: [string, "null"]
-          enum: [dry_run, null]
-          description: Why nothing was posted; null when `published`.
+          type: "null"
+          description: Always null since 0.44.0, when `dry_run` was retired (#2146); kept so the answer's shape stays the review's.
         comment:
-          type: [string, "null"]
-          enum: [created, edited, unchanged, null]
+          type: string
+          enum: [created, edited, unchanged]
           description: How the comment landed.
         url:
           type: [string, "null"]

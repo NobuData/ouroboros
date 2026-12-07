@@ -1502,8 +1502,9 @@ class Interpreter:
     async def _post_review(self, run: _Run, node: WorkflowNode) -> None:
         """Publish the run's findings and finish — the ``post_review`` terminal.
 
-        ``ouroboros-rest`` posts one comment-only review and one summary comment, or nothing
-        under dry-run; either way the run finishes ``review`` with its findings counted, which
+        ``ouroboros-rest`` posts one comment-only review and one summary comment — under
+        dry-run too (#2146) — or nothing when the source cannot post inline reviews; either
+        way the run finishes ``review`` with its findings counted, which
         is what the terminal's ``chain`` reads. Nothing is pushed and no pull
         request is opened: the tree is abandoned.
 
@@ -1772,8 +1773,7 @@ class Interpreter:
             said += "; " + (
                 "its report was posted as one comment"
                 if reported.published
-                else "no comment was posted because the repository is in dry-run — the "
-                "outcomes are in this transcript"
+                else "no comment was posted — the outcomes are in this transcript"
             )
         except ControlPlaneError as refused:
             outcome = "failed"
@@ -2111,11 +2111,6 @@ def _published_sentence(published: ReviewPublished, number: int, head: str) -> s
     Returns:
         The sentence a transcript entry and the finish reason both carry.
     """
-    if published.reason == "dry_run":
-        return (
-            f"Dry-run is on for this repository, so nothing was posted to pull request "
-            f"#{number}; the findings are in this transcript."
-        )
     if not published.published:
         return (
             f"Nothing was posted to pull request #{number}: its source cannot post inline "

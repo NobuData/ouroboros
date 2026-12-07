@@ -19,12 +19,15 @@ export interface FeedbackResource {
 
 /** `POST /internal/runs/:id/fix-report` → `200`. */
 export interface FixReportResource {
-  /** Whether the host now holds this run's report comment. */
-  readonly published: boolean;
-  /** Why nothing was posted: `dry_run`. `null` when `published`. */
-  readonly reason: "dry_run" | null;
-  /** How the comment landed. `null` when nothing was posted. */
-  readonly comment: PrCommentMode | null;
+  /**
+   * Whether the host now holds this run's report comment — always `true`: dry-run does not hold a
+   * report back (#2146), and a host refusal is an error, not an answer.
+   */
+  readonly published: true;
+  /** Always `null`; kept so the answer's shape stays the review's. */
+  readonly reason: null;
+  /** How the comment landed. */
+  readonly comment: PrCommentMode;
   /** The comment's page on the host, when the host said. */
   readonly url: string | null;
   /**

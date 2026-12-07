@@ -47,8 +47,8 @@ export class RunFixController {
   }
 
   /**
-   * Leave the run's report as one comment — or answer why nothing was posted (dry-run) — and
-   * record the push as a revision.
+   * Leave the run's report as one comment — dry-run or not (#2146) — and record the push as a
+   * revision.
    *
    * @param params - The run.
    * @param request - The epoch, the pushed commit, the model and every item's outcome.

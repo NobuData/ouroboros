@@ -10,8 +10,7 @@
  *       ─▶ a pull-request run?          no → 409 not_a_pull_request_run
  *       ─▶ its pull request mirrored?   no → 409 pr_source_unavailable
  * host  PrSyncService.publishReview
- *         dry-run?                      yes → {published: false, reason: "dry_run"}   nothing sent
- *         inline reviews declared?      no  → {published: false, reason: "reviews_unsupported"}
+ * *         inline reviews declared?      no  → {published: false, reason: "reviews_unsupported"}
  *         createReview  key code-review:<head_sha>     once per head commit, always a COMMENT
  *         commentPR     key code-review.summary        one summary, edited in place
  * ```
@@ -68,8 +67,7 @@ export class RunReviewService {
   /**
    * @param runs - The run's lock and the transaction.
    * @param execution - Where the run's pull request lives.
-   * @param prs - The PR plane — the only way to the SPI's `createReview` and `commentPR`, and where
-   *   dry-run is decided.
+   * @param prs - The PR plane — the only way to the SPI's `createReview` and `commentPR`.
    */
   constructor(
     private readonly runs: IngestRepository,
@@ -118,7 +116,6 @@ export class RunReviewService {
           },
           summary: { key: REVIEW_SUMMARY_KEY, body: summaryBody(facts) },
         },
-        run.github_repo_id,
       );
 
       return outcome.published
