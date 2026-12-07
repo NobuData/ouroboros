@@ -198,7 +198,7 @@ Dates are targets. No velocity has been recorded for this order.
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
 | | **P2a — Before the first chain run on the hosted server (was two rows; the validation of 2026-12-07 found the rest)** | | | |
-| 16 | ⬜ [#2145](https://github.com/NobuData/ouroboros/issues/2145) | M* | bug · `ouroboros` | Security defect, tracked in a private advisory. Fixed before the hosted chain run. |
+| 16 | ✅ [#2145](https://github.com/NobuData/ouroboros/issues/2145) | M* | bug · `ouroboros` | Security defect, tracked in a private advisory. Fixed before the hosted chain run. |
 | 17 | ⬜ [#1401](https://github.com/NobuData/ouroboros/issues/1401) | S | DT.1 · `ouroboros` | Publishes SECURITY.md and the vulnerability disclosure policy. **Moved up from 39.** No `SECURITY.md` exists and private vulnerability reporting is off while an advisory is already open. **Needs you:** mailbox, reporting toggle, safe-harbour wording. |
 | 18 | ⬜ [#2146](https://github.com/NobuData/ouroboros/issues/2146) | M* | bug · `ouroboros-rest` | **Decision D1.** Live runs need dry-run on; reviews and fix reports post only with it off. Blocks #2119. |
 | 19 | ⬜ [#2149](https://github.com/NobuData/ouroboros/issues/2149) | S* | bug · `ouroboros-rest` | **Decision D2.** Pull-request runs push a second, verification branch; two closed criteria say they must not. Also decides what #1363 may enforce. |

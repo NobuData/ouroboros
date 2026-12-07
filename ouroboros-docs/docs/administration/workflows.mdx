@@ -57,9 +57,15 @@ follows the first it finds:
 3. the workspace's published copy in the Knowledge registry.
 
 The repository is read at the commit the run checked out, so a change the agent makes to a
-`SKILL.md` during the run does not change which procedure the run follows. A skill that is in
-neither place — or whose registry copy is disabled or was never published — fails the stage
-without calling a model, and the run's transcript says why.
+`SKILL.md` during the run does not change which procedure the run follows.
+
+A run about a pull request — a `code-review` or `fix-code` run — reads the repository's skills
+from its **default branch**, never from the pull request's own branch. A pull request that adds
+or edits a `SKILL.md` is reviewed and fixed with the copy already on the default branch; its
+change takes effect for runs only once it is merged.
+
+A skill that is in neither place — or whose registry copy is disabled or was never published —
+fails the stage without calling a model, and the run's transcript says why.
 
 Every attempt records which copy it followed. The run's stage timeline shows it under the stage,
 for example `skill implement · repository .claude/skills/implement/SKILL.md @ 3f2a9c1` (the
@@ -69,7 +75,8 @@ file's git blob id, shortened) or `skill implement · shipped v4` (the registry 
 ## Changing a skill
 
 - **For one repository**, commit `.claude/skills/<skill>/SKILL.md` (or
-  `.github/skills/<skill>/SKILL.md`) to it. Runs on that repository follow it from the next run.
+  `.github/skills/<skill>/SKILL.md`) to it. Runs on that repository follow it from the next run;
+  runs about a pull request follow it once it is on the default branch.
 - **For the whole workspace**, edit the skill in Knowledge and publish a new version. That is
   your workspace's own copy — a fork of the shipped one — and the next run of the workflow
   follows it. Ouroboros never overwrites it.

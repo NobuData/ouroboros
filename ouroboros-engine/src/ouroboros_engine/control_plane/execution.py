@@ -297,7 +297,8 @@ class StartedSubject(_Response):
 class StartedSkill(_Response):
     """A workspace's published copy of a skill a skill-mode stage names (#2118, FQ.5).
 
-    The fallback: a stage runs the checked-out commit's own SKILL.md when it has one.
+    The fallback: a stage runs the repository's own SKILL.md when it has one — at the run's base
+    commit, or at the default branch's for a run about a pull request.
 
     Attributes:
         slug: The skill.
