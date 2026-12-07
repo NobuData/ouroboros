@@ -49,12 +49,12 @@ described only in a private advisory (#2145).
 
 ## Tickets to file
 
-Epic **FS — Release 1 Order Corrections**: 28 work tickets and `[FS.V]`. Filing was not
-done by the audit. Labels: `mvp`, `rc2` and the area labels given; milestone `RC2`; each a
+Epic **FS — Release 1 Order Corrections** ([#2155](https://github.com/NobuData/ouroboros/issues/2155)): 28 work tickets and `[FS.V]`, filed
+2026-12-07 as #2156–#2184. Labels: `mvp`, `rc2` and the area labels given; milestone `RC2`; each a
 sub-issue of the epic. The order's rows use the `FS.n` reference until numbers exist;
 replace them when the tickets are filed.
 
-### FS.1 — `ouroboros-engine`: Skill-mode stages: tell the agent what the engine does for it
+### FS.1 — `ouroboros-engine`: Skill-mode stages: tell the agent what the engine does for it ([#2157](https://github.com/NobuData/ouroboros/issues/2157))
 
 *Size M (Medium) · labels `engine`, `workflow` · before FQ.6 (#2119)*
 
@@ -81,7 +81,7 @@ Stop the three skills' text from contradicting the executor that runs them.
 
 **Documentation.** `ouroboros-docs/docs/administration/workflows.mdx` — what a skill-mode stage can and cannot do.
 
-### FS.2 — `scripts`: A failed self-build ends with each failure's own error lines
+### FS.2 — `scripts`: A failed self-build ends with each failure's own error lines ([#2158](https://github.com/NobuData/ouroboros/issues/2158))
 
 *Size S (Small) · labels `infra`, `engine` · before FQ.6 (#2119)*
 
@@ -105,7 +105,7 @@ Give the agent the error, not the last sixty lines of a six-module log.
 
 **Documentation.** `ouroboros-docs/docs/administration/deploy/overview.mdx` § *Developing Ouroboros with Ouroboros* — one sentence on the summary block.
 
-### FS.3 — `ouroboros-rest`: Poll open pull requests so a merge or close on the host is mirrored
+### FS.3 — `ouroboros-rest`: Poll open pull requests so a merge or close on the host is mirrored ([#2159](https://github.com/NobuData/ouroboros/issues/2159))
 
 *Size M (Medium) · labels `rest`, `pr` · before FQ.6 (#2119)*
 
@@ -129,7 +129,7 @@ A pull request merged on GitHub is seen as merged by Ouroboros without anyone pr
 
 **Documentation.** `ouroboros-docs/docs/user-guide/pull-requests.mdx` — how soon a host-side merge appears.
 
-### FS.4 — `ouroboros-rest`: Issues left unsized for want of a route are sized when the route appears
+### FS.4 — `ouroboros-rest`: Issues left unsized for want of a route are sized when the route appears ([#2160](https://github.com/NobuData/ouroboros/issues/2160))
 
 *Size S (Small) · labels `rest`, `intake` · before FQ.6 (#2119)*
 
@@ -152,7 +152,7 @@ Connecting the backlog before the model route no longer leaves every issue unsiz
 
 **Documentation.** `ouroboros-docs/docs/user-guide/issues.mdx` and the get-started page — route before source, and what unsized means.
 
-### FS.5 — `ouroboros-rest`: Integration suite: inside its time limit, with the failing suites #2147 does not list
+### FS.5 — `ouroboros-rest`: Integration suite: inside its time limit, with the failing suites #2147 does not list ([#2156](https://github.com/NobuData/ouroboros/issues/2156))
 
 *Size M (Medium) · labels `rest`, `ci`, `bug` · with #2147, before FQ.V (#2120)*
 
@@ -177,7 +177,7 @@ Make `ouroboros-rest · integration` able to go green at all.
 
 **Documentation.** None — internal-only change.
 
-### FS.6 — `scripts`: reference-run: create the provider and routes before waiting for a sized issue
+### FS.6 — `scripts`: reference-run: create the provider and routes before waiting for a sized issue ([#2162](https://github.com/NobuData/ouroboros/issues/2162))
 
 *Size S (Small) · labels `infra`, `bug`, `live-loop` · now; before DL.5 (#1329)*
 
@@ -200,7 +200,7 @@ Make the reference run able to finish.
 
 **Documentation.** None — internal-only change.
 
-### FS.7 — `tests/e2e`: Smoke suite green: baselines, goldens, selectors and a budget the suite fits in
+### FS.7 — `tests/e2e`: Smoke suite green: baselines, goldens, selectors and a budget the suite fits in ([#2163](https://github.com/NobuData/ouroboros/issues/2163))
 
 *Size L (Large) · labels `ci`, `ui` · before the UI polish (#2038); again inside FS.16*
 
@@ -226,7 +226,7 @@ Return `e2e/smoke` to green so a release can be tagged.
 
 **Documentation.** None — internal-only change.
 
-### FS.8 — `tests/e2e`: failure-modes and readability legs: green, inside their limits, and run when smoke fails
+### FS.8 — `tests/e2e`: failure-modes and readability legs: green, inside their limits, and run when smoke fails ([#2164](https://github.com/NobuData/ouroboros/issues/2164))
 
 *Size M (Medium) · labels `ci` · with FS.7*
 
@@ -251,7 +251,7 @@ The other two e2e gates, and proof that #2111 worked.
 
 **Documentation.** None — internal-only change.
 
-### FS.9 — `ouroboros-rest`: Inbox "allow once": the resumed loop ends needs_human instead of completing
+### FS.9 — `ouroboros-rest`: Inbox "allow once": the resumed loop ends needs_human instead of completing ([#2165](https://github.com/NobuData/ouroboros/issues/2165))
 
 *Size S (Small) · labels `rest`, `inbox`, `bug` · before the release cut*
 
@@ -271,7 +271,7 @@ Find out whether a guardrail waiver works.
 
 **Documentation.** None unless the behaviour changes.
 
-### FS.10 — `ouroboros-ui`: Sign-in page: remove "merges" and the enterprise SSO offer
+### FS.10 — `ouroboros-ui`: Sign-in page: remove "merges" and the enterprise SSO offer ([#2161](https://github.com/NobuData/ouroboros/issues/2161))
 
 *Size XS (Trivial) · labels `ui`, `trust`, `bug` · now*
 
@@ -293,7 +293,7 @@ The page the public signs in on says two things that are not true.
 
 **Documentation.** The sign-in screenshot id, recaptured.
 
-### FS.11 — `ouroboros-engine`: A turn limit per stage in the workflow DSL
+### FS.11 — `ouroboros-engine`: A turn limit per stage in the workflow DSL ([#2169](https://github.com/NobuData/ouroboros/issues/2169))
 
 *Size S (Small) · labels `engine`, `workflow` · before the loop takes M and L tickets*
 
@@ -316,7 +316,7 @@ Forty turns is a constant; make it a stage setting.
 
 **Documentation.** `ouroboros-docs/docs/administration/workflows.mdx` — the field.
 
-### FS.12 — `ouroboros-runner`: Farm jobs can build only the changed modules
+### FS.12 — `ouroboros-runner`: Farm jobs can build only the changed modules ([#2170](https://github.com/NobuData/ouroboros/issues/2170))
 
 *Size M (Medium) · labels `build-farm`, `infra` · before the loop works the backlog*
 
@@ -340,7 +340,7 @@ Stop every build and every test stage from installing and running all six module
 
 **Documentation.** `ouroboros-docs/docs/administration/deploy/overview.mdx` § *Developing Ouroboros with Ouroboros*.
 
-### FS.13 — `ouroboros-rest`: How a loop pull request closes its issue
+### FS.13 — `ouroboros-rest`: How a loop pull request closes its issue ([#2171](https://github.com/NobuData/ouroboros/issues/2171))
 
 *Size S (Small) · labels `rest`, `pr` · before the loop works the backlog · needs a decision*
 
@@ -364,7 +364,7 @@ Today a person closes every issue the loop finishes.
 
 **Documentation.** `ouroboros-docs/docs/user-guide/pull-requests.mdx`.
 
-### FS.14 — `scripts`: self-build runs the checks ci/docs runs
+### FS.14 — `scripts`: self-build runs the checks ci/docs runs ([#2172](https://github.com/NobuData/ouroboros/issues/2172))
 
 *Size S (Small) · labels `infra`, `docs-site` · before the loop works the backlog*
 
@@ -386,7 +386,7 @@ A farm pass should mean the pull request's checks pass.
 
 **Documentation.** None — internal-only change.
 
-### FS.15 — `ouroboros-docs`: A path for screenshots and e2e baselines on loop-built UI tickets
+### FS.15 — `ouroboros-docs`: A path for screenshots and e2e baselines on loop-built UI tickets ([#2173](https://github.com/NobuData/ouroboros/issues/2173))
 
 *Size M (Medium) · labels `docs-site`, `ci`, `ui` · before FN.1 (#2038)*
 
@@ -412,7 +412,7 @@ The loop cannot make a PNG; nine of the next twelve tickets require one.
 
 **Documentation.** `ouroboros-docs/README.md` § Authoring — the block and the job.
 
-### FS.16 — `tests/e2e`: After the polish: recapture every docs screenshot, re-record every baseline, full e2e green
+### FS.16 — `tests/e2e`: After the polish: recapture every docs screenshot, re-record every baseline, full e2e green ([#2174](https://github.com/NobuData/ouroboros/issues/2174))
 
 *Size L (Large) · labels `ci`, `ui`, `docs-site`, `polish` · after FO.7 (#2049), before FO.V (#2058)*
 
@@ -437,7 +437,7 @@ The release must not ship pre-polish pictures or a red e2e suite.
 
 **Documentation.** All screenshot ids.
 
-### FS.17 — `scripts`: scripts/tests: green, and run by CI
+### FS.17 — `scripts`: scripts/tests: green, and run by CI ([#2166](https://github.com/NobuData/ouroboros/issues/2166))
 
 *Size M (Medium) · labels `infra`, `ci` · before the release cut*
 
@@ -461,7 +461,7 @@ A test suite that gates nothing and is red.
 
 **Documentation.** None — internal-only change.
 
-### FS.18 — `ouroboros-rest`: Live runs outside dry-run: admission, a ready pull request, and what dry-run still forbids
+### FS.18 — `ouroboros-rest`: Live runs outside dry-run: admission, a ready pull request, and what dry-run still forbids ([#2181](https://github.com/NobuData/ouroboros/issues/2181))
 
 *Size L (Large) · labels `rest`, `live-loop`, `pr` · before AZ.5 (#375) · needs a decision*
 
@@ -489,7 +489,7 @@ Define the path on which a loop pull request can be merged at all.
 
 **Documentation.** `ouroboros-docs/docs/administration/policies.mdx` and `live-execution.mdx`.
 
-### FS.19 — `ouroboros-db`: Budget-stopped runs: one owner for the state, the reason, the webhook and the live limits
+### FS.19 — `ouroboros-db`: Budget-stopped runs: one owner for the state, the reason, the webhook and the live limits ([#2180](https://github.com/NobuData/ouroboros/issues/2180))
 
 *Size M (Medium) · labels `db`, `rest`, `spend` · before EA.6 (#1478)*
 
@@ -514,7 +514,7 @@ Three tickets each assume a `stopped` run; none creates it.
 
 **Documentation.** `ouroboros-docs/docs/user-guide/runs.mdx` — the state.
 
-### FS.20 — `ouroboros-runner`: Stage class on the job offer: one name, one protocol change
+### FS.20 — `ouroboros-runner`: Stage class on the job offer: one name, one protocol change ([#2176](https://github.com/NobuData/ouroboros/issues/2176))
 
 *Size S (Small) · labels `build-farm`, `rest`, `security` · before DQ.2 (#1368)*
 
@@ -537,7 +537,7 @@ The sandbox tickets need to know which job is an agent stage.
 
 **Documentation.** `docs/RUNNER_PROTOCOL.md`.
 
-### FS.21 — `ouroboros-engine`: Per-stage executor selection in the workflow DSL
+### FS.21 — `ouroboros-engine`: Per-stage executor selection in the workflow DSL ([#2182](https://github.com/NobuData/ouroboros/issues/2182))
 
 *Size M (Medium) · labels `engine`, `rest`, `workflow` · before DH.5 (#1309)*
 
@@ -560,7 +560,7 @@ A second executor must not silently replace the first.
 
 **Documentation.** `ouroboros-docs/docs/administration/workflows.mdx`; `docs/STAGE_EXECUTORS.md`.
 
-### FS.22 — `ouroboros-runner`: Build and test jobs that run loop-written code: egress policy and a hardened profile
+### FS.22 — `ouroboros-runner`: Build and test jobs that run loop-written code: egress policy and a hardened profile ([#2177](https://github.com/NobuData/ouroboros/issues/2177))
 
 *Size L (Large) · labels `build-farm`, `security` · after DQ.7 (#1373) · needs a decision*
 
@@ -586,7 +586,7 @@ The only thing that executes model-written code today is left outside the sandbo
 
 **Documentation.** `ouroboros-docs` runner hardening page (#1375) and `SECURITY_MODEL.md`.
 
-### FS.23 — `ouroboros-engine`: Untrusted-input envelope and sanitiser on the engine's prompt path
+### FS.23 — `ouroboros-engine`: Untrusted-input envelope and sanitiser on the engine's prompt path ([#2175](https://github.com/NobuData/ouroboros/issues/2175))
 
 *Size M (Medium) · labels `engine`, `security` · with DN.5 (#1346)*
 
@@ -610,7 +610,7 @@ Put the trust work where the prompt is actually built.
 
 **Documentation.** `SECURITY_MODEL.md` § untrusted input.
 
-### FS.24 — `ouroboros`: Adversarial gate: the security lane green on a real run with every MVP control in place
+### FS.24 — `ouroboros`: Adversarial gate: the security lane green on a real run with every MVP control in place ([#2183](https://github.com/NobuData/ouroboros/issues/2183))
 
 *Size M (Medium) · labels `security`, `ci` · after DH.7 (#1305)*
 
@@ -633,7 +633,7 @@ The second half of DM.5 (#1396), which cannot be true at its position.
 
 **Documentation.** `ouroboros-docs` security section (#1376).
 
-### FS.25 — `docs/mockups`: Mockups for the sandbox and egress surfaces
+### FS.25 — `docs/mockups`: Mockups for the sandbox and egress surfaces ([#2178](https://github.com/NobuData/ouroboros/issues/2178))
 
 *Size S (Small) · labels `design`, `build-farm`, `security` · before DQ.8 (#1374)*
 
@@ -655,7 +655,7 @@ DQ.8 cites mockups that do not draw its surfaces.
 
 **Documentation.** None.
 
-### FS.26 — `ouroboros-rest`: Store and read model for egress decisions
+### FS.26 — `ouroboros-rest`: Store and read model for egress decisions ([#2179](https://github.com/NobuData/ouroboros/issues/2179))
 
 *Size M (Medium) · labels `rest`, `db`, `security`, `build-farm` · before DQ.8 (#1374)*
 
@@ -675,7 +675,7 @@ DQ.8 shows rows nothing stores.
 
 **Documentation.** None until #1374.
 
-### FS.27 — `ouroboros`: Record a real reference run and the hosted acceptance
+### FS.27 — `ouroboros`: Record a real reference run and the hosted acceptance ([#2168](https://github.com/NobuData/ouroboros/issues/2168))
 
 *Size M (Medium) · labels `live-loop`, `infra` · before DL.5 (#1329) and before the first upgrade drill*
 
@@ -700,7 +700,7 @@ Two closed tickets say evidence exists that was never committed.
 
 **Documentation.** The reference-deployment page.
 
-### FS.28 — `ouroboros`: Release train: stack tags before the public release, and the hosted server off `latest`
+### FS.28 — `ouroboros`: Release train: stack tags before the public release, and the hosted server off `latest` ([#2167](https://github.com/NobuData/ouroboros/issues/2167))
 
 *Size S (Small) · labels `infra` · after the e2e gate is green · needs a decision*
 
@@ -724,7 +724,7 @@ One tag at the end cannot satisfy tickets that upgrade between releases.
 
 **Documentation.** `ouroboros-docs/docs/administration/releases.mdx`.
 
-### FS.V — `ouroboros`: Validate Epic FS
+### FS.V — `ouroboros`: Validate Epic FS ([#2184](https://github.com/NobuData/ouroboros/issues/2184))
 
 Every FS work ticket closed with its criteria evidenced; `ouroboros · e2e`,
 `ouroboros-rest · integration` and each module workflow green on one `main` commit; every

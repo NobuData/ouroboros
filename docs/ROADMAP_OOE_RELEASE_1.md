@@ -23,7 +23,7 @@ that had shipped since they were written, depended on work no ticket owned, or h
 closed without their acceptance criteria being shown. For this version every open ticket
 was read against the code. What that found, ticket by ticket, is in
 [`ROADMAP_OOE_RELEASE_1_AUDIT.md`](ROADMAP_OOE_RELEASE_1_AUDIT.md); this file is the
-order that results. It has 175 rows where the first had 107: 39 existing tickets added, 29 found missing and not yet filed (28 and their validation), none removed. 15 of 175 are done. Open rows by size: XS 2 · S 45 · M 82 · L 31.
+order that results. It has 175 rows where the first had 107: 39 existing tickets added, 29 found missing (28 and their validation, filed 2026-12-07 as Epic FS [#2155](https://github.com/NobuData/ouroboros/issues/2155)), none removed. 15 of 175 are done. Open rows by size: XS 2 · S 45 · M 82 · L 31.
 
 **Where the project stands.** The hosted server is live at `app.ouroboros.build`, running
 `latest` images with one runner on its own host; its thirty-day window opened on
@@ -52,8 +52,8 @@ the hosted server; then cut **one** public release at FL.1 (#1859).
 
 **How to read the table.** Work top to bottom; a ticket never depends on one below it.
 **✅** = closed on GitHub, **⬜** = open, **🆕** = found missing by the audit and not yet
-filed (its text is in the audit document, ready to file; the `FS.n` reference stands in
-for the number). GitHub wins over this file. Validation tickets (`[X.V]`) are rows: an
+filed. The audit's 29 missing tickets are filed as Epic FS ([#2155](https://github.com/NobuData/ouroboros/issues/2155)); their
+rows carry the issue number, and the `FS.n` reference in the text names the same ticket. GitHub wins over this file. Validation tickets (`[X.V]`) are rows: an
 epic closes with its validation, and the first version left seventeen of them out.
 
 Each row's last cell ends with what the audit found, in bold where it changes how the
@@ -123,7 +123,7 @@ Dates are targets. No velocity has been recorded for this order.
 
 | Week of | Goal | Rows | Needs the owner |
 |---------|------|------|-----------------|
-| 2026-12-07 | Decisions D1, D2, D4, D5; the security defect and the policy file; the suites able to go green | #2145, #1401, #2146, #2149, #2147, FS.5, FS.6 | Decide D1, D2, D4, D5; file the 🆕 tickets; fix the apex certificate; hold or accept the public comparison; push the roadmap branch for #2125 |
+| 2026-12-07 | Decisions D1, D2, D4, D5; the security defect and the policy file; the suites able to go green | #2145, #1401, #2146, #2149, #2147, FS.5, FS.6 | Decide D1, D2, D4, D5; file the 🆕 tickets (✅ filed as #2155–#2184); fix the apex certificate; hold or accept the public comparison; push the roadmap branch for #2125 |
 | 2026-12-14 | The skill path made honest; green gates; first internal tag | FS.1–FS.4, FS.10, #2126, FS.7, FS.8, FS.17, FS.28 | CI dispatch for baselines; tag; move the hosted server off `latest` |
 | 2026-12-21 | The chain run on the hosted server — **self-building** | #2119, #2148, #2120, FS.27 | ▶ Hook up the hosted team; ▶ deploy the self-build workers; the run itself |
 | 2026-12-28 | The loop works its own backlog, UI first | FS.11–FS.15, #2056, #2038 onward | Queue, review, merge; screenshots until FS.15's job exists |
@@ -203,12 +203,12 @@ Dates are targets. No velocity has been recorded for this order.
 | 18 | ✅ [#2146](https://github.com/NobuData/ouroboros/issues/2146) | M* | bug · `ouroboros-rest` | **Decision D1.** Live runs need dry-run on; reviews and fix reports post only with it off. Blocks #2119. |
 | 19 | ✅ [#2149](https://github.com/NobuData/ouroboros/issues/2149) | S* | bug · `ouroboros-rest` | Pull-request runs push a second, verification branch, deleted when the run ends (D2). #1363 must allow that push and that one delete. |
 | 20 | ✅ [#2147](https://github.com/NobuData/ouroboros/issues/2147) | M* | bug · `ouroboros-rest` | Makes the 18 integration tests red since Epic FQ pass again, including the 14 that prove #2114's push refusal. |
-| 21 | 🆕 FS.5 | M | FS.5 · `ouroboros-rest` | Make `ouroboros-rest · integration` able to go green at all. **Needs you:** someone with CI access confirms the three green runs. |
-| 22 | 🆕 FS.1 | M | FS.1 · `ouroboros-engine` | Stop the three skills' text from contradicting the executor that runs them. |
-| 23 | 🆕 FS.2 | S | FS.2 · `scripts` | Give the agent the error, not the last sixty lines of a six-module log. |
-| 24 | 🆕 FS.3 | M | FS.3 · `ouroboros-rest` | A pull request merged on GitHub is seen as merged by Ouroboros without anyone pressing anything. |
-| 25 | 🆕 FS.4 | S | FS.4 · `ouroboros-rest` | Connecting the backlog before the model route no longer leaves every issue unsized. |
-| 26 | 🆕 FS.10 | XS | FS.10 · `ouroboros-ui` | The page the public signs in on says two things that are not true. |
+| 21 | ⬜ [#2156](https://github.com/NobuData/ouroboros/issues/2156) | M | FS.5 · `ouroboros-rest` | Make `ouroboros-rest · integration` able to go green at all. **Needs you:** someone with CI access confirms the three green runs. |
+| 22 | ⬜ [#2157](https://github.com/NobuData/ouroboros/issues/2157) | M | FS.1 · `ouroboros-engine` | Stop the three skills' text from contradicting the executor that runs them. |
+| 23 | ⬜ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | S | FS.2 · `scripts` | Give the agent the error, not the last sixty lines of a six-module log. |
+| 24 | ⬜ [#2159](https://github.com/NobuData/ouroboros/issues/2159) | M | FS.3 · `ouroboros-rest` | A pull request merged on GitHub is seen as merged by Ouroboros without anyone pressing anything. |
+| 25 | ⬜ [#2160](https://github.com/NobuData/ouroboros/issues/2160) | S | FS.4 · `ouroboros-rest` | Connecting the backlog before the model route no longer leaves every issue unsized. |
+| 26 | ⬜ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | XS | FS.10 · `ouroboros-ui` | The page the public signs in on says two things that are not true. |
 | 27 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | M | FR.5 · `ouroboros-web` | Traces every claim on the rewritten landing page to a closed issue and re-reads each competitor's documentation for the feature matrix, before the site image is deployed. **Moved up from 32.** The comparison it was meant to check before deployment is already public at `www.ouroboros.build`. **Needs you:** it reads seven vendors' documentation on the web; a loop run cannot. Also remove the two Coming-soon entries that shipped (#2115, #2116). |
 
 #### ▶ You do this — Hook up the hosted team for testing the build
@@ -243,12 +243,12 @@ Dates are targets. No velocity has been recorded for this order.
 | 29 | ⬜ [#2148](https://github.com/NobuData/ouroboros/issues/2148) | S* | bug · `ouroboros-docs` | The four screenshots are captured from the real run. **Needs you:** a seeded stack and Docker, or the FS.15 job. |
 | 30 | ⬜ [#2120](https://github.com/NobuData/ouroboros/issues/2120) | S | FQ.V · `ouroboros` | Validates Epic FQ on one `main` commit and closes it. Ran once on 2026-12-07: not passed. Re-run after the rows above. |
 | | **P2b — Green gates: nothing below can be validated, benchmarked or released while these are red** | | | |
-| 31 | 🆕 FS.6 | S | FS.6 · `scripts` | Make the reference run able to finish. |
-| 32 | 🆕 FS.7 | L | FS.7 · `tests/e2e` | Return `e2e/smoke` to green so a release can be tagged. **Needs you:** someone who can dispatch e2e on the branch and download the report. |
-| 33 | 🆕 FS.8 | M | FS.8 · `tests/e2e` | The other two e2e gates, and proof that #2111 worked. **Needs you:** cI dispatch. |
-| 34 | 🆕 FS.9 | S | FS.9 · `ouroboros-rest` | Find out whether a guardrail waiver works. |
-| 35 | 🆕 FS.17 | M | FS.17 · `scripts` | A test suite that gates nothing and is red. **Needs you:** a CI workflow edit. |
-| 36 | 🆕 FS.28 | S | FS.28 · `ouroboros` | One tag at the end cannot satisfy tickets that upgrade between releases. **Needs a decision.** |
+| 31 | ⬜ [#2162](https://github.com/NobuData/ouroboros/issues/2162) | S | FS.6 · `scripts` | Make the reference run able to finish. |
+| 32 | ⬜ [#2163](https://github.com/NobuData/ouroboros/issues/2163) | L | FS.7 · `tests/e2e` | Return `e2e/smoke` to green so a release can be tagged. **Needs you:** someone who can dispatch e2e on the branch and download the report. |
+| 33 | ⬜ [#2164](https://github.com/NobuData/ouroboros/issues/2164) | M | FS.8 · `tests/e2e` | The other two e2e gates, and proof that #2111 worked. **Needs you:** cI dispatch. |
+| 34 | ⬜ [#2165](https://github.com/NobuData/ouroboros/issues/2165) | S | FS.9 · `ouroboros-rest` | Find out whether a guardrail waiver works. |
+| 35 | ⬜ [#2166](https://github.com/NobuData/ouroboros/issues/2166) | M | FS.17 · `scripts` | A test suite that gates nothing and is red. **Needs you:** a CI workflow edit. |
+| 36 | ⬜ [#2167](https://github.com/NobuData/ouroboros/issues/2167) | S | FS.28 · `ouroboros` | One tag at the end cannot satisfy tickets that upgrade between releases. **Needs a decision.** |
 
 #### ▶ You do this — The first internal tag
 
@@ -262,17 +262,17 @@ Dates are targets. No velocity has been recorded for this order.
 
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
-| 37 | 🆕 FS.27 | M | FS.27 · `ouroboros` | Two closed tickets say evidence exists that was never committed. **Needs you:** entirely the owner's: a model key, the hosted deployment, two machines. |
+| 37 | ⬜ [#2168](https://github.com/NobuData/ouroboros/issues/2168) | M | FS.27 · `ouroboros` | Two closed tickets say evidence exists that was never committed. **Needs you:** entirely the owner's: a model key, the hosted deployment, two machines. |
 | 38 | ⬜ [#2125](https://github.com/NobuData/ouroboros/issues/2125) | S | FR.4 · `ouroboros` | Restores the two missing RC roadmap files or retires them, so fifteen issues stop linking to nothing and the RC2 gate has a readable definition. **Moved up from 34.** The two files exist — in commit `48d55754` on a local branch that was never pushed. **Needs you:** push it; then decide whether the recovered "RC2 MVP Definition" item 5 (every governance roadmap's MVP gate closed) is kept (decision D5). |
 | 39 | ⬜ [#2123](https://github.com/NobuData/ouroboros/issues/2123) | M | FR.2 · `ouroboros` | Makes the RC1 and RC2 boards, milestones and labels match this order, and records the decision on the ~280 open RC2-board tickets that are outside it. **Moved up from 33; decision D5.** 443 open `mvp`-labelled tickets are outside this order, not ~280. Run it after this corrected order is merged, or it is wrong again at once. |
 | 40 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | S | FR.V · `ouroboros` | Validates Epic FR and closes it. |
 | | **Self-building from here — what the loop can and cannot do is stated under *What a loop run can do*; rows marked **Needs you** are not loop work** | | | |
 | | **P3 — Make the loop finish what it starts, then the UI polish** | | | |
-| 41 | 🆕 FS.11 | S | FS.11 · `ouroboros-engine` | Forty turns is a constant; make it a stage setting. |
-| 42 | 🆕 FS.12 | M | FS.12 · `ouroboros-runner` | Stop every build and every test stage from installing and running all six modules. **Needs you:** publish the runner release; upgrade the pools. |
-| 43 | 🆕 FS.13 | S | FS.13 · `ouroboros-rest` | Today a person closes every issue the loop finishes. **Needs a decision.** |
-| 44 | 🆕 FS.14 | S | FS.14 · `scripts` | A farm pass should mean the pull request's checks pass. |
-| 45 | 🆕 FS.15 | M | FS.15 · `ouroboros-docs` | The loop cannot make a PNG; nine of the next twelve tickets require one. **Needs you:** workflow files are outside what a loop run may edit (`touch_ci: false`): a person, or a run with CI edits allowed. |
+| 41 | ⬜ [#2169](https://github.com/NobuData/ouroboros/issues/2169) | S | FS.11 · `ouroboros-engine` | Forty turns is a constant; make it a stage setting. |
+| 42 | ⬜ [#2170](https://github.com/NobuData/ouroboros/issues/2170) | M | FS.12 · `ouroboros-runner` | Stop every build and every test stage from installing and running all six modules. **Needs you:** publish the runner release; upgrade the pools. |
+| 43 | ⬜ [#2171](https://github.com/NobuData/ouroboros/issues/2171) | S | FS.13 · `ouroboros-rest` | Today a person closes every issue the loop finishes. **Needs a decision.** |
+| 44 | ⬜ [#2172](https://github.com/NobuData/ouroboros/issues/2172) | S | FS.14 · `scripts` | A farm pass should mean the pull request's checks pass. |
+| 45 | ⬜ [#2173](https://github.com/NobuData/ouroboros/issues/2173) | M | FS.15 · `ouroboros-docs` | The loop cannot make a PNG; nine of the next twelve tickets require one. **Needs you:** workflow files are outside what a loop run may edit (`touch_ci: false`): a person, or a run with CI edits allowed. |
 | 46 | ⬜ [#2056](https://github.com/NobuData/ouroboros/issues/2056) | S | FM.V · `ouroboros` | **Added.** Validation of Epic FM; ran once on 2026-12-04, not passed; its three bugs are closed. Re-run before the patterns build on FM. |
 | 47 | ⬜ [#2038](https://github.com/NobuData/ouroboros/issues/2038) | M | FN.1 · `ouroboros-ui` | Adds the one PageHeader primitive every screen's title, status line and actions will use. The one ticket of this group that is safe unattended as written. |
 | 48 | ⬜ [#2041](https://github.com/NobuData/ouroboros/issues/2041) | M | FN.4 · `ouroboros-ui` | States a page's data origin once in a strip instead of on every badge. **Moved before #2039**, so no non-live figure is ever unlabelled; it owns removing the per-stat badges. Its `controls`-slot criterion belongs to FO. |
@@ -287,7 +287,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 57 | ⬜ [#2047](https://github.com/NobuData/ouroboros/issues/2047) | L | FO.5 · `ouroboros-ui` | Applies the page patterns to Insights, Analyzer, Research, ChatOps, Settings and Accounts. **Split** analysis from administration: about 49 screenshot ids, 14 routes. |
 | 58 | ⬜ [#2048](https://github.com/NobuData/ouroboros/issues/2048) | S | FO.6 · `ouroboros-ui` | Applies the type roles and flat controls to sign-in, the wizard and get-started. Its screens keep their own `h1`; #2049's structural test must allow them. |
 | 59 | ⬜ [#2049](https://github.com/NobuData/ouroboros/issues/2049) | M | FO.7 · `ouroboros-ui` | Runs the polish QA gate: light theme, 150% scale and contrast, with guard tests on. **Needs you** for the light-theme walk and contrast. Its `h1` test needs an allow-list; it gates only leg 8, so FS.16 follows. |
-| 60 | 🆕 FS.16 | L | FS.16 · `tests/e2e` | The release must not ship pre-polish pictures or a red e2e suite. **Needs you:** a seeded stack and Docker, or the FS.15 job. |
+| 60 | ⬜ [#2174](https://github.com/NobuData/ouroboros/issues/2174) | L | FS.16 · `tests/e2e` | The release must not ship pre-polish pictures or a red e2e suite. **Needs you:** a seeded stack and Docker, or the FS.15 job. |
 | 61 | ⬜ [#2058](https://github.com/NobuData/ouroboros/issues/2058) | S | FO.V · `ouroboros` | **Added.** Validation of Epic FO; closes the polish. |
 | 62 | ⬜ [#1414](https://github.com/NobuData/ouroboros/issues/1414) | S | DU.1 · `ouroboros` | Writes the claims register and the list of withdrawn claims, so the public site at `ouroboros.build` has a record to be checked against. **Amend first.** Its 52 C-rows describe the page before the rewrite; it must register the current page's claims and exempt `coming-soon.ts`. |
 | 63 | ⬜ [#1415](https://github.com/NobuData/ouroboros/issues/1415) | S | DU.2 · `ouroboros-web` | Confirms the withdrawn certification, identity and residency claims are gone from the marketing site after #2122 and closes the ticket against the claims register. A verification now: the claims are gone from the landing page. Its literal criteria fail on the Coming soon page and the shipped badge row. |
@@ -325,7 +325,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 80 | ⬜ [#1342](https://github.com/NobuData/ouroboros/issues/1342) | M | DN.1 · `ouroboros-db` | Adds the schema for content origin, author-trust snapshots and held triggers. Issues carry no author association today (only the login), so the trust snapshot has no synced source; the new decision kind has the usual ripple. |
 | 81 | ⬜ [#1343](https://github.com/NobuData/ouroboros/issues/1343) | M | DN.2 · `ouroboros-rest` | Resolves an author's repository permission into a trust verdict. **Amend first; decision D10.** "The product's own identity is always refused" breaks the shipped `fix-code` chain and, with a pasted token, the owner's own issues. Replaces `trustOf`. |
 | 82 | ⬜ [#1344](https://github.com/NobuData/ouroboros/issues/1344) | L | DN.3 · `ouroboros-rest` | Gates queueing and dispatch on author trust, with per-author limits and a self-trigger guard. **Amend first; decision D10.** Names trigger paths that do not exist; the real ones are the Issues tab, the pull-request queue, playbooks, ChatOps, onboarding, research watches and the run chain. Two of its criteria contradict each other. |
-| 83 | 🆕 FS.23 | M | FS.23 · `ouroboros-engine` | Put the trust work where the prompt is actually built. **Needs you:** a design decision on tool results, which the harness's own tools return and the engine does not see. |
+| 83 | ⬜ [#2175](https://github.com/NobuData/ouroboros/issues/2175) | M | FS.23 · `ouroboros-engine` | Put the trust work where the prompt is actually built. **Needs you:** a design decision on tool results, which the harness's own tools return and the engine does not see. |
 | 84 | ⬜ [#1346](https://github.com/NobuData/ouroboros/issues/1346) | L | DN.5 · `ouroboros-rest` | Labels every context segment with a trust tier and quotes untrusted text as data. **Rewrite on FS.23.** Tiers a REST manifest live runs do not use. |
 | 85 | ⬜ [#1347](https://github.com/NobuData/ouroboros/issues/1347) | M | DN.7 · `ouroboros-ui` | Adds the trigger-trust settings and shows trust on issues and runs. |
 | 86 | ⬜ [#1348](https://github.com/NobuData/ouroboros/issues/1348) | M | DN.8 · `ouroboros-rest` | Proves trigger trust with a permission matrix and injection-corpus replays. Its enumeration test cannot see the Python prompt builders; needs the pytest twin from FS.23. Integration-only proof. |
@@ -334,7 +334,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 89 | ⬜ [#1361](https://github.com/NobuData/ouroboros/issues/1361) | M | DP.3 · `ouroboros-rest` | Narrows each run's upstream credential to one repository and minimal permissions. Token half only; the App half waits for #122/#1636. Its claim that the token is used only by the broker is false of the shipped flow. |
 | 90 | ⬜ [#1362](https://github.com/NobuData/ouroboros/issues/1362) | M | DP.4 · `ouroboros-runner` | Moves the runner's checkout and push onto the broker with a memory-only token. **Checkout half only**, and it must retire the shipped credential hand-over to the runner. The in-sandbox push helper moves into #1305. |
 | 91 | ⬜ [#1363](https://github.com/NobuData/ouroboros/issues/1363) | M | DP.5 · `ouroboros-rest` | Enforces one branch per run at the broker: no delete, tag or forced update. D2 is decided (#2149). Rewrite as "the broker applies the rules `run-push.policy.ts` already enforces", through one shared function. |
-| 92 | 🆕 FS.20 | S | FS.20 · `ouroboros-runner` | The sandbox tickets need to know which job is an agent stage. |
+| 92 | ⬜ [#2176](https://github.com/NobuData/ouroboros/issues/2176) | S | FS.20 · `ouroboros-runner` | The sandbox tickets need to know which job is an agent stage. |
 | 93 | ⬜ [#1368](https://github.com/NobuData/ouroboros/issues/1368) | L | DQ.2 · `ouroboros-runner` | Adds the hardened container profile for agent stages. Inert until #1305 creates an agent-stage job; Podman criteria need CI. |
 | 94 | ⬜ [#1369](https://github.com/NobuData/ouroboros/issues/1369) | M | DQ.3 · `ouroboros-runner` | Runs the sandbox with no network and a per-job proxy socket. |
 | 95 | ⬜ [#1364](https://github.com/NobuData/ouroboros/issues/1364) | M | DP.6 · `ouroboros-runner` | Builds the sandbox environment from an allow-list and redacts registered secrets. **Moved after #1369**, which it configures. "Pool secrets", a Go secrets ruleset and log redaction do not exist. Size L. |
@@ -344,9 +344,9 @@ Dates are targets. No velocity has been recorded for this order.
 | 99 | ⬜ [#1375](https://github.com/NobuData/ouroboros/issues/1375) | M | DQ.9 · `ouroboros-docs` | **Added.** The one place that says build jobs and shell pools are not sandboxed. |
 | 100 | ⬜ [#1372](https://github.com/NobuData/ouroboros/issues/1372) | S | DQ.6 · `ouroboros-runner` | Makes each runner report the isolation it actually enforces. Size S is not believable: REST codec, decline reason, read model and OpenAPI are unlisted. |
 | 101 | ⬜ [#1373](https://github.com/NobuData/ouroboros/issues/1373) | M | DQ.7 · `ouroboros-rest` | Dispatches agent stages only to runners with an enforced sandbox and egress policy. The fleet-wide version floor it cites would disconnect build-only runners; classification of loop build jobs is decision D8. |
-| 102 | 🆕 FS.22 | L | FS.22 · `ouroboros-runner` | The only thing that executes model-written code today is left outside the sandbox. **Needs a decision.** |
-| 103 | 🆕 FS.25 | S | FS.25 · `docs/mockups` | DQ.8 cites mockups that do not draw its surfaces. |
-| 104 | 🆕 FS.26 | M | FS.26 · `ouroboros-rest` | DQ.8 shows rows nothing stores. |
+| 102 | ⬜ [#2177](https://github.com/NobuData/ouroboros/issues/2177) | L | FS.22 · `ouroboros-runner` | The only thing that executes model-written code today is left outside the sandbox. **Needs a decision.** |
+| 103 | ⬜ [#2178](https://github.com/NobuData/ouroboros/issues/2178) | S | FS.25 · `docs/mockups` | DQ.8 cites mockups that do not draw its surfaces. |
+| 104 | ⬜ [#2179](https://github.com/NobuData/ouroboros/issues/2179) | M | FS.26 · `ouroboros-rest` | DQ.8 shows rows nothing stores. |
 | 105 | ⬜ [#1374](https://github.com/NobuData/ouroboros/issues/1374) | M | DQ.8 · `ouroboros-ui` | Adds the network policy and sandbox surfaces to the UI. After FS.25 and FS.26. Four screenshots. |
 | 106 | ⬜ [#1377](https://github.com/NobuData/ouroboros/issues/1377) | L | DQ.10 · `ouroboros-runner` | Proves the sandbox with escape, bypass and fail-open tests. Its "real run" evidence moves to FS.24. |
 | 107 | ⬜ [#1405](https://github.com/NobuData/ouroboros/issues/1405) | M | DT.6 · `ouroboros-rest` | Adds the emergency stop that aborts every running agent stage and blocks new ones. Reuse the shipped pause and abort; revoke the harness, source and push credentials that exist, not only the broker's. |
@@ -369,7 +369,7 @@ Dates are targets. No velocity has been recorded for this order.
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
 | | **P5 — Spend floor. A per-run cap already cancels a live run today; this phase adds a workspace budget, a resumable stop and the screens** | | | |
-| 112 | 🆕 FS.19 | M | FS.19 · `ouroboros-db` | Three tickets each assume a `stopped` run; none creates it. |
+| 112 | ⬜ [#2180](https://github.com/NobuData/ouroboros/issues/2180) | M | FS.19 · `ouroboros-db` | Three tickets each assume a `stopped` run; none creates it. |
 | 113 | ⬜ [#92](https://github.com/NobuData/ouroboros/issues/92) | M | J.4 · `ouroboros-rest` | Settles priced token accounting (finish it or close it as superseded by the registry price catalogue), which the ledger's price column depends on. **Rewrite; decision D18.** Half shipped. What remains: pricing on the ingest path, the dashboard's "cost unavailable" line, an optional backfill. Effective dating contradicts the one-row catalogue. |
 | 114 | ⬜ [#826](https://github.com/NobuData/ouroboros/issues/826) | M | J.6 · `ouroboros-rest` | Records metered against unmetered spend as a billing mode on the ledger. Three writers fill the ledger and ingest resolves no price; name them. Its comparison with #210's report has no report. |
 | 115 | ⬜ [#1478](https://github.com/NobuData/ouroboros/issues/1478) | M | EA.6 · `ouroboros-ui` | Produces the missing mockup and design spec for budgets and stopped states. **Needs you:** accept mockup 24 before the UI tickets. "Both themes" is impossible — mockups are dark-only. |
@@ -403,10 +403,10 @@ Dates are targets. No velocity has been recorded for this order.
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
 | | **P6 — Extend the loop** | | | |
-| 133 | 🆕 FS.18 | L | FS.18 · `ouroboros-rest` | Define the path on which a loop pull request can be merged at all. **Needs a decision.** |
+| 133 | ⬜ [#2181](https://github.com/NobuData/ouroboros/issues/2181) | L | FS.18 · `ouroboros-rest` | Define the path on which a loop pull request can be merged at all. **Needs a decision.** |
 | 134 | ⬜ [#371](https://github.com/NobuData/ouroboros/issues/371) | L | AZ.1 · `ouroboros-engine` | Makes the second-model review gate real: a second model reads the diff and votes. **Rewrite; decision D11.** Duplicates the shipped `code-review` → `fix-code` loop. Feed the `model_review` gate from the review run's result instead — which is also what stops #375 merging past open findings. |
 | 135 | ⬜ [#375](https://github.com/NobuData/ouroboros/issues/375) | M | AZ.5 · `ouroboros-engine` | Closes the loop: policy arms the merge and loop-created pull requests merge when every gate is green. **Blocked on FS.18.** Needs a migration it does not list (a policy cannot be the arming actor today). **Needs you:** a real repository whose rules let the token merge. |
-| 136 | 🆕 FS.21 | M | FS.21 · `ouroboros-engine` | A second executor must not silently replace the first. |
+| 136 | ⬜ [#2182](https://github.com/NobuData/ouroboros/issues/2182) | M | FS.21 · `ouroboros-engine` | A second executor must not silently replace the first. |
 | 137 | ⬜ [#1309](https://github.com/NobuData/ouroboros/issues/1309) | L | DH.5 · `ouroboros-engine` | Adds the provider-neutral native tool-loop executor so stages are no longer Claude-only. On FS.21. The invoke contract has no tool fields: fenced-block tools only, or a contract change it does not count. |
 | 138 | ⬜ [#1305](https://github.com/NobuData/ouroboros/issues/1305) | L | DH.7 · `ouroboros-runner` | Runs agent stages on the customer's runners inside the P4 sandbox. **Split** protocol and dispatch from runner execution. It absorbs the in-sandbox push helper. How the runner's changes return to the engine is unspecified. |
 
@@ -423,7 +423,7 @@ Dates are targets. No velocity has been recorded for this order.
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
 | 139 | ⬜ [#1306](https://github.com/NobuData/ouroboros/issues/1306) | M | DH.6 · `ouroboros-engine` | Adds the CLI harness adapter kind (Codex, Cursor) for sandboxed stages. **Decision D19.** No model path for a non-Anthropic CLI keeps the key outside the sandbox; Cursor's terms record is unverified. |
-| 140 | 🆕 FS.24 | M | FS.24 · `ouroboros` | The second half of DM.5 (#1396), which cannot be true at its position. **Needs you:** cI runners with the engines and architectures; workflow edits. |
+| 140 | ⬜ [#2183](https://github.com/NobuData/ouroboros/issues/2183) | M | FS.24 · `ouroboros` | The second half of DM.5 (#1396), which cannot be true at its position. **Needs you:** cI runners with the engines and architectures; workflow edits. |
 | 141 | ⬜ [#1998](https://github.com/NobuData/ouroboros/issues/1998) | M | DP.V · `ouroboros` | **Added.** Validation of Epic DP, after dropping its `v2` pairs. |
 | 142 | ⬜ [#1999](https://github.com/NobuData/ouroboros/issues/1999) | L | DQ.V · `ouroboros` | **Added.** Validation of Epic DQ, likewise. |
 | 143 | ⬜ [#1957](https://github.com/NobuData/ouroboros/issues/1957) | M | DH.V · `ouroboros` | **Added.** Validation of Epic DH. |
@@ -468,7 +468,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 170 | ⬜ [#1612](https://github.com/NobuData/ouroboros/issues/1612) | L | EQ.3 · `ouroboros` | Closes the hosted reference deployment's 30-day evidence window at `ouroboros.build`: the log (`docs/reference-deployment/LOG.md`, started 2026-12-06) must hold thirty consecutive days, two upgrades (#1614), the restore drill (#1613), a runner on another machine and the steady-state figures; SSO and KMS custody are optional configuration. **Moved before the release.** Day 30 is 2027-01-05. Needs a runner off the host, SMTP, the two upgrades and the restore. |
 | 171 | ⬜ [#1615](https://github.com/NobuData/ouroboros/issues/1615) | M | EQ.4 · `ouroboros-docs` | Reconciles the runbook, HOSTING.md and the docs site against what the 30-day hosted window showed; lands when #1612's window ends. **Moved before the release.** Needs a second person and a clean host. |
 | 172 | ⬜ [#2009](https://github.com/NobuData/ouroboros/issues/2009) | L | EQ.V · `ouroboros` | **Added.** Validation of Epic EQ, after dropping its four `v2` pairs. |
-| 173 | 🆕 FS.V | S | FS.V · `ouroboros` | Validates Epic FS — the tickets this audit found missing — and closes it. |
+| 173 | ⬜ [#2184](https://github.com/NobuData/ouroboros/issues/2184) | S | FS.V · `ouroboros` | Validates Epic FS — the tickets this audit found missing — and closes it. |
 | 174 | ⬜ [#1859](https://github.com/NobuData/ouroboros/issues/1859) | S | FL.1 · `ouroboros` | Cuts the release: the stack tag, release notes and `RELEASE` constant. This is the single public release. **Decision D4.** Its "every MVP issue is closed" is reachable only after D5. The tag is pushed after the merge. |
 | 175 | ⬜ [#2017](https://github.com/NobuData/ouroboros/issues/2017) | S | FL.V · `ouroboros` | Validates Epic FL on one `main` commit and closes it. Quotes the criterion #1859 dropped. |
 
@@ -487,14 +487,44 @@ All are on the `RC1` or `RC2` milestone and on the matching project board.
 | ⬜ [#2125](https://github.com/NobuData/ouroboros/issues/2125) | FR.4 | The two missing RC roadmap files |
 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | FR.5 | Unverified landing-page claims and two-month-old competitor data |
 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | FR.V | Validation |
+| ⬜ [#2155](https://github.com/NobuData/ouroboros/issues/2155) | Epic FS | Release 1 Order Corrections — the tickets the 2026-12-07 audit found missing (`RC2`) |
+| ⬜ [#2157](https://github.com/NobuData/ouroboros/issues/2157) | FS.1 | Skill-mode stages: tell the agent what the engine does for it |
+| ⬜ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | FS.2 | A failed self-build ends with each failure's own error lines |
+| ⬜ [#2159](https://github.com/NobuData/ouroboros/issues/2159) | FS.3 | Poll open pull requests so a merge or close on the host is mirrored |
+| ⬜ [#2160](https://github.com/NobuData/ouroboros/issues/2160) | FS.4 | Issues left unsized for want of a route are sized when the route appears |
+| ⬜ [#2156](https://github.com/NobuData/ouroboros/issues/2156) | FS.5 | Integration suite: inside its time limit, with the failing suites #2147 does not list |
+| ⬜ [#2162](https://github.com/NobuData/ouroboros/issues/2162) | FS.6 | reference-run: create the provider and routes before waiting for a sized issue |
+| ⬜ [#2163](https://github.com/NobuData/ouroboros/issues/2163) | FS.7 | Smoke suite green: baselines, goldens, selectors and a budget the suite fits in |
+| ⬜ [#2164](https://github.com/NobuData/ouroboros/issues/2164) | FS.8 | failure-modes and readability legs: green, inside their limits, and run when smoke fails |
+| ⬜ [#2165](https://github.com/NobuData/ouroboros/issues/2165) | FS.9 | Inbox "allow once": the resumed loop ends needs_human instead of completing |
+| ⬜ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | FS.10 | Sign-in page: remove "merges" and the enterprise SSO offer |
+| ⬜ [#2169](https://github.com/NobuData/ouroboros/issues/2169) | FS.11 | A turn limit per stage in the workflow DSL |
+| ⬜ [#2170](https://github.com/NobuData/ouroboros/issues/2170) | FS.12 | Farm jobs can build only the changed modules |
+| ⬜ [#2171](https://github.com/NobuData/ouroboros/issues/2171) | FS.13 | How a loop pull request closes its issue |
+| ⬜ [#2172](https://github.com/NobuData/ouroboros/issues/2172) | FS.14 | self-build runs the checks ci/docs runs |
+| ⬜ [#2173](https://github.com/NobuData/ouroboros/issues/2173) | FS.15 | A path for screenshots and e2e baselines on loop-built UI tickets |
+| ⬜ [#2174](https://github.com/NobuData/ouroboros/issues/2174) | FS.16 | After the polish: recapture every docs screenshot, re-record every baseline, full e2e green |
+| ⬜ [#2166](https://github.com/NobuData/ouroboros/issues/2166) | FS.17 | scripts/tests: green, and run by CI |
+| ⬜ [#2181](https://github.com/NobuData/ouroboros/issues/2181) | FS.18 | Live runs outside dry-run: admission, a ready pull request, and what dry-run still forbids |
+| ⬜ [#2180](https://github.com/NobuData/ouroboros/issues/2180) | FS.19 | Budget-stopped runs: one owner for the state, the reason, the webhook and the live limits |
+| ⬜ [#2176](https://github.com/NobuData/ouroboros/issues/2176) | FS.20 | Stage class on the job offer: one name, one protocol change |
+| ⬜ [#2182](https://github.com/NobuData/ouroboros/issues/2182) | FS.21 | Per-stage executor selection in the workflow DSL |
+| ⬜ [#2177](https://github.com/NobuData/ouroboros/issues/2177) | FS.22 | Build and test jobs that run loop-written code: egress policy and a hardened profile |
+| ⬜ [#2175](https://github.com/NobuData/ouroboros/issues/2175) | FS.23 | Untrusted-input envelope and sanitiser on the engine's prompt path |
+| ⬜ [#2183](https://github.com/NobuData/ouroboros/issues/2183) | FS.24 | Adversarial gate: the security lane green on a real run with every MVP control in place |
+| ⬜ [#2178](https://github.com/NobuData/ouroboros/issues/2178) | FS.25 | Mockups for the sandbox and egress surfaces |
+| ⬜ [#2179](https://github.com/NobuData/ouroboros/issues/2179) | FS.26 | Store and read model for egress decisions |
+| ⬜ [#2168](https://github.com/NobuData/ouroboros/issues/2168) | FS.27 | Record a real reference run and the hosted acceptance |
+| ⬜ [#2167](https://github.com/NobuData/ouroboros/issues/2167) | FS.28 | Release train: stack tags before the public release, and the hosted server off `latest` |
+| ⬜ [#2184](https://github.com/NobuData/ouroboros/issues/2184) | FS.V | Validation |
 
 [#2117](https://github.com/NobuData/ouroboros/issues/2117) (FQ.4, the roadmap skills) is deferred: open, `v2`, off the milestone and
 not in this order. [#1851](https://github.com/NobuData/ouroboros/issues/1851) was closed as superseded. [#1612](https://github.com/NobuData/ouroboros/issues/1612), [#1418](https://github.com/NobuData/ouroboros/issues/1418) and [#1426](https://github.com/NobuData/ouroboros/issues/1426)
 carry decision comments.
 
-The audit of 2026-12-07 found 28 tickets missing, and a validation ticket for them (Epic FS). They are
-not filed yet: their full text is in [`ROADMAP_OOE_RELEASE_1_AUDIT.md`](ROADMAP_OOE_RELEASE_1_AUDIT.md) § *Tickets to file*, and the
-rows above carry `FS.n` in place of a number. The validation of Epic FQ filed #2145–#2149.
+The audit of 2026-12-07 found 28 tickets missing, and a validation ticket for them (Epic FS). They were
+filed on 2026-12-07 from [`ROADMAP_OOE_RELEASE_1_AUDIT.md`](ROADMAP_OOE_RELEASE_1_AUDIT.md) § *Tickets to file*; the text keeps the
+`FS.n` references, which map to the numbers below. The validation of Epic FQ filed #2145–#2149.
 
 ## Competitors and where Ouroboros wins
 
