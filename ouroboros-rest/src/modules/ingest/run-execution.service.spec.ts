@@ -608,7 +608,34 @@ describe("the run-execution service (#160)", () => {
         { outcome: "review", stage_key: "publish", findings },
       );
       expect(chain.finished).toHaveBeenCalledTimes(1);
-      expect(chain.finished).toHaveBeenCalledWith(row, { stageKey: "publish", findings });
+      expect(chain.finished).toHaveBeenCalledWith(row, {
+        stageKey: "publish",
+        findings,
+        pushed: false,
+      });
+    });
+
+    it("keeps a fix run's counts on the transcript and tells the chain whether it pushed (#2116)", async () => {
+      const row = run({ subject_type: "pull_request", pull_request_id: "pr-7" });
+      const { service, execution, chain } = rig({ row });
+      const fixes = { fixed: 3, declined: 0, needs_person: 0, untrusted: 1 };
+
+      await service.finish(
+        RUN,
+        finishing({ outcome: "review", stage_key: "publish", fixes, pushed: true }),
+      );
+
+      expect(execution.appendFinishEvent).toHaveBeenCalledWith(
+        "trx",
+        RUN,
+        "implement failed twice",
+        { outcome: "review", stage_key: "publish", fixes, pushed: true },
+      );
+      expect(chain.finished).toHaveBeenCalledWith(row, {
+        stageKey: "publish",
+        findings: undefined,
+        pushed: true,
+      });
     });
 
     it("follows it for a run handed to a person at needs_review, which opened a pull request too", async () => {
@@ -619,6 +646,7 @@ describe("the run-execution service (#160)", () => {
       expect(chain.finished).toHaveBeenCalledWith(expect.anything(), {
         stageKey: "ask",
         findings: undefined,
+        pushed: false,
       });
     });
 

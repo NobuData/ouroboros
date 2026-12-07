@@ -502,6 +502,7 @@ describe("calleeFor", () => {
     [node("term", { action: "back_to_queue" }), "backToQueue"],
     [node("term", { action: "needs_review" }), "needsReview"],
     [node("term", { action: "post_review" }), "postReview"],
+    [node("term", { action: "push_fixes" }), "pushFixes"],
   ])("names %j as %s", (subject, callee) => {
     expect(calleeFor(subject)).toBe(callee);
   });
@@ -517,6 +518,7 @@ describe("calleeFor", () => {
       "backToQueue",
       "needsReview",
       "postReview",
+      "pushFixes",
     ];
     expect([...STAGE_CALLEES].sort()).toEqual(reached.sort());
   });

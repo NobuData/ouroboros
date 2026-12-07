@@ -4,18 +4,22 @@ import { join } from "node:path";
 import { TicketSourceError } from "./ticket-source.errors";
 import {
   MAX_DIFF_EXCERPT,
+  MAX_FEEDBACK_ENTRIES,
   MAX_REVIEW_COMMENTS,
   NO_PR_CAPABILITIES,
   PR_REVIEW_EVENT,
   assertAdvertisedStrategy,
   closingReferences,
   diffExcerptOf,
+  feedbackOf,
   hasPrCommentMarker,
   prCapabilityViolations,
+  prCommentKeyOf,
   prCommentMarker,
   prFileViolations,
   reviewBodyOf,
   withPrCommentMarker,
+  type PrFeedbackEntry,
   type TicketSourcePrCapabilities,
 } from "./ticket-source.pr";
 import {
@@ -214,6 +218,89 @@ describe("reviewBodyOf", () => {
   });
 });
 
+/** FQ.3 (#2116): what `listFeedback` answers, ordered and bounded the same way by every provider. */
+describe("feedbackOf", () => {
+  /** One entry written at a minute past the hour. */
+  function entry(
+    id: string,
+    source: PrFeedbackEntry["source"],
+    minute: number,
+    body = "Rename it.",
+  ): PrFeedbackEntry {
+    return {
+      id,
+      source,
+      author: "mara",
+      association: "member",
+      body,
+      path: null,
+      line: null,
+      startLine: null,
+      outdated: false,
+      writtenAt: new Date(Date.UTC(2026, 11, 6, 9, minute)),
+      url: null,
+    };
+  }
+
+  it("puts the description first, whenever the PR last changed, then everything oldest first", () => {
+    const { entries, truncated } = feedbackOf([
+      entry("conversation:2", "conversation", 20),
+      entry("description:7", "description", 59),
+      entry("inline:1", "inline", 10),
+    ]);
+
+    expect(entries.map((found) => found.id)).toEqual([
+      "description:7",
+      "inline:1",
+      "conversation:2",
+    ]);
+    expect(truncated).toBe(false);
+  });
+
+  it("lists a review before the inline comments submitted with it, and breaks ties by id", () => {
+    const { entries } = feedbackOf([
+      entry("inline:9", "inline", 5),
+      entry("inline:8", "inline", 5),
+      entry("review:3", "review", 5),
+    ]);
+
+    expect(entries.map((found) => found.id)).toEqual(["review:3", "inline:8", "inline:9"]);
+  });
+
+  it("drops an entry with nothing in it", () => {
+    expect(
+      feedbackOf([entry("description:7", "description", 1, "  \n"), entry("review:3", "review", 2)])
+        .entries,
+    ).toHaveLength(1);
+  });
+
+  it("answers at most the limit and says more were there", () => {
+    const many = Array.from({ length: MAX_FEEDBACK_ENTRIES + 3 }, (_, index) =>
+      entry(`conversation:${String(index).padStart(4, "0")}`, "conversation", 0),
+    );
+    const { entries, truncated } = feedbackOf(many);
+
+    expect(entries).toHaveLength(MAX_FEEDBACK_ENTRIES);
+    expect(truncated).toBe(true);
+  });
+});
+
+describe("prCommentKeyOf", () => {
+  it("reads the key of a comment Ouroboros published", () => {
+    expect(prCommentKeyOf(withPrCommentMarker("**Verification**", "code-review.summary"))).toBe(
+      "code-review.summary",
+    );
+  });
+
+  it.each([
+    ["a comment with no marker", "Please rename the frame."],
+    ["a marker quoted mid-sentence", `See ${prCommentMarker("evidence")} above.`],
+    ["nothing", null],
+  ])("answers null for %s", (_what, body) => {
+    expect(prCommentKeyOf(body)).toBeNull();
+  });
+});
+
 describe("closingReferences", () => {
   it("finds every keyword form, same-repository and across repositories, each once", () => {
     expect(
@@ -311,7 +398,7 @@ describe("supportsPullRequests and prMemberViolations", () => {
 
   it("catches a flag with no members behind it, and members with no flag", () => {
     expect(prMemberViolations(provider(EVERYTHING, { getPR: () => undefined }))).toEqual([
-      "pr.pullRequests is true but createPR, syncPR, mergePR, commentPR, requestReview, createReview, prEvents is absent",
+      "pr.pullRequests is true but createPR, syncPR, mergePR, commentPR, requestReview, createReview, listFeedback, prEvents is absent",
     ]);
     expect(prMemberViolations(provider(NO_PR_CAPABILITIES, { mergePR: () => undefined }))).toEqual([
       "pr.pullRequests is false but mergePR is present — an unreachable PR member is a declaration somebody forgot to update",

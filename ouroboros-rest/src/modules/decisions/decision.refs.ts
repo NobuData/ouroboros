@@ -87,14 +87,15 @@ export async function runCardFacts(
 }
 
 /**
- * The `PR #n` tag of the pull request a run opened — the newest one linked to it — so a card can
- * link it (#1837: a run that ends at `needs_review` opens its draft PR before it hands itself to a
- * person). Only kinds whose `ref_shape` allows `pr` may carry it.
+ * The `PR #n` tag of a run's pull request, so a card can link it: the one the run opened — the
+ * newest linked to it (#1837: a run that ends at `needs_review` opens its draft PR before it hands
+ * itself to a person) — or, for a run started on a pull request, the one it is about (#2116: a fix
+ * run that leaves an item for a person). Only kinds whose `ref_shape` allows `pr` may carry it.
  *
  * @param db - The query builder.
  * @param runId - The run.
  * @param organizationId - Its workspace; a PR elsewhere is never named.
- * @returns The ref, or undefined when the run has opened no pull request.
+ * @returns The ref, or undefined when the run neither opened nor is about a pull request.
  */
 export async function runPullRequestRef(
   db: Kysely<Database>,
@@ -109,8 +110,18 @@ export async function runPullRequestRef(
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
+  const linked =
+    pr ??
+    (await db
+      .selectFrom("runs")
+      .innerJoin("pull_requests", "pull_requests.id", "runs.pull_request_id")
+      .select(["pull_requests.id", "pull_requests.external_number"])
+      .where("runs.id", "=", runId)
+      .where("runs.organization_id", "=", organizationId)
+      .where("pull_requests.organization_id", "=", organizationId)
+      .executeTakeFirst());
 
-  return pr === undefined
+  return linked === undefined
     ? undefined
-    : { type: "pr", id: pr.id, label: `PR #${String(pr.external_number)}` };
+    : { type: "pr", id: linked.id, label: `PR #${String(linked.external_number)}` };
 }

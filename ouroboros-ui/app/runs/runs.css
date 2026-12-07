@@ -1000,6 +1000,21 @@
   color: var(--ink-mut);
 }
 
+/* A fix run's list (#2116) reuses the finding rows: its number, how it stands, who and where. */
+.run-entry__severity--fixed {
+  color: var(--ok);
+}
+
+.run-entry__severity--untrusted {
+  color: var(--err);
+}
+
+.run-entry__finding-number {
+  color: var(--ink-mut);
+  font-family: var(--f-mono);
+  font-size: var(--t-xs);
+}
+
 .run-entry__finding-where {
   color: var(--ink-dim);
   font-family: var(--f-mono);

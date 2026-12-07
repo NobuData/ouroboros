@@ -224,6 +224,38 @@
         "startLine": 24,
         "endLine": 27
       }
+    ],
+    "fix_code": [
+      {
+        "node": "start",
+        "startLine": 10,
+        "endLine": 13
+      },
+      {
+        "node": "fix",
+        "startLine": 14,
+        "endLine": 23
+      },
+      {
+        "node": "build",
+        "startLine": 24,
+        "endLine": 27
+      },
+      {
+        "node": "test",
+        "startLine": 28,
+        "endLine": 31
+      },
+      {
+        "node": "checks-green",
+        "startLine": 32,
+        "endLine": 40
+      },
+      {
+        "node": "publish",
+        "startLine": 41,
+        "endLine": 44
+      }
     ]
   }
 }

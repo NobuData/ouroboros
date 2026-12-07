@@ -291,6 +291,8 @@ const SUBJECTS: Readonly<
     `Split ${refLabel(refs, "ticket") ?? fact(payload.subject)} into ${fact(payload.draft_count)} tickets`,
   resize_review: (payload) =>
     `Estimator re-size ${fact(payload.ticket_key)} ${fact(payload.from_effort)}→${fact(payload.to_effort)}`,
+  fix_round_limit: (payload, refs) =>
+    `${refLabel(refs, "pr") ?? fact(payload.subject)} reached its fix-round limit`,
   spend_approval: (payload) =>
     `Spend ${fact(payload.spent)} past the ${fact(payload.cap)} cap on ${fact(payload.subject)}`,
 };
@@ -314,6 +316,7 @@ const ANSWERED: Readonly<Record<string, string>> = {
   keep_size: "kept the old size",
   approve_spend: "approved",
   stop_loop: "stopped",
+  acknowledge: "acknowledged",
 };
 
 /** The reserved out-of-band closure (V097) — defined once, beside the links that also read it. */

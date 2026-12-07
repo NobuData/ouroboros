@@ -10,10 +10,21 @@
  * open_pr_automerge   the draft PR the run opened           the run finished at it
  * needs_review        the draft PR the run opened           the run finished at it
  * post_review         the PR the run reviewed               the review kept ≥ 1 critical or suggestion
+ * push_fixes          the PR the run fixed                  the run pushed to its branch
  * ```
  *
- * So an `implement` workflow's terminal chains `code-review`, and `code-review`'s `post_review`
- * chains `fix-code`. A clean review, or one with nits only, queues nothing.
+ * So an `implement` workflow's terminal chains `code-review`, `code-review`'s `post_review`
+ * chains `fix-code`, and `fix-code`'s `push_fixes` chains `code-review` again on the new head
+ * (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)). A clean review, or one with
+ * nits only, queues nothing; neither does a fix run that pushed nothing.
+ *
+ * **Two workflows that queue each other need a stop.** A `post_review` chain is followed at most
+ * `MAX_FIX_ROUNDS` times per pull request: before queuing, the runs the chained workflow has
+ * already had on that pull request are counted — every one, however it ended and whoever started
+ * it — and at the limit nothing is queued, the transcript says so, and a `fix_round_limit`
+ * decision is raised (`fix-round-limit.emitter.ts`). The loop therefore ends at a review, which is
+ * the state a person can act on: its findings are on the pull request. A person may still run
+ * the workflow by hand; the next review meets the same limit.
  *
  * The chain is read from **the version the run is pinned to** — the document it actually executed
  * — at the terminal the finish names, never from whatever is published now: editing a workflow
@@ -44,6 +55,7 @@ import { describeForLog } from "../errors/failure";
 import { PullRequestRunService } from "../pull-requests/run/run.service";
 import { TicketSourceError } from "../ticket-sources/ticket-source.errors";
 import { CHAINING_TERM_ACTIONS, WorkflowSlugSchema } from "../workflows/dsl.schema";
+import { FixRoundLimitEmitter, MAX_FIX_ROUNDS } from "./fix-round-limit.emitter";
 import { IngestRepository } from "./ingest.repository";
 import { RunExecutionRepository } from "./run-execution.repository";
 import { RunPullRequestRepository } from "./run-pull-request.repository";
@@ -59,7 +71,9 @@ export type ChainOutcome =
   /** The next workflow is in the queue. */
   | { readonly kind: "queued"; readonly workflow: string; readonly queueItemId: string }
   /** The chain was on and could not be followed. */
-  | { readonly kind: "skipped"; readonly workflow: string; readonly reason: string };
+  | { readonly kind: "skipped"; readonly workflow: string; readonly reason: string }
+  /** The pull request has had its fix rounds: nothing was queued and a decision was raised. */
+  | { readonly kind: "limited"; readonly workflow: string; readonly rounds: number };
 
 /** The run fields a chain reads. */
 export type ChainRun = Pick<
@@ -78,6 +92,8 @@ export interface ChainFinish {
   readonly stageKey: string | undefined;
   /** A review run's findings by severity, when the finish carried them. */
   readonly findings: ReviewCounts | undefined;
+  /** Whether a fix run pushed to its pull request's branch. */
+  readonly pushed?: boolean | undefined;
 }
 
 @Injectable()
@@ -90,12 +106,14 @@ export class RunChainService {
    * @param execution - The transcript line.
    * @param pullRequests - The draft pull request a run opened.
    * @param pullRequestRuns - The queue write a person's *Run workflow* uses.
+   * @param roundLimit - Where a pull request at its fix-round limit is handed to a person.
    */
   constructor(
     private readonly runs: IngestRepository,
     private readonly execution: RunExecutionRepository,
     private readonly pullRequests: RunPullRequestRepository,
     private readonly pullRequestRuns: PullRequestRunService,
+    private readonly roundLimit: FixRoundLimitEmitter,
   ) {}
 
   /**
@@ -113,10 +131,24 @@ export class RunChainService {
         return { kind: "off" };
       }
 
-      const target = await this.target(run, terminal.action, finish.findings);
+      const target = await this.target(run, terminal.action, finish);
 
       if (target === undefined) {
         return { kind: "off" };
+      }
+
+      if (terminal.action === "post_review" && finish.findings !== undefined) {
+        const limited = await this.limited(
+          run,
+          terminal.chain,
+          target.pullRequestId,
+          finish.findings,
+          finish.stageKey,
+        );
+
+        if (limited !== undefined) {
+          return limited;
+        }
       }
 
       const outcome = await this.queue(run, terminal.chain, target.pullRequestId);
@@ -180,15 +212,25 @@ export class RunChainService {
    *
    * @param run - The run.
    * @param action - The terminal's action.
-   * @param findings - A review's findings, when the finish carried them.
+   * @param finish - A review's findings and whether a fix run pushed, when the finish said.
    * @returns The pull request and the reason, or `undefined` when the chain does not fire: a
-   *   review with nothing to fix, or a run with no pull request of the kind the terminal means.
+   *   review with nothing to fix, a fix run that pushed nothing, or a run with no pull request of
+   *   the kind the terminal means.
    */
   private async target(
     run: ChainRun,
     action: ChainingAction,
-    findings: ReviewCounts | undefined,
+    finish: Pick<ChainFinish, "findings" | "pushed">,
   ): Promise<{ pullRequestId: string; because: string } | undefined> {
+    const { findings } = finish;
+
+    if (action === "push_fixes") {
+      // Nothing new on the branch is nothing new to review.
+      return run.pull_request_id === null || finish.pushed !== true
+        ? undefined
+        : { pullRequestId: run.pull_request_id, because: "it pushed fixes to the branch" };
+    }
+
     if (action === "post_review") {
       return run.pull_request_id === null ||
         findings === undefined ||
@@ -210,6 +252,53 @@ export class RunChainService {
   }
 
   /**
+   * Stop a `post_review` chain at the round limit, and hand the pull request to a person.
+   *
+   * @param run - The review run.
+   * @param workflow - The workflow the terminal chains.
+   * @param pullRequestId - The pull request.
+   * @param findings - What the review found.
+   * @param stageKey - The terminal, for the transcript line.
+   * @returns `limited` when the pull request has had its rounds — the transcript says so and the
+   *   decision is raised — or `undefined` when a round is still allowed.
+   */
+  private async limited(
+    run: ChainRun,
+    workflow: string,
+    pullRequestId: string,
+    findings: ReviewCounts,
+    stageKey: string | undefined,
+  ): Promise<Extract<ChainOutcome, { kind: "limited" }> | undefined> {
+    const rounds = await this.runs.transaction((trx) =>
+      this.execution.pullRequestRuns(trx, run.organization_id, pullRequestId, workflow),
+    );
+
+    if (rounds < MAX_FIX_ROUNDS) {
+      return undefined;
+    }
+
+    await this.note(
+      run.id,
+      `\`${workflow}\` was not queued on this run's pull request: it has already run ` +
+        `${String(rounds)} times there, and the limit is ${String(MAX_FIX_ROUNDS)} fix rounds ` +
+        "with no person in between. A decision was raised.",
+      {
+        chain: { terminal: stageKey, workflow, outcome: "limited", rounds, limit: MAX_FIX_ROUNDS },
+      },
+    );
+    await this.roundLimit.reached({
+      organizationId: run.organization_id,
+      pullRequestId,
+      runId: run.id,
+      workflow,
+      rounds,
+      findings: countsPhrase(findings),
+    });
+
+    return { kind: "limited", workflow, rounds };
+  }
+
+  /**
    * Queue the workflow, confirmed on behalf of the run's starter.
    *
    * @param run - The originating run.
@@ -221,7 +310,7 @@ export class RunChainService {
     run: ChainRun,
     workflow: string,
     pullRequestId: string,
-  ): Promise<Exclude<ChainOutcome, { kind: "off" }>> {
+  ): Promise<Extract<ChainOutcome, { kind: "queued" | "skipped" }>> {
     try {
       const queued = await this.pullRequestRuns.queuePullRequest(
         run.organization_id,

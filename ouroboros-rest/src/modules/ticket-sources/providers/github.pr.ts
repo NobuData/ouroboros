@@ -57,6 +57,7 @@ import {
   closingReferences,
   diffExcerptOf,
   hasPrCommentMarker,
+  feedbackOf,
   reviewBodyOf,
   withPrCommentMarker,
   type ClosingReference,
@@ -68,7 +69,10 @@ import {
   type PrCommentInput,
   type PrCommentResult,
   type PrEvent,
+  type PrAuthorAssociation,
   type PrEventPage,
+  type PrFeedback,
+  type PrFeedbackEntry,
   type PrFileChange,
   type PrRef,
   type PrReviewInput,
@@ -134,6 +138,9 @@ export const REVIEWS_ROUTE = "GET /repos/{owner}/{repo}/pulls/{pull_number}/revi
 /** Post a review, with its inline comments, in one request. */
 export const CREATE_REVIEW_ROUTE = "POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews";
 
+/** A PR's inline comments — every comment on a line of its diff, whichever review left it. */
+export const REVIEW_COMMENTS_ROUTE = "GET /repos/{owner}/{repo}/pulls/{pull_number}/comments";
+
 /** The side of the diff an inline comment sits on: the PR's new version, always. */
 export const REVIEW_COMMENT_SIDE = "RIGHT";
 
@@ -168,6 +175,9 @@ const pullPayload = z.object({
     repo: z.object({ full_name: z.string() }).nullish(),
   }),
   base: z.object({ ref: z.string() }),
+  // Who opened it and how GitHub places them — read by `listFeedback` only.
+  user: z.object({ login: z.string() }).nullish(),
+  author_association: z.string().nullish(),
   additions: z.number().int().nonnegative().optional(),
   deletions: z.number().int().nonnegative().optional(),
   changed_files: z.number().int().nonnegative().optional(),
@@ -211,6 +221,67 @@ const reviewPayload = z.object({
   body: z.string().nullish(),
   html_url: z.string().nullish(),
 });
+
+/** Who wrote a piece of feedback, as every payload `listFeedback` reads carries it. */
+const authored = {
+  user: z.object({ login: z.string() }).nullish(),
+  author_association: z.string().nullish(),
+};
+
+/** The fields of a conversation comment `listFeedback` reads. */
+const conversationPayload = z.object({
+  id: z.number().int().positive(),
+  body: z.string().nullish(),
+  html_url: z.string().nullish(),
+  created_at: z.string(),
+  ...authored,
+});
+
+/** The fields of a review `listFeedback` reads. A pending review has no submission time. */
+const submittedReviewPayload = z.object({
+  id: z.number().int().positive(),
+  body: z.string().nullish(),
+  html_url: z.string().nullish(),
+  submitted_at: z.string().nullish(),
+  ...authored,
+});
+
+/**
+ * The fields of an inline comment `listFeedback` reads. `line` is null once the code the comment
+ * was written on has changed — GitHub's *outdated* — while `original_line` keeps where it was.
+ */
+const inlineCommentPayload = z.object({
+  id: z.number().int().positive(),
+  body: z.string().nullish(),
+  html_url: z.string().nullish(),
+  created_at: z.string(),
+  path: z.string(),
+  line: z.number().int().positive().nullish(),
+  start_line: z.number().int().positive().nullish(),
+  ...authored,
+});
+
+/** GitHub's `author_association` values that place an author inside the repository. */
+const ASSOCIATIONS: Readonly<Record<string, PrAuthorAssociation>> = Object.freeze({
+  OWNER: "owner",
+  MEMBER: "member",
+  COLLABORATOR: "collaborator",
+});
+
+/**
+ * How GitHub places an author, in the SPI's words.
+ *
+ * @param association - `author_association`, as the payload carries it.
+ * @returns `owner`, `member` or `collaborator`; `other` for every other value GitHub names
+ *   (`CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, `NONE`, …); `null` when the payload has none.
+ */
+export function associationOf(association: string | null | undefined): PrAuthorAssociation | null {
+  if (association === null || association === undefined || association === "") {
+    return null;
+  }
+
+  return ASSOCIATIONS[association] ?? "other";
+}
 
 /** The fields of an issue payload closure verification reads. */
 const issueState = z.object({ state: z.string() });
@@ -524,6 +595,103 @@ export class GithubPullRequests {
     const posted = parse(reviewPayload, created.data, CREATE_REVIEW_ROUTE);
 
     return { reviewId: String(posted.id), url: commentUrl(posted), mode: "created" };
+  }
+
+  /**
+   * Everything written on a PR: its description, its reviews' own text, every inline comment and
+   * its conversation (FQ.3, #2116). Four reads and no write.
+   *
+   * A pending review — one its author has not submitted — is not listed: nobody has said it yet.
+   *
+   * @param prNumber - The PR.
+   * @returns The entries, the description first, then oldest first.
+   */
+  async listFeedback(prNumber: number): Promise<PrFeedback> {
+    const pull = await this.pull(prNumber);
+    const address = { ...this.address(), pull_number: prNumber };
+    const entries: PrFeedbackEntry[] = [
+      {
+        id: `description:${String(pull.number)}`,
+        source: "description",
+        author: pull.user?.login ?? null,
+        association: associationOf(pull.author_association),
+        body: pull.body ?? "",
+        path: null,
+        line: null,
+        startLine: null,
+        outdated: false,
+        writtenAt: instantOf(pull.updated_at, PULL_ROUTE),
+        url: HTTPS_URL.test(pull.html_url) ? pull.html_url : null,
+      },
+    ];
+
+    for await (const page of this.client.pages<unknown>(REVIEWS_ROUTE, address)) {
+      for (const raw of page.items) {
+        const review = parse(submittedReviewPayload, raw, REVIEWS_ROUTE);
+
+        if (typeof review.submitted_at === "string") {
+          entries.push({
+            id: `review:${String(review.id)}`,
+            source: "review",
+            author: review.user?.login ?? null,
+            association: associationOf(review.author_association),
+            body: review.body ?? "",
+            path: null,
+            line: null,
+            startLine: null,
+            outdated: false,
+            writtenAt: instantOf(review.submitted_at, REVIEWS_ROUTE),
+            url: commentUrl(review),
+          });
+        }
+      }
+    }
+
+    for await (const page of this.client.pages<unknown>(REVIEW_COMMENTS_ROUTE, address)) {
+      for (const raw of page.items) {
+        const comment = parse(inlineCommentPayload, raw, REVIEW_COMMENTS_ROUTE);
+        const line = comment.line ?? null;
+
+        entries.push({
+          id: `inline:${String(comment.id)}`,
+          source: "inline",
+          author: comment.user?.login ?? null,
+          association: associationOf(comment.author_association),
+          body: comment.body ?? "",
+          path: comment.path,
+          line,
+          startLine: line === null ? null : (comment.start_line ?? null),
+          outdated: line === null,
+          writtenAt: instantOf(comment.created_at, REVIEW_COMMENTS_ROUTE),
+          url: commentUrl(comment),
+        });
+      }
+    }
+
+    for await (const page of this.client.pages<unknown>(ISSUE_COMMENTS_ROUTE, {
+      ...this.address(),
+      issue_number: prNumber,
+    })) {
+      for (const raw of page.items) {
+        const comment = parse(conversationPayload, raw, ISSUE_COMMENTS_ROUTE);
+
+        entries.push({
+          id: `conversation:${String(comment.id)}`,
+          source: "conversation",
+          author: comment.user?.login ?? null,
+          association: associationOf(comment.author_association),
+          body: comment.body ?? "",
+          path: null,
+          line: null,
+          startLine: null,
+          outdated: false,
+          writtenAt: instantOf(comment.created_at, ISSUE_COMMENTS_ROUTE),
+          url: commentUrl(comment),
+        });
+      }
+    }
+
+    return feedbackOf(entries);
   }
 
   /**

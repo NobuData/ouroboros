@@ -365,6 +365,7 @@ export function prPage(
 
   return {
     revisions: [revision({ id: REV_1_ID, seq: 1, headSha: "3f9c2ae" }), revision()],
+    runs: [],
     gates: {
       revisionId: REV_2_ID,
       aggregate: {
@@ -1133,4 +1134,50 @@ export function resolution(
   mirror: PrThreadResolution["mirror"] = { state: "not_requested", url: null, error: null },
 ): PrThreadResolution {
   return { entry: { ...entry, resolved: true, resolutionBody: reply }, mirror };
+}
+
+/** One run started on a pull request (#2116) — a finished `code-review` run unless overridden. */
+export type PullRequestRun = PullRequestPage["runs"][number];
+
+/**
+ * A run started on the seeded pull request.
+ *
+ * @param over What to change: its start, what its finish carried, its workflow.
+ * @returns The run — a review that found one critical and two suggestions, started 14:12.
+ */
+export function subjectRun(over: Partial<PullRequestRun> = {}): PullRequestRun {
+  return {
+    id: "5eed0009-0000-4000-8000-000000001852",
+    loopSeq: 1852,
+    workflowTag: "code-review",
+    status: "review",
+    startedAt: "2026-09-27T14:12:00.000Z",
+    finishedAt: "2026-09-27T14:15:00.000Z",
+    kind: "review",
+    findings: { critical: 1, suggestion: 2, nit: 0 },
+    fixes: null,
+    pushed: null,
+    ...over,
+  };
+}
+
+/**
+ * A fix round started on the seeded pull request.
+ *
+ * @param over What to change.
+ * @returns The run — three fixed and one not acted on, pushed, started 14:20.
+ */
+export function fixRound(over: Partial<PullRequestRun> = {}): PullRequestRun {
+  return subjectRun({
+    id: "5eed0009-0000-4000-8000-000000001853",
+    loopSeq: 1853,
+    workflowTag: "fix-code",
+    startedAt: "2026-09-27T14:20:00.000Z",
+    finishedAt: "2026-09-27T14:30:00.000Z",
+    kind: "fix",
+    findings: null,
+    fixes: { fixed: 3, declined: 0, needsPerson: 0, untrusted: 1 },
+    pushed: true,
+    ...over,
+  });
 }

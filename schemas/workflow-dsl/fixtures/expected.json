@@ -108,6 +108,14 @@
       "warnings": []
     },
     {
+      "name": "fix-code",
+      "about": "The fix-code workflow (#2116): a pull_request trigger, a fix stage, build and test behind a gate that returns to the fix stage, and the push_fixes terminal, whose chain queues code-review on the new head.",
+      "document": "valid/fix-code.json",
+      "valid": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
       "name": "terminal-chain",
       "about": "A terminal that opens a pull request and names the workflow to queue on it (#2115).",
       "document": "valid/terminal-chain.json",
@@ -706,6 +714,20 @@
         {
           "code": "schema.unknown_property",
           "path": "/nodes/2/config/options/event",
+          "node": "publish"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "term-push-fixes-with-force",
+      "about": "push_fixes takes no option but chain (#2116): the push is never forced, so a document cannot ask for one.",
+      "document": "invalid/term-push-fixes-with-force.json",
+      "valid": false,
+      "errors": [
+        {
+          "code": "schema.unknown_property",
+          "path": "/nodes/5/config/options/force",
           "node": "publish"
         }
       ],

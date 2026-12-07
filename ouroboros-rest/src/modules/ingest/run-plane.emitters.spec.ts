@@ -123,7 +123,7 @@ describe("run_needs_human", () => {
 
     database.answers({ rows: [{ status: "needs_human" }] });
     runRow();
-    database.answers({ rows: [] });
+    database.answers({ rows: [] }, { rows: [] });
     expect((await emitter.handedOver(RUN, "attempt limit reached"))?.status).toBe("filed");
     expect(harness.store.items[0]).toMatchObject({
       kindId: "run_needs_human",
@@ -146,12 +146,29 @@ describe("run_needs_human", () => {
     ]);
   });
 
+  it("links the pull request a run was started on, when it opened none (#2116)", async () => {
+    const emitter = new RunNeedsHumanEmitter(database.service, harness.registry);
+
+    database.answers({ rows: [{ status: "needs_human" }] });
+    runRow();
+    // No pull request the run opened; then the one it is about.
+    database.answers({ rows: [] }, { rows: [{ id: PR, external_number: 42 }] });
+
+    await emitter.handedOver(RUN, "2 items of the feedback need a person");
+
+    expect(harness.store.items[0]?.refs).toEqual([
+      { type: "run", id: RUN, label: "loop #1851" },
+      { type: "pr", id: PR, label: "PR #42" },
+    ]);
+    expect(database.statements.at(-1)?.sql).toContain('"runs"."pull_request_id"');
+  });
+
   it("reads the PR from the run's own workspace, newest first", async () => {
     const emitter = new RunNeedsHumanEmitter(database.service, harness.registry);
 
     database.answers({ rows: [{ status: "needs_human" }] });
     runRow();
-    database.answers({ rows: [] });
+    database.answers({ rows: [] }, { rows: [] });
     await emitter.handedOver(RUN, "x");
 
     const read = database.statements.find((statement) =>

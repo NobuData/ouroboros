@@ -171,6 +171,9 @@ export class InboxActionHandlers {
       ["facts.retire", (context) => this.retireFact(context)],
       ["research.dismiss_watch_item", (context) => this.dismissWatchItem(context)],
       ["farm.acknowledge_alert", () => Promise.resolve({ acknowledged: true })],
+      // FQ.3 (#2116): a fix-round limit is news — acknowledging starts no round and changes
+      // nothing on the pull request.
+      ["pr.acknowledge_round_limit", () => Promise.resolve({ acknowledged: true })],
     ]);
   }
 

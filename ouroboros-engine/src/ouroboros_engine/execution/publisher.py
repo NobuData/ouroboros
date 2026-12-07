@@ -587,6 +587,70 @@ class Publisher:
         )
         return Published(head=head.decode("ascii"), commits=len(made))
 
+    async def promote(
+        self, workspace: RunWorkspace, run: PublishRun, reporter: RunReporter
+    ) -> str | None:
+        """Push what the run already published to one more branch — a fix run's one push (FQ.3, #2116).
+
+        A fix run builds and tests on a branch of its own, so that an unverified commit never
+        reaches the pull request. Once its gate is green, the very commits the farm built —
+        already attributed, already reported — are pushed to the pull request's head branch:
+        the same grant, the same refspec check, the same fast-forward-only push, and nothing
+        is rewritten on the way.
+
+        Pushing a head the branch already has changes nothing, so a resumed terminal that
+        promotes again is harmless.
+
+        Args:
+            workspace: The run's tree.
+            run: The run, with ``branch`` the branch to promote to.
+            reporter: The epoch-fenced writes.
+
+        Returns:
+            The commit now at that branch's tip, or ``None`` when the run has published
+            nothing to promote.
+
+        Raises:
+            PublishError: Refused here or by ``ouroboros-rest``, or the host failed.
+        """
+        head = await asyncio.to_thread(workspace.published)
+        if head is None:
+            return None
+        if run.fork:
+            raise PublishError(
+                f"The push of {run.branch} was refused: pull request #{run.issue_number} "
+                "comes from a fork, and a pull request from a fork is read-only — it can be "
+                "reviewed, not pushed to.",
+                "fork_pull_request",
+            )
+        files = await asyncio.to_thread(workspace.changes)
+        change_set = await reporter.files(files)
+        try:
+            grant = await reporter.push(run.branch, head, change_set.change_set_seq)
+        except ControlPlaneError as refused:
+            raise PublishError(
+                f"ouroboros-rest refused the push ({refused.code}): {refused}",
+                refused.code,
+            ) from None
+        target = check_refspec(grant.refspec, run.branch, pull_request=run.pull_request)
+        try:
+            await asyncio.to_thread(
+                push_ref,
+                workspace,
+                self._transport,
+                grant,
+                target,
+                head.encode("ascii"),
+            )
+        except PushFailedError as failed:
+            reason = f"The push of {run.branch} failed: {failed}."
+            _log.warning("run %s: %s", run.run_id, reason)
+            await reporter.push_result(run.branch, "failed", reason=reason)
+            raise PublishError(reason) from None
+        await reporter.push_result(run.branch, "pushed", pushed_sha=head)
+        _log.info("run %s: promoted %s to %s", run.run_id, head[:7], run.branch)
+        return head
+
 
 def _iso(checkpoint: CheckpointCommit) -> str:
     """A checkpoint's commit time, ISO 8601 in UTC.

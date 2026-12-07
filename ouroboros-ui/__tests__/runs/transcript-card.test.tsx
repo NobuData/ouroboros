@@ -262,6 +262,77 @@ describe("a review's findings (#2115)", () => {
   });
 });
 
+describe("a fix round's list and outcomes (#2116)", () => {
+  /** A fix-code run's entry, as the engine writes it. */
+  function fixEntry(seq: number, body: string, payload: Record<string, unknown>) {
+    return { seq, ts: "2026-09-19T14:04:40Z", actor: "system" as const, stageKey: "fix", attempt: 1, body, payload, simulated: false };
+  }
+
+  it("lists what was collected, and withholds an untrusted author's words", async () => {
+    pages = [
+      eventsPage({
+        entries: [
+          fixEntry(1, "Collected 2 items of feedback on pull request #7 (fix round 1).", {
+            feedback: {
+              round: 1,
+              items: [
+                { number: 1, source: "inline", author: "mara", trust: "trusted", path: "src/watchdog.c", line: 12, outdated: false, body: "Name the interval." },
+                { number: 2, source: "conversation", author: "stranger", trust: "untrusted", path: null, line: null, outdated: false, body: null },
+              ],
+            },
+          }),
+        ],
+      }),
+    ];
+    draw({ runLive: false });
+    await settle();
+
+    const listed = within(within(well()).getByRole("list", { name: "Feedback items" })).getAllByRole("listitem");
+    expect(listed).toHaveLength(2);
+    expect(listed[0]).toHaveTextContent("1.");
+    expect(listed[0]!.querySelector(".run-entry__finding-where")).toHaveTextContent("mara · src/watchdog.c:12");
+    expect(listed[0]).toHaveTextContent("Name the interval.");
+    expect(listed[1]!.querySelector(".run-entry__severity--untrusted")).toHaveTextContent("Not acted on");
+    expect(listed[1]).toHaveTextContent("Its author is not trusted to direct changes on this repository.");
+  });
+
+  it("lists every item's outcome, so a dry-run's fix round can be read here", async () => {
+    pages = [
+      eventsPage({
+        entries: [
+          fixEntry(2, "The fix round accounted for every item: 1 fixed, 0 declined, 1 needing a person, 0 not acted on.", {
+            fixes: {
+              resolutions: [
+                { number: 1, source: "inline", author: "mara", path: "src/watchdog.c", line: 12, outcome: "fixed", note: "Kicks every 100 ms now." },
+                { number: 2, source: "conversation", author: "mara", path: null, line: null, outcome: "needs_person", note: "Contradicts item 1." },
+              ],
+            },
+          }),
+        ],
+      }),
+    ];
+    draw({ runLive: false });
+    await settle();
+
+    const outcomes = within(within(well()).getByRole("list", { name: "Fix outcomes" })).getAllByRole("listitem");
+    expect(outcomes[0]!.querySelector(".run-entry__severity--fixed")).toHaveTextContent("Fixed");
+    expect(outcomes[0]).toHaveTextContent("Kicks every 100 ms now.");
+    expect(outcomes[1]).toHaveTextContent("Needs a person");
+    expect(outcomes[1]).toHaveTextContent("Contradicts item 1.");
+  });
+
+  it("says so when there was nothing to act on, with no empty list", async () => {
+    pages = [eventsPage({ entries: [fixEntry(1, "Collected 0 items.", { feedback: { items: [] } })] })];
+    draw({ runLive: false });
+    await settle();
+
+    expect(well().querySelector(".run-entry__review-empty")).toHaveTextContent(
+      "There was no feedback on this pull request to act on.",
+    );
+    expect(within(well()).queryByRole("list", { name: "Feedback items" })).toBeNull();
+  });
+});
+
 describe("streaming", () => {
   it("appends a new page without redrawing what is already there", async () => {
     pages = [eventsPage(), eventsPage({ after: 9, entries: [

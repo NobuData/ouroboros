@@ -165,10 +165,11 @@ describe("the published contract", () => {
 
     // Seven since #91, four more since #160's execution bridge, two since DI.2's branch
     // publisher (#1310), three since AJ.3's build stage (#265), one since DI.3's draft PR
-    // (#1311) and one since FQ.2's review (#2115) — whose own refusals `run-push.errors.ts`,
-    // `run-builds.errors.ts`, `run-pull-request.errors.ts` and `run-review.errors.ts` name and
+    // (#1311), one since FQ.2's review (#2115) and two since FQ.3's feedback and fix report
+    // (#2116) — whose own refusals `run-push.errors.ts`, `run-builds.errors.ts`,
+    // `run-pull-request.errors.ts`, `run-review.errors.ts` and `run-fix.errors.ts` name and
     // their specs hold.
-    expect(ingestion).toHaveLength(18);
+    expect(ingestion).toHaveLength(20);
 
     return JSON.stringify(ingestion);
   }

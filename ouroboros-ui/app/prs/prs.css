@@ -1062,6 +1062,25 @@
   color: var(--ink-mut);
 }
 
+/* A run started on the pull request — a review or a fix round (#2116) — links to its console. */
+.prv-step--run {
+  color: inherit;
+  text-decoration: none;
+}
+
+.prv-step--run:hover,
+.prv-step--run:focus-visible {
+  border-color: var(--accent-line);
+}
+
+.prv-step--review .prv-step__label {
+  color: var(--ink-mut);
+}
+
+.prv-step--fix {
+  border-style: dashed;
+}
+
 .prv-step--err {
   border-color: var(--err-line);
 }

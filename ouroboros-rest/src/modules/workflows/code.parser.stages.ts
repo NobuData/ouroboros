@@ -186,6 +186,7 @@ function readConfig(
       return { type: "term", config: { action: TERM_ACTIONS[callee], options: {} } };
     case "needsReview":
     case "postReview":
+    case "pushFixes":
       return {
         type: "term",
         config: {

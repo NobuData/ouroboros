@@ -121,6 +121,19 @@ you can read the whole review from:
   repository is in dry-run, **Dry-run is on for this repository, so nothing was posted to pull
   request #514; the findings are in this transcript.**
 
+A **fix run** — one whose workflow ends by pushing fixes — writes two lists of its own:
+
+- **Feedback items** — what it collected from the pull request, numbered, each with its author
+  and where it was written. An item is **To work through** or **Not acted on**; one that is not
+  acted on says **Its author is not trusted to direct changes on this repository.** and never
+  shows the comment's text.
+- **Fix outcomes** — the same numbers once the model has answered: **Fixed**, **Declined**,
+  **Needs a person** or **Not acted on**, each with the run's note.
+
+Its last line says what was pushed and whether its comment was posted, such as **Pushed 5f0c1b6
+to pull request #514; its report was posted as one comment.** See
+[Fixing review comments](../pull-requests.mdx#fixing-review-comments).
+
 The findings are listed here whether or not they were posted, so a dry-run review loses
 nothing. When the run's workflow chains another, one more entry says **Queued `fix-code` on
 this run's pull request**, or why it was not queued.

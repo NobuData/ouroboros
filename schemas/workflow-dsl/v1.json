@@ -329,7 +329,9 @@
       "type": "object",
       "required": ["action", "options"],
       "properties": {
-        "action": { "enum": ["open_pr_automerge", "back_to_queue", "needs_review", "post_review"] },
+        "action": {
+          "enum": ["open_pr_automerge", "back_to_queue", "needs_review", "post_review", "push_fixes"]
+        },
         "options": { "type": "object" }
       },
       "allOf": [
@@ -400,6 +402,26 @@
                 "properties": {
                   "chain": {
                     "description": "The workflow queued on the reviewed pull request when the review kept at least one critical or suggestion finding: `fix-code` after `code-review`. A clean review, or one with nits only, queues nothing. Absent, nothing is queued.",
+                    "$ref": "#/$defs/workflow_slug"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "push_fixes" } }
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "chain": {
+                    "description": "The workflow queued on the pull request once this terminal has pushed the run's fixes to its head branch: `code-review` after `fix-code`, so the new head is reviewed again. A run that pushed nothing queues nothing. Absent, nothing is queued.",
                     "$ref": "#/$defs/workflow_slug"
                   }
                 }

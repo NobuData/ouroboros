@@ -18,6 +18,12 @@
  * **The strip is also navigation.** A revision step scopes the gates to that revision's snapshot,
  * and the address carries the scope ({@link PR_REVISION_PARAM}) so the view is linkable.
  *
+ * **Runs started on the pull request are steps too** (FQ.3,
+ * [#2116](https://github.com/NobuData/ouroboros/issues/2116)): a `code-review` run and a `fix-code`
+ * round sit between the revisions in the order they started, so the strip reads *review → fix →
+ * review*. What each one says is its finish's own counts — a review's findings by severity, a fix
+ * round's items by outcome — and each links to its run.
+ *
  * Framework-free, so every rule is a unit test without rendering.
  */
 
@@ -27,7 +33,7 @@ import type {
   PullRequestPage,
   PullRequestState,
 } from "@/app/api/pull-requests";
-import { PR_REVISION_PARAM } from "@/app/paths";
+import { PR_REVISION_PARAM, runPath } from "@/app/paths";
 import { clockOf } from "@/app/test-results/timeline";
 
 /** The card's title — the mockup's `REVISION CYCLE`. */
@@ -47,6 +53,15 @@ export const NOT_EVALUATED = "not evaluated";
 
 /** The correction step's name. */
 export const CORRECTION_LABEL = "Correction round";
+
+/** A review run's step name. */
+export const REVIEW_LABEL = "Review";
+
+/** A fix round's step name; its number follows. */
+export const FIX_ROUND_LABEL = "Fix round";
+
+/** What a run step says while its run has not finished. */
+export const RUN_IN_FLIGHT = "running";
 
 /** What the future step is conditional on. */
 export const ON_ALL_GREEN = "on all gates green";
@@ -167,8 +182,26 @@ export interface FutureStep {
   readonly meta: string;
 }
 
+/** One run started on the pull request (#2116). */
+export type PullRequestRun = PullRequestPage["runs"][number];
+
+/** A run started on the pull request — a review, a fix round, or another workflow's (#2116). */
+export interface RunStep {
+  readonly kind: "run";
+  /** The step's key. */
+  readonly id: string;
+  /** What the run was for, which is also how it is drawn. */
+  readonly treatment: PullRequestRun["kind"];
+  /** `Review · 14:20 — 1 critical, 2 suggestions, 0 nits`, `Fix round 1 · 14:25 — 3 fixed, …`. */
+  readonly label: string;
+  /** `loop #1852 · code-review`, and what a fix round did not push. */
+  readonly meta: string;
+  /** The run's console. */
+  readonly href: string;
+}
+
 /** Any step of the strip. */
-export type StripStep = RevisionStep | CorrectionStep | FutureStep;
+export type StripStep = RevisionStep | CorrectionStep | RunStep | FutureStep;
 
 /**
  * Whether verification can still be running on a PR.
@@ -277,6 +310,76 @@ export function correctionStep(revision: PrRevision, model: string | null): Corr
 }
 
 /**
+ * A count with its noun — `1 suggestion`, `2 suggestions`.
+ *
+ * @param count The count.
+ * @param noun The singular noun.
+ * @returns The phrase.
+ */
+function counted(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * What a run's finish said, in words.
+ *
+ * @param run The run.
+ * @returns A review's findings by severity, a fix round's items by outcome — an outcome nothing
+ *   ended with is left out, and `nothing to fix` stands for none at all; {@link RUN_IN_FLIGHT} for
+ *   a run with no finish; otherwise the run's status.
+ */
+export function runSummary(run: PullRequestRun): string {
+  if (run.findings !== null && run.kind === "review") {
+    const { critical, suggestion, nit } = run.findings;
+
+    return `${critical} critical, ${counted(suggestion, "suggestion")}, ${counted(nit, "nit")}`;
+  }
+
+  if (run.fixes !== null) {
+    const { fixed, declined, needsPerson, untrusted } = run.fixes;
+    const parts = [
+      fixed > 0 ? `${fixed} fixed` : null,
+      declined > 0 ? `${declined} declined` : null,
+      needsPerson > 0 ? `${needsPerson} need${needsPerson === 1 ? "s" : ""} a person` : null,
+      untrusted > 0 ? `${untrusted} not acted on` : null,
+    ].filter((part): part is string => part !== null);
+
+    return parts.length === 0 ? "nothing to fix" : parts.join(", ");
+  }
+
+  return run.finishedAt === null ? RUN_IN_FLIGHT : run.status.replaceAll("_", " ");
+}
+
+/**
+ * One run's step.
+ *
+ * @param run The run.
+ * @param round The fix round's number among the pull request's fix rounds, from 1; ignored for
+ *   any other run.
+ * @returns The step: named {@link REVIEW_LABEL} or {@link FIX_ROUND_LABEL} when its finish says
+ *   which it was, and by its workflow otherwise.
+ */
+export function runStep(run: PullRequestRun, round: number): RunStep {
+  const clock = clockOf(run.startedAt, false);
+  const name =
+    run.kind === "review"
+      ? REVIEW_LABEL
+      : run.kind === "fix"
+        ? `${FIX_ROUND_LABEL} ${round}`
+        : run.workflowTag;
+  const unpushed = run.kind === "fix" && run.pushed === false ? " · nothing pushed" : "";
+
+  return {
+    kind: "run",
+    id: `run-${run.id}`,
+    treatment: run.kind,
+    label: `${name}${clock === null ? "" : ` · ${clock}`} — ${runSummary(run)}`,
+    meta: `loop #${run.loopSeq} · ${run.workflowTag}${unpushed}`,
+    href: runPath(run.id),
+  };
+}
+
+/**
  * The step that has not happened — the merge the plan describes.
  *
  * @param page The PR page.
@@ -304,21 +407,41 @@ export function futureStep(page: PullRequestPage): FutureStep | null {
  *
  * @param page The PR page.
  * @returns Its steps, oldest first: each revision, preceded by the correction that led to it when
- *   one was recorded, and the future step last. Empty before the first revision.
+ *   one was recorded; each run started on the pull request, where it started among them — a
+ *   revision pushed at the same instant comes first; and the future step last. Empty before the
+ *   first revision and the first run.
  */
 export function stripSteps(page: PullRequestPage): readonly StripStep[] {
-  const { revisions } = page;
-  if (revisions.length === 0) return [];
+  const { revisions, runs } = page;
+  if (revisions.length === 0 && runs.length === 0) return [];
 
   const { state, run } = page.pullRequest;
-  const steps: StripStep[] = [];
+  const placed: { at: number; order: number; steps: StripStep[] }[] = [];
 
   revisions.forEach((revision, index) => {
     const correction = correctionStep(revision, run?.model ?? null);
+    const step = revisionStep(revision, state, index === revisions.length - 1);
 
-    if (correction !== null) steps.push(correction);
-    steps.push(revisionStep(revision, state, index === revisions.length - 1));
+    placed.push({
+      at: Date.parse(revision.pushedAt),
+      order: 0,
+      steps: correction === null ? [step] : [correction, step],
+    });
   });
+
+  let round = 0;
+
+  for (const started of runs) {
+    if (started.kind === "fix") round += 1;
+
+    placed.push({ at: Date.parse(started.startedAt), order: 1, steps: [runStep(started, round)] });
+  }
+
+  // A stable sort: revisions keep their order, runs theirs, and time decides between the two.
+  const steps = placed
+    .map((entry, index) => ({ ...entry, index }))
+    .sort((a, b) => a.at - b.at || a.order - b.order || a.index - b.index)
+    .flatMap((entry) => entry.steps);
 
   const future = futureStep(page);
   if (future !== null) steps.push(future);

@@ -191,10 +191,12 @@ export function seedFiles(): SeedFile[] {
  *
  * A stage call no seeded workflow writes yet still needs its completion contexts exercised, and
  * the development seed is not where a vocabulary's coverage belongs — `code-review` (FQ.2,
- * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) writes `postReview` and `chain`.
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) writes `postReview` and `chain`,
+ * `fix-code` (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)) `pushFixes`.
  */
 export const FIXTURE_DOCUMENT_TAGS = [
   ["code_review", "valid/code-review.json", "code-review"],
+  ["fix_code", "valid/fix-code.json", "fix-code"],
 ] as const;
 
 /**

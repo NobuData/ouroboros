@@ -3,6 +3,7 @@ import {
   citedTestRunId,
   filesResource,
   loopReturnResource,
+  pullRequestRunResources,
   reviewResource,
   stripResources,
   summaryResource,
@@ -118,6 +119,96 @@ describe("stripResources", () => {
     expect(second.gates).toEqual({ revisionId: REV_2, aggregate: null, rows: [] });
     expect(second.testAttempt).toBeNull();
     expect(second.correction?.classification).not.toBeNull();
+  });
+});
+
+/** FQ.3 (#2116): the runs started on a PR — what the strip draws between revisions. */
+describe("pullRequestRunResources", () => {
+  /** One run started on the PR, with what its finish carried. */
+  function row(finish: unknown, overrides: Record<string, unknown> = {}) {
+    return {
+      id: "5eed0009-0000-4000-8000-000000001852",
+      loopSeq: 1852,
+      workflowTag: "code-review",
+      status: "review",
+      startedAt: new Date("2026-12-06T14:20:00.000Z"),
+      finishedAt: new Date("2026-12-06T14:31:00.000Z"),
+      finish,
+      ...overrides,
+    };
+  }
+
+  it("reads a review from the findings its finish carried", () => {
+    expect(
+      pullRequestRunResources([
+        row({ outcome: "review", findings: { critical: 1, suggestion: 2, nit: 0 } }),
+      ]),
+    ).toEqual([
+      {
+        id: "5eed0009-0000-4000-8000-000000001852",
+        loopSeq: 1852,
+        workflowTag: "code-review",
+        status: "review",
+        startedAt: "2026-12-06T14:20:00.000Z",
+        finishedAt: "2026-12-06T14:31:00.000Z",
+        kind: "review",
+        findings: { critical: 1, suggestion: 2, nit: 0 },
+        fixes: null,
+        pushed: null,
+      },
+    ]);
+  });
+
+  it("reads a fix round from its outcomes, and whether it pushed", () => {
+    const [round] = pullRequestRunResources([
+      row(
+        {
+          outcome: "needs_human",
+          fixes: { fixed: 3, declined: 1, needs_person: 1, untrusted: 2 },
+          pushed: true,
+        },
+        { workflowTag: "fix-code", status: "needs_human" },
+      ),
+    ]);
+
+    expect(round).toMatchObject({
+      kind: "fix",
+      workflowTag: "fix-code",
+      fixes: { fixed: 3, declined: 1, needsPerson: 1, untrusted: 2 },
+      findings: null,
+      pushed: true,
+    });
+  });
+
+  it("reads a run still in flight, or one that carried neither, as other", () => {
+    const [running, plain] = pullRequestRunResources([
+      row(null, { status: "coding", finishedAt: null }),
+      row({ outcome: "failed" }),
+    ]);
+
+    expect(running).toMatchObject({ kind: "other", finishedAt: null, findings: null, fixes: null });
+    expect(plain?.kind).toBe("other");
+  });
+
+  it.each([
+    ["a count that is not a number", { findings: { critical: "1", suggestion: 0, nit: 0 } }],
+    ["a missing count", { fixes: { fixed: 1, declined: 0 } }],
+    ["a negative count", { findings: { critical: -1, suggestion: 0, nit: 0 } }],
+    ["a payload that is not an object", "nonsense"],
+  ])("answers no numbers for %s rather than ones nobody sent", (_what, finish) => {
+    expect(pullRequestRunResources([row(finish)])[0]).toMatchObject({
+      kind: "other",
+      findings: null,
+      fixes: null,
+    });
+  });
+
+  it("keeps the order it was given — oldest first", () => {
+    expect(
+      pullRequestRunResources([row(null, { loopSeq: 1 }), row(null, { loopSeq: 2 })]).map(
+        (run) => run.loopSeq,
+      ),
+    ).toEqual([1, 2]);
   });
 });
 

@@ -380,19 +380,41 @@ class PostReviewOptions(_Model):
     chain: WorkflowSlug | None = None
 
 
+class PushFixesOptions(_Model):
+    """Pushing a run's fixes to the pull request it is about, and reporting per item (FQ.3, #2116).
+
+    Nothing configures the push: it goes to the pull request's own head branch, never forced,
+    and the pull request is never closed nor its branch deleted — there is no option a
+    document could set to ask for either.
+
+    Attributes:
+        chain: The workflow queued on the pull request once something was pushed —
+            ``code-review``, so the new head is reviewed again — or ``None``.
+    """
+
+    chain: WorkflowSlug | None = None
+
+
 #: The per-action option models for a terminal.
 TERM_OPTION_MODELS: Final[dict[str, type[BaseModel]]] = {
     "open_pr_automerge": OpenPrAutomergeOptions,
     "back_to_queue": BackToQueueOptions,
     "needs_review": NeedsReviewOptions,
     "post_review": PostReviewOptions,
+    "push_fixes": PushFixesOptions,
 }
 
 
 class TermConfigShape(_Model):
     """A terminal's config, with its options still opaque."""
 
-    action: Literal["open_pr_automerge", "back_to_queue", "needs_review", "post_review"]
+    action: Literal[
+        "open_pr_automerge",
+        "back_to_queue",
+        "needs_review",
+        "post_review",
+        "push_fixes",
+    ]
     options: dict[str, object]
 
 
@@ -400,7 +422,7 @@ class TermConfigShape(_Model):
 class TermConfig:
     """Where a run ends, once its options have been dispatched."""
 
-    #: Which of the four actions it is.
+    #: Which of the five actions it is.
     action: str
     #: The options for that action.
     options: BaseModel

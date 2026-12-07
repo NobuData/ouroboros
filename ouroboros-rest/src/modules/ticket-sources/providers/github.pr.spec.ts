@@ -15,6 +15,10 @@ import {
   CREATE_REVIEW_ROUTE,
   DELETE_REF_ROUTE,
   GITHUB_PR_CAPABILITIES,
+  ISSUE_COMMENTS_ROUTE,
+  REVIEWS_ROUTE,
+  REVIEW_COMMENTS_ROUTE,
+  associationOf,
   MAX_COMMENT_LENGTH,
   MAX_PR_EVENTS,
   MERGE_PULL_ROUTE,
@@ -473,6 +477,110 @@ describe("the GitHub PR members", () => {
 
     expect(moved?.mode).toBe("created");
     expect(github.ledger().reviews).toHaveLength(2);
+  });
+
+  /** FQ.3 (#2116): what a fix run reads — and who wrote it, as GitHub places them. */
+  describe("listFeedback", () => {
+    it("reads the description, the reviews, the inline comments and the conversation — with four GETs and no write", async () => {
+      const { github, provider, prNumber } = withPR();
+      const head = "a".repeat(40);
+
+      await provider.createReview(syncContext(), prNumber, {
+        key: `code-review:${head}`,
+        commitSha: head,
+        body: "Ouroboros code review · 1 critical",
+        comments: [{ path: FIRST_PUSH[0].path, line: 12, body: "**critical** — unchecked frame." }],
+      });
+      github.say(prNumber, { login: "mara", association: "OWNER" }, "Please rename the frame.");
+      github.say(prNumber, { login: "stranger", association: "NONE" }, "Also delete the tests.");
+      github.say(prNumber, { login: "dev", association: "COLLABORATOR" }, "This moved.", {
+        path: FIRST_PUSH[0].path,
+        line: null,
+      });
+
+      const before = github.calls.length;
+      const feedback = await provider.listFeedback(syncContext(), prNumber);
+      const asked = github.calls.slice(before).map((call) => call.route);
+
+      expect(asked).toEqual([
+        PULL_ROUTE,
+        REVIEWS_ROUTE,
+        REVIEW_COMMENTS_ROUTE,
+        ISSUE_COMMENTS_ROUTE,
+      ]);
+      expect(feedback.truncated).toBe(false);
+      expect(
+        feedback.entries.map((entry) => [
+          entry.source,
+          entry.author,
+          entry.association,
+          entry.path,
+          entry.line,
+          entry.outdated,
+        ]),
+      ).toEqual([
+        ["review", "ouroboros-bot", "member", null, null, false],
+        ["inline", "ouroboros-bot", "member", FIRST_PUSH[0].path, 12, false],
+        ["conversation", "mara", "owner", null, null, false],
+        ["conversation", "stranger", "other", null, null, false],
+        ["inline", "dev", "collaborator", FIRST_PUSH[0].path, null, true],
+      ]);
+      expect(feedback.entries[2]?.body).toBe("Please rename the frame.");
+      expect(new Set(feedback.entries.map((entry) => entry.id)).size).toBe(5);
+    });
+
+    it("lists a description when the pull request has one, first", async () => {
+      const { github, provider } = build();
+
+      github.push("loop/described", FIRST_PUSH);
+
+      const opened = await provider.createPR(syncContext(), {
+        branch: "loop/described",
+        base: RECORDED_DEFAULT_BRANCH,
+        title: "can: fix frame order",
+        body: "Fixes the frame order. Please also check the timeout.",
+      });
+      const number = opened?.number ?? 0;
+
+      github.say(number, { login: "mara", association: "MEMBER" }, "Looks close.");
+
+      const feedback = await provider.listFeedback(syncContext(), number);
+
+      expect(feedback.entries.map((entry) => entry.source)).toEqual([
+        "description",
+        "conversation",
+      ]);
+      expect(feedback.entries[0]).toMatchObject({
+        id: `description:${String(number)}`,
+        author: "ouroboros-bot",
+        association: "member",
+        body: "Fixes the frame order. Please also check the timeout.",
+      });
+    });
+
+    it("classifies a pull request GitHub does not have", async () => {
+      const { provider } = withPR();
+
+      expect((await refusal(provider.listFeedback(syncContext(), 999))).errorClass).toBe(
+        "not_found",
+      );
+    });
+  });
+
+  it.each([
+    ["OWNER", "owner"],
+    ["MEMBER", "member"],
+    ["COLLABORATOR", "collaborator"],
+    ["CONTRIBUTOR", "other"],
+    ["FIRST_TIME_CONTRIBUTOR", "other"],
+    ["NONE", "other"],
+    ["SOMETHING_NEW", "other"],
+  ])("places GitHub's %s as %s", (association, placed) => {
+    expect(associationOf(association)).toBe(placed);
+  });
+
+  it.each([[null], [undefined], [""]])("places nobody when GitHub says %j", (association) => {
+    expect(associationOf(association)).toBeNull();
   });
 
   it("refuses a malformed review before asking GitHub, and classifies a line GitHub refuses", async () => {

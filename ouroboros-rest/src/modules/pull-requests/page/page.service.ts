@@ -34,6 +34,7 @@ import {
   headResource,
   loopReturnResource,
   reviewResource,
+  pullRequestRunResources,
   stripResources,
   summaryResource,
   threadResource,
@@ -127,15 +128,17 @@ export class PageService {
       throw pullRequestNotFound(prId);
     }
 
-    const [revisions, gateRows, thread, approval, loopReturns, criteria, plan] = await Promise.all([
-      this.store.revisions(prId),
-      this.store.gateRows(prId),
-      this.store.thread(prId),
-      this.store.approval(prId),
-      this.store.loopReturns(prId),
-      this.criteria.matrix(organizationId, prId),
-      this.merge.plan(organizationId, prId),
-    ]);
+    const [revisions, gateRows, thread, approval, loopReturns, criteria, plan, rounds] =
+      await Promise.all([
+        this.store.revisions(prId),
+        this.store.gateRows(prId),
+        this.store.thread(prId),
+        this.store.approval(prId),
+        this.store.loopReturns(prId),
+        this.criteria.matrix(organizationId, prId),
+        this.merge.plan(organizationId, prId),
+        this.store.subjectRuns(organizationId, prId),
+      ]);
     const testRunIds = [
       ...new Set(
         revisions.flatMap((revision) => {
@@ -164,6 +167,7 @@ export class PageService {
     return {
       pullRequest: headResource(head),
       revisions: strip,
+      runs: pullRequestRunResources(rounds),
       gates: strip.at(-1)?.gates ?? null,
       criteria,
       files: latest === undefined ? null : filesResource(latest, head.url),

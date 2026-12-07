@@ -66,15 +66,16 @@ export default defineLoop("minimal", {
   [Running a workflow on a pull request](../pull-requests.mdx#running-a-workflow-on-a-pull-request)).
   Leave `subject` out, or write `subject: "issue"`, for a workflow about issues.
 - **Stages** are calls named after their kind — `trigger`, `llm`, `infra`, `decision`,
-  `gate`, `openPr`, `backToQueue`, `needsReview` and `postReview` — each with an id and an
+  `gate`, `openPr`, `backToQueue`, `needsReview`, `postReview` and `pushFixes` — each with an id and an
   options object:
   a `title`, an optional `description`, and the kind's own settings, such as an `llm` stage's
   `skill`, `prompt`, `model`, `retries` and `tokenBudget`.
 - **A terminal's `chain`** names the workflow to queue on its pull request:
   `openPr("open-pr", { …, chain: "code-review" })` queues `code-review` on the pull request
   the run opens, and `postReview("publish", { chain: "fix-code" })` queues `fix-code` when the
-  review has a critical or suggestion finding. `needsReview` takes `chain` too; `backToQueue`
-  does not (see [Chaining workflows](./studio.mdx#chaining-workflows)).
+  review has a critical or suggestion finding. `pushFixes("publish", { chain: "code-review" })`
+  queues `code-review` once the run has pushed its fixes. `needsReview` takes `chain` too;
+  `backToQueue` does not (see [Chaining workflows](./studio.mdx#chaining-workflows)).
 - **Edges** are written on the stage they leave: `next: "plan"` for the next stage,
   `branches: [{ to, when }]` for a decision's outcomes, and `onFail: "implement"` for a loop
   back up the graph.

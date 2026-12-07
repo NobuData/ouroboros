@@ -184,6 +184,54 @@ export interface ReviewBlock {
 /** What a review with no findings prints in place of a list. */
 export const REVIEW_EMPTY = "No findings on the lines this pull request changes.";
 
+/** How one item of a fix run's list stands (#2116): as collected, or as the round left it. */
+export type FixTone = "trusted" | "untrusted" | "fixed" | "declined" | "needs_person";
+
+/** The word each tone's chip prints. */
+export const FIX_TONE_LABEL: Readonly<Record<FixTone, string>> = {
+  trusted: "To work through",
+  untrusted: "Not acted on",
+  fixed: "Fixed",
+  declined: "Declined",
+  needs_person: "Needs a person",
+};
+
+/** What stands in for the text of an item whose author is not trusted — it is never shown. */
+export const FIX_UNTRUSTED_NOTE = "Its author is not trusted to direct changes on this repository.";
+
+/** One item of a fix run's list, as the transcript lists it. */
+export interface FixLine {
+  /** Its number in the list. */
+  readonly number: number;
+  /** How it stands. */
+  readonly tone: FixTone;
+  /** `Fixed`. */
+  readonly label: string;
+  /** `mara · src/watchdog.c:12`, `mara · conversation`. */
+  readonly where: string;
+  /** The comment, or the run's note about it; `null` when there is neither. */
+  readonly body: string | null;
+}
+
+/** A fix run's list: what a `fix-code` run collected, or what became of each item (#2116). */
+export interface FixBlock {
+  /** `Feedback items` or `Fix outcomes` — the list's accessible name. */
+  readonly title: string;
+  /** The items, in list order. */
+  readonly lines: readonly FixLine[];
+  /** What the block says when the list is empty, or `null`. */
+  readonly empty: string | null;
+}
+
+/** The accessible name of a collected list. */
+export const FEEDBACK_TITLE = "Feedback items";
+
+/** The accessible name of a round's outcomes. */
+export const FIXES_TITLE = "Fix outcomes";
+
+/** What an empty list prints in place of items. */
+export const FIX_EMPTY = "There was no feedback on this pull request to act on.";
+
 /** One entry, ready to draw. */
 export interface EntryView {
   /** The entry's `seq` — the React key — or a negative number for an optimistic steer. */
@@ -212,6 +260,8 @@ export interface EntryView {
   readonly progress: ProgressLine | null;
   /** A review's findings, or `null`. */
   readonly review: ReviewBlock | null;
+  /** A fix run's collected list or its outcomes, or `null`. */
+  readonly fixes: FixBlock | null;
   /** What an elision marker says, or `null` for an entry that is content. */
   readonly elision: string | null;
   /** Whether this is the live entry: the newest, still running. */
@@ -380,6 +430,101 @@ export function readReview(payload: unknown): ReviewBlock | null {
 }
 
 /**
+ * Who wrote an item and where — `mara · src/watchdog.c:12`.
+ *
+ * @param item One item of a fix run's list.
+ * @returns The phrase, or `null` when the item has no whole-number `number` or no string `source`.
+ */
+function fixWhere(item: unknown): { number: number; where: string } | null {
+  const number = field(item, "number");
+  const source = field(item, "source");
+  const author = field(item, "author");
+  const path = field(item, "path");
+  const line = field(item, "line");
+  if (typeof number !== "number" || !Number.isInteger(number) || number < 1) return null;
+  if (typeof source !== "string" || source === "") return null;
+
+  const place =
+    typeof path === "string" && path !== ""
+      ? typeof line === "number" && Number.isInteger(line) && line >= 1
+        ? `${path}:${line}`
+        : path
+      : source;
+
+  return {
+    number,
+    where: `${typeof author === "string" && author !== "" ? author : "an unnamed author"} · ${place}`,
+  };
+}
+
+/**
+ * A fix run's list, from a payload's `feedback` or `fixes` (#2116).
+ *
+ * The engine writes `feedback.items` when it collects a pull request's description, review
+ * comments and conversation, and `fixes.resolutions` when its model stage has accounted for every
+ * item — whether or not anything is pushed or posted afterwards. Under dry-run these two blocks
+ * are where a fix round is read.
+ *
+ * **An untrusted author's text is never drawn.** The control plane does not send it, and this
+ * reader would not print it if it did: such an item says only that it was not acted on.
+ *
+ * @param payload The entry's payload.
+ * @returns The block, or `null` unless one of the two lists is present and every entry of it is
+ *   well formed. One entry of another shape draws none of them.
+ */
+export function readFixes(payload: unknown): FixBlock | null {
+  const collected = field(field(payload, "feedback"), "items");
+  const resolved = field(field(payload, "fixes"), "resolutions");
+  const lines: FixLine[] = [];
+
+  if (Array.isArray(resolved)) {
+    for (const entry of resolved) {
+      const at = fixWhere(entry);
+      const outcome = field(entry, "outcome");
+      const note = field(entry, "note");
+      if (
+        at === null ||
+        (outcome !== "fixed" && outcome !== "declined" && outcome !== "needs_person" && outcome !== "untrusted") ||
+        (note !== undefined && note !== null && typeof note !== "string")
+      ) {
+        return null;
+      }
+      lines.push({
+        ...at,
+        tone: outcome,
+        label: FIX_TONE_LABEL[outcome],
+        body: outcome === "untrusted" ? FIX_UNTRUSTED_NOTE : (note ?? null),
+      });
+    }
+
+    return { title: FIXES_TITLE, lines, empty: lines.length === 0 ? FIX_EMPTY : null };
+  }
+
+  if (!Array.isArray(collected)) return null;
+
+  for (const entry of collected) {
+    const at = fixWhere(entry);
+    const trust = field(entry, "trust");
+    const body = field(entry, "body");
+    if (
+      at === null ||
+      (trust !== "trusted" && trust !== "untrusted") ||
+      (body !== undefined && body !== null && typeof body !== "string")
+    ) {
+      return null;
+    }
+    lines.push({
+      ...at,
+      tone: trust,
+      label: FIX_TONE_LABEL[trust],
+      body: trust === "untrusted" ? FIX_UNTRUSTED_NOTE : (body ?? null),
+    });
+  }
+
+  return { title: FEEDBACK_TITLE, lines, empty: lines.length === 0 ? FIX_EMPTY : null };
+}
+
+/**
  * Whether a payload says its work is still running.
  *
  * @param payload The entry's payload.
@@ -455,6 +600,7 @@ export function entryView(entry: RunEventEntry, live = false): EntryView {
   const progress = readProgress(entry.payload, tag);
   const result = readResult(entry.payload);
   const review = readReview(entry.payload);
+  const fixes = readFixes(entry.payload);
   const body = entry.body ?? null;
   const label = actorLabel(entry);
   const time = clockTime(entry.ts);
@@ -476,6 +622,7 @@ export function entryView(entry: RunEventEntry, live = false): EntryView {
     result,
     progress,
     review,
+    fixes,
     elision: entry.elision === undefined ? null : elisionText(entry.elision),
     live,
     chip: null,

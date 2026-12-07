@@ -25,6 +25,7 @@
  * commentPR(ctx, n, {key, body})                → { commentId, url, mode }   edits, never re-posts
  * requestReview(ctx, n, user)                   → { requested } | null
  * createReview(ctx, n, {key, commitSha, body, comments[]}) → { reviewId, url, mode } | null   a COMMENT, once per key
+ * listFeedback(ctx, n)                          → { entries[], truncated }   what people asked for, read only
  * prEvents(ctx, cursor)                         → { events[], nextCursor, hasMore }
  * ```
  *
@@ -421,6 +422,95 @@ export function reviewBodyOf(review: PrReviewInput): string {
   return body;
 }
 
+/** Where on a PR a piece of feedback was written. */
+export type PrFeedbackSource = "description" | "review" | "inline" | "conversation";
+
+/** Every {@link PrFeedbackSource}, in the order a PR is read: what it says, then what was said. */
+export const PR_FEEDBACK_SOURCES = [
+  "description",
+  "review",
+  "inline",
+  "conversation",
+] as const satisfies readonly PrFeedbackSource[];
+
+/**
+ * How the host says an author stands to the repository — the host's own word, reduced to what a
+ * trust rule needs. `other` is everyone the host knows and does not place among the three
+ * (a first-time contributor, a stranger); `null` is a host that does not say.
+ */
+export type PrAuthorAssociation = "owner" | "member" | "collaborator" | "other";
+
+/**
+ * One thing somebody wrote on a PR (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
+ *
+ * Read as written and **never interpreted here**: whether it asks for anything, and whether its
+ * author may ask, are the caller's to decide.
+ */
+export interface PrFeedbackEntry {
+  /** The host's id, prefixed by the source so the four id spaces cannot collide. */
+  readonly id: string;
+  /** Where it was written. */
+  readonly source: PrFeedbackSource;
+  /** The author's login, or `null` when the host names none (a deleted account). */
+  readonly author: string | null;
+  /** How the host places the author, or `null` when it does not say. */
+  readonly association: PrAuthorAssociation | null;
+  /** The Markdown, as written. Never blank — a blank entry is not listed. */
+  readonly body: string;
+  /** `inline` only: the file the comment sits in. `null` otherwise. */
+  readonly path: string | null;
+  /**
+   * `inline` only: the line of the file's new version the comment sits on **at the PR's current
+   * head**, or `null` when the host can no longer place it there ({@link outdated}).
+   */
+  readonly line: number | null;
+  /** `inline` only: the first line of a multi-line comment, else `null`. */
+  readonly startLine: number | null;
+  /** `inline` only: the code the comment was written on has changed since. */
+  readonly outdated: boolean;
+  /** When it was written — or, for the description, when the PR last changed. */
+  readonly writtenAt: Date;
+  /** Its page on the host, or `null`. */
+  readonly url: string | null;
+}
+
+/** What `listFeedback` answers. */
+export interface PrFeedback {
+  /** The description first, then everything else oldest first. */
+  readonly entries: readonly PrFeedbackEntry[];
+  /** Whether the host held more than {@link MAX_FEEDBACK_ENTRIES}, so the newest were left out. */
+  readonly truncated: boolean;
+}
+
+/** The most entries one `listFeedback` answers — a PR with more is not one a run can work through. */
+export const MAX_FEEDBACK_ENTRIES = 500;
+
+/**
+ * Order feedback and hold it to {@link MAX_FEEDBACK_ENTRIES} — every provider's last step.
+ *
+ * @param entries - What the host held, in any order, blank bodies included.
+ * @returns The description first, then the rest oldest first — a review before the inline comments
+ *   it was submitted with, and ties by id, so the order is the same on every read; blank entries
+ *   dropped; cut to the limit.
+ */
+export function feedbackOf(entries: readonly PrFeedbackEntry[]): PrFeedback {
+  const written = entries.filter((entry) => entry.body.trim() !== "");
+  const first = (entry: PrFeedbackEntry): number => (entry.source === "description" ? 0 : 1);
+  const place = (entry: PrFeedbackEntry): number => PR_FEEDBACK_SOURCES.indexOf(entry.source);
+  const ordered = [...written].sort(
+    (a, b) =>
+      first(a) - first(b) ||
+      a.writtenAt.getTime() - b.writtenAt.getTime() ||
+      place(a) - place(b) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+
+  return {
+    entries: ordered.slice(0, MAX_FEEDBACK_ENTRIES),
+    truncated: ordered.length > MAX_FEEDBACK_ENTRIES,
+  };
+}
+
 /** One change to one PR — a hint to `syncPR` it, never the change itself. */
 export interface PrEvent {
   /** The PR. */
@@ -613,6 +703,29 @@ export function hasPrCommentMarker(body: string | null | undefined, key: string)
   const marker = prCommentMarker(key);
 
   return (body ?? "").split("\n").some((line) => line.trim() === marker);
+}
+
+/** A marker line, whatever its key. */
+const ANY_PR_COMMENT_MARKER = /^<!-- ouroboros:pr-comment ([A-Za-z0-9][A-Za-z0-9:._-]{0,127}) -->$/;
+
+/**
+ * The key of the marker a comment carries — which says the comment is one Ouroboros published.
+ *
+ * @param body - A comment's body, or null.
+ * @returns The key of the first whole-line marker, or `null` when the body has none. A marker is
+ *   text anybody can type, so this says what a comment *claims*; whether its author may claim it
+ *   is the caller's to check.
+ */
+export function prCommentKeyOf(body: string | null | undefined): string | null {
+  for (const line of (body ?? "").split("\n")) {
+    const found = ANY_PR_COMMENT_MARKER.exec(line.trim());
+
+    if (found !== null) {
+      return found[1] ?? null;
+    }
+  }
+
+  return null;
 }
 
 /** An issue a closing keyword names. */

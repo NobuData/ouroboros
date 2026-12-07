@@ -17,11 +17,13 @@ import {
   REV_2_ID,
   TESTS_RED,
   classification,
+  fixRound,
   prPage,
   revision,
   revisionOne,
   revisionTwo,
   stripPage,
+  subjectRun,
 } from "../helpers/pull-requests";
 
 /**
@@ -396,5 +398,21 @@ describe("scoping the gates", () => {
 
     expect(gates()).toHaveTextContent("Revision 2 · b7e41d0 · not evaluated");
     expect(gates()).toHaveTextContent(NO_GATES);
+  });
+
+  it("draws a review and a fix round between the revisions, each linking to its run (#2116)", () => {
+    render(screenOf(stripPage({ runs: [subjectRun(), fixRound()] })));
+
+    const [review, fix] = [...strip().querySelectorAll<HTMLAnchorElement>("a.prv-step--run")];
+
+    expect(review).toHaveClass("prv-step--review");
+    expect(review).toHaveTextContent("1 critical, 2 suggestions, 0 nits");
+    expect(review).toHaveTextContent("loop #1852 · code-review");
+    expect(review).toHaveAttribute("href", "/runs/5eed0009-0000-4000-8000-000000001852");
+    expect(fix).toHaveClass("prv-step--fix");
+    expect(fix).toHaveTextContent("Fix round 1");
+    expect(fix).toHaveTextContent("3 fixed, 1 not acted on");
+    // A run is a link, never a button: pressing it scopes nothing.
+    expect(within(strip()).getAllByRole("button")).toHaveLength(2);
   });
 });

@@ -6,6 +6,7 @@ import { RUN_PUSH_ERRORS } from "./run-push.errors";
 import {
   RUN_BRANCH_PATTERN,
   pushRefusal,
+  verificationBranchOf,
   type LatestGuardrail,
   type PushFacts,
 } from "./run-push.policy";
@@ -289,6 +290,130 @@ describe("the push grant for a run about a pull request", () => {
     expect(refusal?.message).toContain("a-contributor/helios-firmware");
     expect(refusal?.message).toContain("read-only");
     expect(refusal?.message).toContain(HEAD);
+  });
+
+  /**
+   * FQ.3 (#2116): *"the run does not push a red branch."* A fix run builds on a branch of its
+   * own and pushes the pull request's branch once, after its gate is green.
+   */
+  describe("the run's own verification branch", () => {
+    const RUN_ID = "5eed0009-0000-4000-8000-000000000482";
+    const OWN = verificationBranchOf(RUN_ID, 514);
+    const pull = { headBranch: HEAD, headRepository: REPOSITORY, repository: REPOSITORY };
+
+    it("is named like any run branch, after the run and the pull request", () => {
+      expect(OWN).toBe(`ouro/run-${RUN_ID}-514`);
+      expect(RUN_BRANCH_PATTERN.test(OWN)).toBe(true);
+    });
+
+    it("is let through beside the pull request's head branch", () => {
+      expect(pushRefusal(onPullRequest({ branch: OWN, verificationBranch: OWN }))).toBeUndefined();
+      expect(pushRefusal(onPullRequest({ verificationBranch: OWN }))).toBeUndefined();
+    });
+
+    it.each([
+      ["another run's branch", "ouro/run-5eed0009-0000-4000-8000-000000000999-514"],
+      ["any other branch", "feature/other"],
+      ["the default branch", "main"],
+    ])("does not let through %s", (_what, branch) => {
+      expect(codeOf(onPullRequest({ branch, verificationBranch: OWN }))).toBe(
+        RUN_PUSH_ERRORS.branchMismatch,
+      );
+    });
+
+    it("is not granted to a run that was not given one", () => {
+      expect(codeOf(onPullRequest({ branch: OWN }))).toBe(RUN_PUSH_ERRORS.branchMismatch);
+    });
+
+    it("is not granted once the pull request is no longer mirrored", () => {
+      expect(
+        codeOf(onPullRequest({ branch: OWN, verificationBranch: OWN, pullRequest: null })),
+      ).toBe(RUN_PUSH_ERRORS.branchMismatch);
+    });
+
+    it("is refused for a fork, whose pull request could never receive what was built", () => {
+      expect(
+        codeOf(
+          onPullRequest({
+            branch: OWN,
+            verificationBranch: OWN,
+            pullRequest: { ...pull, headRepository: "a-contributor/helios-firmware" },
+          }),
+        ),
+      ).toBe(RUN_PUSH_ERRORS.forkPullRequest);
+    });
+
+    it("is held back by dry-run exactly as the head branch is", () => {
+      const asked = { branch: OWN, verificationBranch: OWN, dryRun: true };
+
+      expect(codeOf(onPullRequest({ ...asked, pullRequest: { ...pull, draft: false } }))).toBe(
+        RUN_PUSH_ERRORS.dryRunPush,
+      );
+      expect(
+        pushRefusal(onPullRequest({ ...asked, pullRequest: { ...pull, draft: true } })),
+      ).toBeUndefined();
+    });
+
+    it("is not lent to an issue run", () => {
+      expect(codeOf(facts({ branch: OWN, verificationBranch: OWN }))).toBe(
+        RUN_PUSH_ERRORS.branchMismatch,
+      );
+    });
+
+    it("is still held to the guardrails", () => {
+      expect(codeOf(onPullRequest({ branch: OWN, verificationBranch: OWN, guardrails: [] }))).toBe(
+        RUN_PUSH_ERRORS.changesNotEvaluated,
+      );
+    });
+  });
+
+  /**
+   * FQ.3 (#2116): *"under dry-run policy the branch is pushed only when policy allows a draft
+   * push."* Dry-run lets a loop write to the host only as a draft.
+   */
+  describe("under dry-run", () => {
+    const pull = { headBranch: HEAD, headRepository: REPOSITORY, repository: REPOSITORY };
+
+    it("lets a push through to a draft pull request", () => {
+      expect(
+        pushRefusal(onPullRequest({ dryRun: true, pullRequest: { ...pull, draft: true } })),
+      ).toBeUndefined();
+    });
+
+    it.each([
+      ["one that is ready for review", { ...pull, draft: false }],
+      ["one the mirror does not call a draft", pull],
+    ])("holds back a push to %s", (_what, pullRequest) => {
+      const refusal = pushRefusal(onPullRequest({ dryRun: true, pullRequest }));
+
+      expect(refusal?.code).toBe(RUN_PUSH_ERRORS.dryRunPush);
+      expect(refusal?.message).toContain("dry-run");
+      expect(refusal?.message).toContain(HEAD);
+    });
+
+    it("does not hold back anything outside dry-run, draft or not", () => {
+      expect(
+        pushRefusal(onPullRequest({ dryRun: false, pullRequest: { ...pull, draft: false } })),
+      ).toBeUndefined();
+      expect(
+        pushRefusal(onPullRequest({ pullRequest: { ...pull, draft: false } })),
+      ).toBeUndefined();
+    });
+
+    it("still refuses a fork first: a draft from a fork is read-only all the same", () => {
+      expect(
+        codeOf(
+          onPullRequest({
+            dryRun: true,
+            pullRequest: { ...pull, headRepository: "a-contributor/helios-firmware", draft: true },
+          }),
+        ),
+      ).toBe(RUN_PUSH_ERRORS.forkPullRequest);
+    });
+
+    it("is not asked of an issue run, whose own draft dry-run already forces", () => {
+      expect(pushRefusal(facts({ dryRun: true }))).toBeUndefined();
+    });
   });
 
   it("does not lend an issue run the pull request's branch", () => {

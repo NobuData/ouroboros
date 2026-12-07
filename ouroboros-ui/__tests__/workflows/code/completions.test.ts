@@ -96,6 +96,7 @@ describe("fixtures — each stage's options", () => {
       "backToQueue",
       "needsReview",
       "postReview",
+      "pushFixes",
     ]);
   });
 
@@ -124,6 +125,7 @@ describe("fixtures — each stage's options", () => {
     ["backToQueue", ["title", "description"]],
     ["needsReview", ["title", "description", "chain"]],
     ["postReview", ["title", "description", "chain"]],
+    ["pushFixes", ["title", "description", "chain"]],
   ])("offers only %s's options inside its call", (callee, expected) => {
     expect(labels(stage(`${callee}("implement", {\n      ¦`))).toEqual(expected);
   });

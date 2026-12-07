@@ -41,6 +41,7 @@ import {
   PULL_ROUTE,
   REQUEST_REVIEWERS_ROUTE,
   REVIEWS_ROUTE,
+  REVIEW_COMMENTS_ROUTE,
   UPDATE_COMMENT_ROUTE,
 } from "./github.pr";
 import { ISSUE_ROUTE } from "./github.write";
@@ -85,6 +86,17 @@ export interface RecordedPull {
   readonly reviewers: string[];
 }
 
+/** Who wrote something, as GitHub's payloads say it: a login and an `author_association`. */
+export interface RecordedVoice {
+  /** The login. */
+  readonly login: string;
+  /** GitHub's own word — `OWNER`, `MEMBER`, `COLLABORATOR`, `CONTRIBUTOR`, `NONE`, …. */
+  readonly association: string;
+}
+
+/** Who everything the provider posts is written by: the token's own account, a member. */
+export const RECORDED_SELF: RecordedVoice = { login: "ouroboros-bot", association: "MEMBER" };
+
 /** How a recording is set up. */
 export interface PrRecordingOptions {
   /** The strategies the repository allows. All three unless given. */
@@ -103,6 +115,16 @@ export interface PrRecording {
   push(branch: string, files: readonly RecordedFileChange[]): string;
   /** Open a PR directly, as a person would on github.com. Answers its number. */
   open(branch: string, title: string): number;
+  /**
+   * Somebody writes on a PR on github.com (FQ.3, #2116): a conversation comment, or — with
+   * `where` — an inline one. `line: null` is one GitHub shows as outdated. Answers its id.
+   */
+  say(
+    pull: number,
+    voice: RecordedVoice,
+    body: string,
+    where?: { readonly path: string; readonly line: number | null },
+  ): number;
   /** File an open issue. Answers its number. */
   openIssue(): number;
   /** What the repository holds. */
@@ -128,8 +150,30 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
   const branches = new Map<string, { sha: string; files: RecordedFileChange[] }[]>();
   const pulls = new Map<number, RecordedPull>();
   const issues = new Map<number, { state: "open" | "closed"; updated: string }>();
-  const comments: { id: number; issue: number; body: string }[] = [];
-  const reviews: { id: number; pull: number; body: string; event: string; inline: number }[] = [];
+  const comments: {
+    id: number;
+    issue: number;
+    body: string;
+    at: string;
+    voice: RecordedVoice;
+  }[] = [];
+  const reviews: {
+    id: number;
+    pull: number;
+    body: string;
+    event: string;
+    inline: number;
+    at: string;
+  }[] = [];
+  const inline: {
+    id: number;
+    pull: number;
+    path: string;
+    line: number | null;
+    body: string;
+    at: string;
+    voice: RecordedVoice;
+  }[] = [];
   let clock = Date.UTC(2026, 8, 24, 9, 0);
   let commits = 0;
   let refusal: Error | null = null;
@@ -198,6 +242,8 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
         repo: { full_name: `${SOURCE_LOGIN}/${SOURCE_REPO}` },
       },
       base: { ref: pull.base },
+      user: { login: RECORDED_SELF.login },
+      author_association: RECORDED_SELF.association,
       additions: files.reduce((sum, file) => sum + file.additions, 0),
       deletions: files.reduce((sum, file) => sum + file.deletions, 0),
       changed_files: files.length,
@@ -363,7 +409,31 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
 
         return comments
           .filter((comment) => comment.issue === Number(params.issue_number))
-          .map(({ id, issue, body }) => ({ id, body, html_url: commentUrl(issue, id) }));
+          .map(({ id, issue, body, at, voice }) => ({
+            id,
+            body,
+            html_url: commentUrl(issue, id),
+            created_at: at,
+            user: { login: voice.login },
+            author_association: voice.association,
+          }));
+
+      case REVIEW_COMMENTS_ROUTE:
+        find(params.pull_number);
+
+        return inline
+          .filter((comment) => comment.pull === Number(params.pull_number))
+          .map(({ id, pull, path, line, body, at, voice }) => ({
+            id,
+            body,
+            path,
+            line,
+            original_line: line ?? 1,
+            html_url: `${reviewUrl(pull, id)}-inline`,
+            created_at: at,
+            user: { login: voice.login },
+            author_association: voice.association,
+          }));
 
       case CREATE_COMMENT_ROUTE: {
         const pull = find(params.issue_number);
@@ -371,10 +441,12 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
           id: 7_000_000 + comments.length + 1,
           issue: pull.number,
           body: String(params.body),
+          at: tick(),
+          voice: RECORDED_SELF,
         };
 
         comments.push(comment);
-        pull.updated = tick();
+        pull.updated = comment.at;
 
         return {
           id: comment.id,
@@ -405,7 +477,14 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
 
         return reviews
           .filter((review) => review.pull === Number(params.pull_number))
-          .map(({ id, pull, body }) => ({ id, body, html_url: reviewUrl(pull, id) }));
+          .map(({ id, pull, body, at }) => ({
+            id,
+            body,
+            html_url: reviewUrl(pull, id),
+            submitted_at: at,
+            user: { login: RECORDED_SELF.login },
+            author_association: RECORDED_SELF.association,
+          }));
 
       case CREATE_REVIEW_ROUTE: {
         const pull = find(params.pull_number);
@@ -415,10 +494,23 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
           body: String(params.body),
           event: String(params.event),
           inline: (params.comments as unknown[]).length,
+          at: tick(),
         };
 
         reviews.push(review);
-        pull.updated = tick();
+        pull.updated = review.at;
+
+        for (const posted of params.comments as { path: string; line: number; body: string }[]) {
+          inline.push({
+            id: 9_000_000 + inline.length + 1,
+            pull: pull.number,
+            path: posted.path,
+            line: posted.line,
+            body: posted.body,
+            at: review.at,
+            voice: RECORDED_SELF,
+          });
+        }
 
         return { id: review.id, body: review.body, html_url: reviewUrl(pull.number, review.id) };
       }
@@ -516,6 +608,26 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
     },
     open(branch, title) {
       return openPull(branch, RECORDED_DEFAULT_BRANCH, title, null).number;
+    },
+    say(number, voice, body, where) {
+      const pull = find(number);
+      const at = tick();
+
+      pull.updated = at;
+
+      if (where === undefined) {
+        const id = 7_000_000 + comments.length + 1;
+
+        comments.push({ id, issue: pull.number, body, at, voice });
+
+        return id;
+      }
+
+      const id = 9_000_000 + inline.length + 1;
+
+      inline.push({ id, pull: pull.number, ...where, body, at, voice });
+
+      return id;
     },
     openIssue() {
       const number = nextNumber();

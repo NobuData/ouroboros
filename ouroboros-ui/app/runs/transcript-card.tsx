@@ -27,6 +27,7 @@ import {
   ENTRIES_LABEL,
   type EntryView,
   type FindingSeverity,
+  type FixTone,
   JUMP_TO_LATEST,
   LOADING_ENTRIES,
   NO_ENTRIES,
@@ -119,6 +120,15 @@ const FINDING_CLASS: Readonly<Record<FindingSeverity, string>> = {
   critical: "run-entry__severity run-entry__severity--critical",
   suggestion: "run-entry__severity run-entry__severity--suggestion",
   nit: "run-entry__severity run-entry__severity--nit",
+};
+
+/** A fix item's chip, by how the item stands (#2116). */
+const FIX_CLASS: Readonly<Record<FixTone, string>> = {
+  trusted: "run-entry__severity run-entry__severity--nit",
+  untrusted: "run-entry__severity run-entry__severity--untrusted",
+  fixed: "run-entry__severity run-entry__severity--fixed",
+  declined: "run-entry__severity run-entry__severity--nit",
+  needs_person: "run-entry__severity run-entry__severity--suggestion",
 };
 
 const RESULT_CLASS: Readonly<Record<NonNullable<EntryView["result"]>["tone"], string>> = {
@@ -439,6 +449,26 @@ const Entry = memo(function Entry({ entry, pulsing }: Readonly<{ entry: EntryVie
                   </li>
                 ))}
               </ul>
+            )}
+          </div>
+        )}
+
+        {entry.fixes !== null && (
+          <div className="run-entry__review">
+            {entry.fixes.empty !== null && <p className="run-entry__review-empty">{entry.fixes.empty}</p>}
+            {entry.fixes.lines.length > 0 && (
+              <ol aria-label={entry.fixes.title} className="run-entry__findings">
+                {entry.fixes.lines.map((line) => (
+                  <li className="run-entry__finding" key={line.number}>
+                    <div className="run-entry__finding-head">
+                      <span className="run-entry__finding-number">{line.number}.</span>
+                      <span className={FIX_CLASS[line.tone]}>{line.label}</span>
+                      <span className="run-entry__finding-where">{line.where}</span>
+                    </div>
+                    {line.body !== null && <p className="run-entry__finding-body">{line.body}</p>}
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
         )}

@@ -77,6 +77,11 @@ class ExecutionState:
             (AJ.3, #265). Cleared when a gate loops back.
         review: A review run's admitted findings, as JSON (FQ.2, #2115) — what its
             ``post_review`` terminal publishes, kept here so a restarted run still can.
+        fixes: A fix run's list and what became of it, as JSON (FQ.3, #2116): the numbered
+            items ``ouroboros-rest`` collected, the suggested changes applied, and — once
+            a model stage has answered — every item's outcome, which its ``push_fixes``
+            terminal reports. Kept here so every attempt, on any worker, works through the
+            same numbers.
     """
 
     position: str | None = None
@@ -88,6 +93,7 @@ class ExecutionState:
     attempt: int | None = None
     checks: dict[str, CheckResult] = field(default_factory=dict)
     review: dict[str, Any] | None = None
+    fixes: dict[str, Any] | None = None
 
     @classmethod
     def from_json(cls, stored: dict[str, Any] | None) -> ExecutionState:
@@ -107,6 +113,7 @@ class ExecutionState:
         stage_key = stored.get("stage_key")
         attempt = stored.get("attempt")
         review = stored.get("review")
+        fixes = stored.get("fixes")
         return cls(
             position=position if isinstance(position, str) else None,
             attempts=_counts(stored.get("attempts")),
@@ -117,6 +124,7 @@ class ExecutionState:
             attempt=attempt if isinstance(attempt, int) and attempt >= 1 else None,
             checks=checks_from_json(stored.get("checks")),
             review=review if isinstance(review, dict) else None,
+            fixes=fixes if isinstance(fixes, dict) else None,
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -135,6 +143,7 @@ class ExecutionState:
             "attempt": self.attempt,
             "checks": {name: result.to_json() for name, result in self.checks.items()},
             "review": self.review,
+            "fixes": self.fixes,
         }
 
     def move_to(self, position: str) -> None:

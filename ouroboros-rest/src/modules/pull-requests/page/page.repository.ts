@@ -223,6 +223,21 @@ export interface LoopReturnRow {
   readonly createdAt: Date;
 }
 
+/**
+ * A run started on the PR (FQ.1 #2114) — a review or a fix round — with what its finish said
+ * (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
+ */
+export interface SubjectRunRow {
+  readonly id: string;
+  readonly loopSeq: number;
+  readonly workflowTag: string;
+  readonly status: string;
+  readonly startedAt: Date;
+  readonly finishedAt: Date | null;
+  /** The payload of the run's finish event, or `null` while it has none. */
+  readonly finish: unknown;
+}
+
 /** What a new loop return records. */
 export interface NewLoopReturn {
   readonly prId: string;
@@ -382,6 +397,12 @@ export interface PageStore {
    * @returns Its loop returns, newest first.
    */
   loopReturns(prId: string): Promise<LoopReturnRow[]>;
+  /**
+   * @param organizationId - The workspace.
+   * @param prId - The PR.
+   * @returns The runs started on the PR, oldest first, each with its finish event's payload.
+   */
+  subjectRuns(organizationId: string, prId: string): Promise<SubjectRunRow[]>;
   /**
    * @param runId - The PR's run.
    * @returns Its ledger, whole and tagged `verify`.
@@ -887,6 +908,48 @@ export class PageRepository implements PageStore {
   /** @inheritdoc */
   async approvalById(approvalId: string): Promise<ApprovalRow | undefined> {
     return readApproval(this.database.db, (query) => query.where("a.id", "=", approvalId));
+  }
+
+  /** @inheritdoc */
+  async subjectRuns(organizationId: string, prId: string): Promise<SubjectRunRow[]> {
+    const runs = await this.database.db
+      .selectFrom("runs")
+      .select(["id", "loop_seq", "workflow_tag", "status", "started_at", "finished_at"])
+      .where("organization_id", "=", organizationId)
+      .where("pull_request_id", "=", prId)
+      .where("subject_type", "=", "pull_request")
+      .orderBy("started_at")
+      .orderBy("loop_seq")
+      .execute();
+
+    if (runs.length === 0) {
+      return [];
+    }
+
+    // A finish is the store's own line carrying an `outcome`; the newest one is how the run ended.
+    const finishes = await this.database.db
+      .selectFrom("run_events")
+      .select(["run_id", "payload"])
+      .where(
+        "run_id",
+        "in",
+        runs.map((run) => run.id),
+      )
+      .where("actor", "=", "system")
+      .where(sql<boolean>`payload ? 'outcome'`)
+      .orderBy("seq")
+      .execute();
+    const finishOf = new Map(finishes.map((row) => [row.run_id, row.payload]));
+
+    return runs.map((run) => ({
+      id: run.id,
+      loopSeq: run.loop_seq,
+      workflowTag: run.workflow_tag,
+      status: run.status,
+      startedAt: run.started_at,
+      finishedAt: run.finished_at,
+      finish: finishOf.get(run.id) ?? null,
+    }));
   }
 
   /** @inheritdoc */

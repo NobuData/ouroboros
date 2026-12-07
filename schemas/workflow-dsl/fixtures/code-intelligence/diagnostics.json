@@ -108,6 +108,8 @@
     ],
     "code_review · seeded": [],
     "code_review · unconfigured": [],
+    "fix_code · seeded": [],
+    "fix_code · unconfigured": [],
     "sabotage · references and an undeclared cycle": [
       {
         "severity": "warning",

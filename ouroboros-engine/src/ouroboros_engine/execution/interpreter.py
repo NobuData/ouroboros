@@ -68,6 +68,7 @@ import contextlib
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -80,7 +81,10 @@ from ouroboros_engine.code.clones import (
 from ouroboros_engine.code.repo import RefNotFoundError
 from ouroboros_engine.control_plane.client import ControlPlaneError
 from ouroboros_engine.control_plane.execution import (
+    DRY_RUN_PUSH,
     FinishOutcome,
+    FixCounts,
+    FixResolution,
     ReviewCounts,
     ReviewFinding,
     ReviewPublished,
@@ -88,6 +92,7 @@ from ouroboros_engine.control_plane.execution import (
 )
 from ouroboros_engine.control_plane.ingest import ChangeSet, StageReturn
 from ouroboros_engine.control_plane.transport import TransportError
+from ouroboros_engine.execution import fixes
 from ouroboros_engine.execution.build import BuildSettings, BuildWatcher, command_argv
 from ouroboros_engine.execution.checks import CheckResult, bound_tail
 from ouroboros_engine.execution.controls import Controls, RunAborted, Running
@@ -170,7 +175,13 @@ class _Run:
             model stages read the pull request's diff and answer with findings.
         review_diff: What the pull request changes, once fetched.
         turns: What the model has said in the attempt running now — where a review's
-            findings are read from.
+            findings and a fix run's resolutions are read from.
+        fixing: Whether the workflow ends at a ``push_fixes`` terminal (FQ.3, #2116): its
+            model stages work through the pull request's feedback and answer per item.
+        nothing_to_fix: The attempt running now was given no item it may act on, so no
+            model ran for it.
+        push_held: Why a push was held back without failing the run — dry-run on a pull
+            request that is not a draft (#2116) — or ``None``.
     """
 
     started: RunStarted
@@ -186,6 +197,9 @@ class _Run:
     reviewing: bool = False
     review_diff: ReviewDiff | None = None
     turns: list[ModelTurn] = field(default_factory=list)
+    fixing: bool = False
+    nothing_to_fix: bool = False
+    push_held: str | None = None
 
     def lose(self, code: str) -> None:
         """The run is no longer this worker's: stop writing and abort the attempt.
@@ -360,6 +374,26 @@ class Interpreter:
                 "This workflow ends at a `post_review` terminal, which reviews a pull "
                 "request, and this run is about an issue. Give its trigger the "
                 "`pull_request` subject.",
+            )
+            return
+        run.fixing = any(
+            isinstance(node.config, TermConfig) and node.config.action == "push_fixes"
+            for node in verdict.document.nodes
+        )
+        if run.fixing and (pull_request is None or run.reviewing):
+            # No feedback to collect and no branch to push to — or two readings of what the
+            # model stages are for. Said once here instead of at the terminal.
+            await self._end(
+                run,
+                "failed",
+                "This workflow ends at a `push_fixes` terminal, which fixes a pull request, "
+                + (
+                    "and this run is about an issue. Give its trigger the `pull_request` "
+                    "subject."
+                    if pull_request is None
+                    else "and also at a `post_review` terminal: a run either reviews a pull "
+                    "request or fixes it."
+                ),
             )
             return
         try:
@@ -606,12 +640,18 @@ class Interpreter:
                     return None
             if run.reviewing and outcome.status == "completed":
                 outcome = await self._collect_review(run, node, config, attempt)
+            if run.fixing and outcome.status == "completed":
+                outcome = await self._collect_fixes(run, node, config, attempt)
             correction = bool(run.controls.corrections)
             if outcome.status == "completed":
                 assert run.workspace is not None  # noqa: S101
                 await asyncio.to_thread(run.workspace.checkpoint, node.id, attempt)
                 await run.reporter.transition(node.id, "succeeded", attempt)
                 run.state.checks[node.id] = CheckResult(passed=True)
+                if run.nothing_to_fix:
+                    # Nothing was changed, so there is nothing to build or test: straight
+                    # to the terminal, which reports the list as it stands.
+                    return self._fix_terminal(run)
                 if not correction or attempt >= min(limit, MAX_ATTEMPT):
                     return await self._forward(run, node)
             else:
@@ -677,6 +717,19 @@ class Interpreter:
             diff = await self._review_diff(run, node.id, attempt)
             instructions, data = OUTPUT_CONTRACT, review_data(diff)
         run.turns = []
+        run.nothing_to_fix = False
+        if run.fixing:
+            collected = await self._feedback(run, node.id, attempt)
+            if not any(fixes.actionable(item) for item in collected["items"]):
+                # Every item is an untrusted author's, or there is none: no model runs.
+                run.nothing_to_fix = True
+                return StageOutcome(status="completed")
+            instructions = fixes.OUTPUT_CONTRACT
+            data = fixes.feedback_data(
+                collected["items"],
+                {int(number): note for number, note in collected["applied"].items()},
+                collected["omitted"],
+            )
         prompt = render_prompt(
             config,
             started.issue_number,
@@ -925,8 +978,14 @@ class Interpreter:
         Raises:
             RunAborted: A person aborted the run while the job was live.
         """
-        if not await self._publish(run, node.id):
+        # A fix run builds on a branch of its own, so an unverified commit never reaches the
+        # pull request (FQ.3, #2116); every other run builds the one branch it pushes.
+        if not await self._publish(run, node.id, verification=run.fixing):
             return None
+        if run.fixing and run.push_held is not None:
+            # Dry-run held the push back, so there is no commit on the host to build and
+            # nothing this run may push later either: straight to the terminal, which says so.
+            return self._fix_terminal(run)
         resumed = run.state.mid_stage(node.id)
         attempt = (
             (run.state.attempt or 1)
@@ -958,7 +1017,8 @@ class Interpreter:
                 node,
                 attempt,
                 f"build_branch_unpublished: stage `{node.id}` builds the run's pushed "
-                "branch, and nothing has been pushed.",
+                "branch, and nothing has been pushed."
+                + (f" {run.push_held}" if run.push_held else ""),
             )
 
         outcome = await BuildWatcher(
@@ -1229,6 +1289,9 @@ class Interpreter:
         if config.action == "post_review":
             await self._post_review(run, node)
             return
+        if config.action == "push_fixes":
+            await self._push_fixes(run, node)
+            return
         if config.action == "needs_review":
             await self._finish_with_pull_request(
                 run,
@@ -1420,6 +1483,259 @@ class Interpreter:
             workspace, run.workspace = run.workspace, None
             await asyncio.to_thread(workspace.finish, "abandoned")
 
+    # --- a fix run (FQ.3, #2116) ------------------------------------------------------------
+
+    def _fix_terminal(self, run: _Run) -> str:
+        """The ``push_fixes`` terminal of a fix run's workflow.
+
+        Args:
+            run: The execution, with its graph.
+
+        Returns:
+            The terminal's node id — the first in document order, when there are several.
+        """
+        assert run.graph is not None  # noqa: S101
+        return next(
+            node.id
+            for node in run.graph.document.nodes
+            if isinstance(node.config, TermConfig)
+            and node.config.action == "push_fixes"
+        )
+
+    async def _feedback(
+        self, run: _Run, stage_key: str, attempt: int
+    ) -> dict[str, Any]:
+        """The pull request's feedback — the fix run's ``collect``, done once per run.
+
+        ``ouroboros-rest`` reads the description, the review comments and the conversation
+        and answers one numbered list, each item tiered by its author's trust. The list is
+        kept in the run's state, so a later attempt — after a failed build, or on another
+        worker — works through the same numbers. Suggested diffs that still apply are put
+        into the working tree here, once, as written.
+
+        Args:
+            run: The execution, about a pull request.
+            stage_key: The model stage about to read the list.
+            attempt: Its attempt.
+
+        Returns:
+            The run's fix state: the items, what was applied, and how many did not fit.
+
+        Raises:
+            ControlPlaneError: ``ouroboros-rest`` refused the read.
+        """
+        if run.state.fixes is not None:
+            return run.state.fixes
+        workspace, pull_request = run.workspace, run.started.pull_request
+        assert workspace is not None and pull_request is not None  # noqa: S101
+        collected = await run.reporter.feedback()
+        items = [item.model_dump() for item in collected.items]
+        applied = await asyncio.to_thread(
+            fixes.apply_suggestions, workspace.path, items
+        )
+        run.state.fixes = {
+            "round": collected.round,
+            "omitted": collected.omitted,
+            "items": items,
+            "applied": {str(number): note for number, note in applied.items()},
+        }
+        await self._save(run)
+        untrusted = sum(1 for item in items if not fixes.actionable(item))
+        await run.reporter.note(
+            stage_key,
+            attempt,
+            f"Collected {len(items)} item{'' if len(items) == 1 else 's'} of feedback on "
+            f"pull request #{pull_request.number} (fix round {collected.round}): "
+            f"{len(items) - untrusted} to work through, {untrusted} by an untrusted author "
+            f"and not acted on, {len(applied)} suggested "
+            f"change{'' if len(applied) == 1 else 's'} applied as written."
+            + (
+                f" {collected.omitted} older comments did not fit in the list."
+                if collected.omitted
+                else ""
+            ),
+            payload={
+                "feedback": {
+                    "round": collected.round,
+                    "omitted": collected.omitted,
+                    "applied": sorted(applied),
+                    "items": [
+                        {
+                            key: item[key]
+                            for key in (
+                                "number",
+                                "source",
+                                "author",
+                                "trust",
+                                "path",
+                                "line",
+                                "outdated",
+                                "body",
+                            )
+                        }
+                        for item in items
+                    ],
+                }
+            },
+        )
+        return run.state.fixes
+
+    async def _collect_fixes(
+        self, run: _Run, node: WorkflowNode, config: LlmConfig, attempt: int
+    ) -> StageOutcome:
+        """Read a completed fix attempt's resolutions and give every item one outcome.
+
+        The outcomes are written to the transcript here, whether or not anything is posted
+        later — under dry-run this entry is where a person reads them — and stored in the
+        run's state for the ``push_fixes`` terminal.
+
+        Args:
+            run: The execution.
+            node: The model stage that just completed.
+            config: Its config, for the alias when no model turn named a model.
+            attempt: The attempt.
+
+        Returns:
+            ``completed``; ``failed`` when the answer holds no readable resolutions, so the
+            stage's own retry bound decides what follows.
+        """
+        state = run.state.fixes
+        assert state is not None  # noqa: S101 - _attempt collected before the model ran
+        resolutions: list[fixes.Resolution] = []
+        if not run.nothing_to_fix:
+            try:
+                resolutions = fixes.parse_resolutions([turn.text for turn in run.turns])
+            except fixes.ResolutionsError as unread:
+                await run.reporter.note(
+                    node.id, attempt, f"The run's answer could not be used: {unread}."
+                )
+                return StageOutcome(
+                    status="failed",
+                    error=f"the fix resolutions could not be read: {unread}",
+                )
+        started = run.started
+        applied = {int(number): note for number, note in state["applied"].items()}
+        settled = fixes.settle(state["items"], applied, resolutions)
+        counts = fixes.count(settled)
+        state.update(
+            stage_key=node.id,
+            attempt=attempt,
+            model=next(
+                (turn.model_id for turn in reversed(run.turns) if turn.model_id),
+                stage_model(config, started.model, started.task_models),
+            ),
+            settled=settled,
+        )
+        await run.reporter.note(
+            node.id,
+            attempt,
+            (
+                "No item of the feedback may be acted on, so no model ran: "
+                if run.nothing_to_fix
+                else "The fix round accounted for every item: "
+            )
+            + fixes.counts_sentence(counts)
+            + ".",
+            payload={"fixes": {"counts": counts, "resolutions": settled}},
+        )
+        return StageOutcome(status="completed")
+
+    async def _push_fixes(self, run: _Run, node: WorkflowNode) -> None:
+        """Push the run's fixes, report per item, and finish — the ``push_fixes`` terminal.
+
+        One push to the pull request's own head branch, through the same publisher and the
+        same grant every run's push takes — never forced, and held back under dry-run unless
+        the pull request is a draft. Then ``ouroboros-rest`` leaves one comment listing every
+        item as fixed, declined, needing a person or not acted on — or nothing, under
+        dry-run. The pull request is never closed and its branch never deleted: neither call
+        exists on this path.
+
+        The run finishes ``needs_human`` when an item needs a person — which files the
+        Needs-you card — and ``review`` otherwise, with its items counted and whether it
+        pushed, which is what the terminal's ``chain`` reads.
+
+        Args:
+            run: The execution.
+            node: The terminal.
+        """
+        state = run.state.fixes
+        pull_request = run.started.pull_request
+        if state is None or "settled" not in state or pull_request is None:
+            await self._end(
+                run,
+                "failed",
+                f"`{node.id}` pushes a fix round, and no model stage before it worked "
+                "through the pull request's feedback.",
+                node.id,
+            )
+            return
+        assert run.workspace is not None  # noqa: S101
+        await self._before_finish(run, node.id)
+        await asyncio.to_thread(run.workspace.checkpoint, node.id)
+        # A run whose build stages published to its verification branch promotes exactly
+        # those commits; one with no build stage pushes straight to the pull request.
+        verified = run.push_held is None and run.workspace.published() is not None
+        if run.push_held is None and not await self._publish(
+            run, node.id, promote=verified
+        ):
+            return
+        pushed = (
+            run.workspace.published()
+            if self._publisher is not None and run.push_held is None
+            else None
+        )
+        settled: list[dict[str, Any]] = state["settled"]
+        counts = fixes.count(settled)
+        said = (
+            f"pushed {pushed[:7]} to pull request #{pull_request.number}"
+            if pushed is not None
+            else f"nothing was pushed to pull request #{pull_request.number}"
+            + (" (held back by dry-run)" if run.push_held else "")
+        )
+        outcome: FinishOutcome = "needs_human" if counts["needs_person"] else "review"
+        try:
+            reported = await run.reporter.fix_report(
+                pushed,
+                state["model"],
+                [FixResolution.model_validate(entry) for entry in settled],
+                state["omitted"],
+            )
+            said += "; " + (
+                "its report was posted as one comment"
+                if reported.published
+                else "no comment was posted because the repository is in dry-run — the "
+                "outcomes are in this transcript"
+            )
+        except ControlPlaneError as refused:
+            outcome = "failed"
+            said += f"; the fix report could not be posted: {_refusal_text(refused)}"
+        await run.reporter.note(
+            state["stage_key"], state["attempt"], f"{said[0].upper()}{said[1:]}."
+        )
+        waiting = [
+            str(entry["number"])
+            for entry in settled
+            if entry["outcome"] == "needs_person"
+        ]
+        lead = (
+            f"{len(waiting)} item{'' if len(waiting) == 1 else 's'} of the feedback on pull "
+            f"request #{pull_request.number} need{'s' if len(waiting) == 1 else ''} a person "
+            f"(#{', #'.join(waiting)}). "
+            if waiting and outcome != "failed"
+            else ""
+        )
+        await run.reporter.finish(
+            outcome,
+            f"{lead}The workflow reached `{node.id}`: {fixes.counts_sentence(counts)}; {said}.",
+            node.id,
+            fixes=FixCounts(**counts) if outcome != "failed" else None,
+            pushed=(pushed is not None) if outcome != "failed" else None,
+        )
+        workspace, run.workspace = run.workspace, None
+        await asyncio.to_thread(
+            workspace.finish, "pushed" if pushed is not None else "abandoned"
+        )
+
     async def _finish_with_pull_request(
         self,
         run: _Run,
@@ -1457,6 +1773,7 @@ class Interpreter:
             reason = (
                 f"{lead}; {'pushed to' if pushed else 'nothing was pushed to'} pull request "
                 f"#{pull_request.number}: {pull_request.url}."
+                + (" The push was held back by dry-run." if run.push_held else "")
             )
         elif self._publisher is not None:
             opened = await self._open_pull_request(run, node.id)
@@ -1468,16 +1785,31 @@ class Interpreter:
             workspace, run.workspace = run.workspace, None
             await asyncio.to_thread(workspace.finish, "pushed")
 
-    async def _publish(self, run: _Run, stage_key: str) -> bool:
+    async def _publish(
+        self,
+        run: _Run,
+        stage_key: str,
+        *,
+        verification: bool = False,
+        promote: bool = False,
+    ) -> bool:
         """Push the run branch, when there is a publisher and something new to push (DI.2).
 
         A refusal — here or by ``ouroboros-rest`` — or a host failure finishes the run
         ``failed`` with the reason and **keeps the tree**: it is closed, not abandoned, so a
         restarted run publishes the same checkpoints again.
 
+        One refusal is not a failure: ``dry_run_push`` (FQ.3, #2116) — the repository is in
+        dry-run and the pull request is not a draft. The push is held back, the reason is
+        kept on the run, and the walk goes on with nothing pushed.
+
         Args:
             run: The execution.
             stage_key: The stage the publish happens at.
+            verification: Push to the fix run's own verification branch instead of the pull
+                request's head branch — what its build stages build.
+            promote: After publishing to the verification branch, push the same commits to
+                the pull request's head branch — the fix terminal's one push there.
 
         Returns:
             ``True`` to go on; ``False`` when the run was finished.
@@ -1487,9 +1819,20 @@ class Interpreter:
         assert run.workspace is not None  # noqa: S101
         try:
             await self._publisher.publish(
-                run.workspace, _publish_run(run), run.reporter
+                run.workspace,
+                _publish_run(run, verification=verification or promote),
+                run.reporter,
             )
+            if promote:
+                await self._publisher.promote(
+                    run.workspace, _publish_run(run), run.reporter
+                )
         except PublishError as failed:
+            if failed.code == DRY_RUN_PUSH and run.started.pull_request is not None:
+                # Dry-run allows a push only to a draft pull request (#2116). Held back, not
+                # failed: the run finishes with nothing pushed and says so.
+                run.push_held = failed.reason
+                return True
             await self._before_finish(run, stage_key)
             await run.reporter.finish("failed", failed.reason[:500], stage_key)
             workspace, run.workspace = run.workspace, None
@@ -1595,11 +1938,26 @@ class Interpreter:
         await run.controls.settle()
 
 
-def _publish_run(run: _Run) -> PublishRun:
+def verification_branch(started: RunStarted) -> str:
+    """The branch a fix run builds on before anything reaches its pull request (FQ.3, #2116).
+
+    Args:
+        started: What ``start`` answered.
+
+    Returns:
+        ``ouro/run-<run>-<pull request number>`` — a run branch like any other run's, which
+        the control plane grants to this run and to no other.
+    """
+    return f"ouro/run-{started.run_id}-{started.issue_number}"
+
+
+def _publish_run(run: _Run, *, verification: bool = False) -> PublishRun:
     """What the branch publisher writes about this run.
 
     Args:
         run: The execution, with its graph.
+        verification: Publish to the run's own verification branch rather than to the
+            pull request's head branch.
 
     Returns:
         The issue, the branch, the pin, the alias per model stage and the co-author.
@@ -1612,6 +1970,22 @@ def _publish_run(run: _Run) -> PublishRun:
         if isinstance(node.config, LlmConfig)
     }
     pull_request = started.pull_request
+    if verification and pull_request is not None:
+        return PublishRun(
+            run_id=started.run_id,
+            issue_number=started.issue_number,
+            issue_title=started.issue_title,
+            branch=verification_branch(started),
+            # A run branch, held to the ``ouro/run-`` rule — but still refused for a fork,
+            # whose pull request could never receive what was verified.
+            pull_request=False,
+            fork=pull_request.fork,
+            workflow_tag=started.workflow.tag,
+            workflow_version=started.workflow.version,
+            default_alias=started.model,
+            aliases=aliases,
+            started_by=started.started_by,
+        )
     return PublishRun(
         run_id=started.run_id,
         issue_number=started.issue_number,

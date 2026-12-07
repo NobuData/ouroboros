@@ -83,7 +83,9 @@ from ouroboros_engine.control_plane.contract import (
 )
 from ouroboros_engine.control_plane.execution import (
     RUN_CHECKPOINT_PATH,
+    RUN_FEEDBACK_PATH,
     RUN_FINISH_PATH,
+    RUN_FIX_REPORT_PATH,
     RUN_HEARTBEAT_PATH,
     RUN_PULL_REQUEST_PATH,
     RUN_PUSH_PATH,
@@ -92,7 +94,11 @@ from ouroboros_engine.control_plane.execution import (
     RUN_START_PATH,
     CheckpointRequest,
     CheckpointSaved,
+    FeedbackCollected,
+    FeedbackRequest,
     FinishRunRequest,
+    FixReported,
+    FixReportRequest,
     HeartbeatAccepted,
     HeartbeatRequest,
     PullRequestOpened,
@@ -967,6 +973,66 @@ class ControlPlaneClient:
                 the run no longer this worker's.
         """
         return _read(status, body, PullRequestOpened)
+
+    # --- a fix run's feedback and report (FQ.3, #2116) ---------------------------------------
+
+    def feedback_request(self, run: str, body: FeedbackRequest) -> ControlPlaneRequest:
+        """Build the request that collects the feedback on a run's pull request.
+
+        Args:
+            run: The run.
+            body: The epoch, keyed.
+
+        Returns:
+            The request to send.
+        """
+        return self._write("POST", RUN_FEEDBACK_PATH.format(id=run), body)
+
+    def read_feedback_collected(
+        self, status: int, body: dict[str, Any]
+    ) -> FeedbackCollected:
+        """Read the answer to a feedback request.
+
+        Args:
+            status: The HTTP status.
+            body: The parsed JSON body.
+
+        Returns:
+            The numbered list.
+
+        Raises:
+            ControlPlaneError: ``ouroboros-rest`` refused the request.
+        """
+        return _read(status, body, FeedbackCollected)
+
+    def fix_report_request(
+        self, run: str, body: FixReportRequest
+    ) -> ControlPlaneRequest:
+        """Build the request that reports a fix run per item.
+
+        Args:
+            run: The run.
+            body: Every item's outcome and the pushed commit, keyed.
+
+        Returns:
+            The request to send.
+        """
+        return self._write("POST", RUN_FIX_REPORT_PATH.format(id=run), body)
+
+    def read_fix_reported(self, status: int, body: dict[str, Any]) -> FixReported:
+        """Read the answer to a fix report.
+
+        Args:
+            status: The HTTP status.
+            body: The parsed JSON body.
+
+        Returns:
+            What reached the host — or why nothing did.
+
+        Raises:
+            ControlPlaneError: ``ouroboros-rest`` refused the request.
+        """
+        return _read(status, body, FixReported)
 
     # --- a review run's findings (FQ.2, #2115) ----------------------------------------------
 

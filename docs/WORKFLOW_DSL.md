@@ -270,13 +270,16 @@ treatment and the code view, which is an honest thing for them to buy.
 | `back_to_queue` | `{}` — closed and empty |
 | `needs_review` | `{ chain?: slug }` — closed |
 | `post_review` | `{ chain?: slug }` — closed. Posts the run's review findings on the pull request the run is about — one comment-only review, one summary — and ends; nothing is pushed or opened. There is no option for the review's event: it is always a comment (FQ.2, #2115). A run of it that is not about a pull request fails. |
+| `push_fixes` | `{ chain?: slug }` — closed. Pushes the run's fixes to the pull request the run is about — one push to its head branch, never forced — leaves one comment listing every feedback item as fixed, declined, needing a person or not acted on, and ends. The run's model stages are handed the pull request's feedback as a numbered, trust-tiered list and answer per item; its build stages build on the run's own `ouro/run-…` branch, so nothing reaches the pull request before its gate is green. There is no option to force, close or delete (FQ.3, #2116). A run of it that is not about a pull request fails, as does a document that also has a `post_review` terminal. |
 
 **`chain` — the workflow a terminal starts on its pull request** (FQ.2, #2115). A slug
 (`^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64) naming another workflow of the workspace. When a run finishes
 at the terminal, `ouroboros-rest` (`ingest/run-chain.service.ts`) queues that workflow: for
 `open_pr_automerge` and `needs_review`, on the draft pull request the run opened; for
 `post_review`, on the pull request it reviewed, and only when the review kept at least one
-`critical` or `suggestion` finding. `back_to_queue` reaches no pull request and has no chain. The
+`critical` or `suggestion` finding — and at most three times per pull request, after which it
+queues nothing and raises a `fix_round_limit` decision (FQ.3, #2116); for `push_fixes`, on the
+pull request it fixed, and only when the run pushed. `back_to_queue` reaches no pull request and has no chain. The
 slug is a validated string, never a foreign key (decision **P7**): whether the workflow exists, is
 published and takes a `pull_request` subject is decided when the chain is followed, from **the
 version the run is pinned to**, and a chain that cannot be followed is skipped with a line on the

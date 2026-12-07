@@ -328,6 +328,37 @@ export class RunExecutionRepository {
   }
 
   /**
+   * How many runs of one workflow a pull request has had — the fix round's number, and what the
+   * round limit counts (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
+   *
+   * Every run counts, however it ended and whoever started it: a round that failed halfway still
+   * spent a round, and a limit that a failed run did not count toward would not bound a loop.
+   *
+   * @param writer - The connection.
+   * @param organizationId - The workspace.
+   * @param pullRequestId - `pull_requests.id`.
+   * @param workflowTag - The workflow's slug.
+   * @returns The number of runs about the pull request pinned to that workflow.
+   */
+  async pullRequestRuns(
+    writer: Writer,
+    organizationId: string,
+    pullRequestId: string,
+    workflowTag: string,
+  ): Promise<number> {
+    const row = await writer
+      .selectFrom("runs")
+      .select((eb) => eb.fn.countAll<string>().as("total"))
+      .where("organization_id", "=", organizationId)
+      .where("pull_request_id", "=", pullRequestId)
+      .where("subject_type", "=", "pull_request")
+      .where("workflow_tag", "=", workflowTag)
+      .executeTakeFirstOrThrow();
+
+    return Number(row.total);
+  }
+
+  /**
    * The issue's body and labels, as the canonical ticket holds them — the GitHub-sourced ticket
    * mirroring the run's repository and issue number, the same match the queue claim names its
    * ticket by.

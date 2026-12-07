@@ -15,7 +15,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest
-  version: "0.43.20"
+  version: "0.43.21"
   summary: The public API of Ouroboros — the only boundary between the browser and everything behind it.
   description: |-
     The **communications layer** of
@@ -49033,13 +49033,100 @@ components:
         note:
           type: [string, "null"]
 
+    PrSubjectRun:
+      type: object
+      title: PrSubjectRun
+      description: |-
+        One run started on a PR — a review or a fix round (#2116, added in 0.43.21). `kind` is
+        read from what the run's finish carried: findings make it a `review`, fix outcomes a
+        `fix`; a run still in flight, or one of another workflow, is `other`.
+      additionalProperties: false
+      required:
+        [id, loopSeq, workflowTag, status, startedAt, finishedAt, kind, findings, fixes, pushed]
+      properties:
+        id:
+          type: string
+          format: uuid
+        loopSeq:
+          type: integer
+          minimum: 1
+          description: The run's number — `loop #1851`.
+        workflowTag:
+          type: string
+          description: The workflow it ran — `code-review`, `fix-code`.
+        status:
+          type: string
+          description: The run's status, as it stands.
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Null while the run is in flight.
+        kind:
+          type: string
+          enum: [review, fix, other]
+        findings:
+          description: A review's findings by severity, or null.
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [critical, suggestion, nit]
+              properties:
+                critical: { type: integer, minimum: 0 }
+                suggestion: { type: integer, minimum: 0 }
+                nit: { type: integer, minimum: 0 }
+            - type: "null"
+        fixes:
+          description: A fix round's items by outcome, or null.
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [fixed, declined, needsPerson, untrusted]
+              properties:
+                fixed: { type: integer, minimum: 0 }
+                declined: { type: integer, minimum: 0 }
+                needsPerson: { type: integer, minimum: 0 }
+                untrusted:
+                  type: integer
+                  minimum: 0
+                  description: Items by an untrusted author — listed and not acted on.
+            - type: "null"
+        pushed:
+          type: [boolean, "null"]
+          description: Whether a fix round pushed to the PR's branch; null when its finish did not say.
+      example:
+        id: 5eed0009-0000-4000-8000-000000001852
+        loopSeq: 1852
+        workflowTag: fix-code
+        status: review
+        startedAt: "2026-12-06T14:20:00.000Z"
+        finishedAt: "2026-12-06T14:31:00.000Z"
+        kind: fix
+        findings: null
+        fixes: { fixed: 3, declined: 0, needsPerson: 0, untrusted: 1 }
+        pushed: true
+
     PullRequestPage:
       type: object
       title: PullRequestPage
       description: Every region of mockup 12's PR Verification page.
       additionalProperties: false
       required:
-        [pullRequest, revisions, gates, criteria, files, thread, plan, spend, review, loopReturn]
+        [
+          pullRequest,
+          revisions,
+          runs,
+          gates,
+          criteria,
+          files,
+          thread,
+          plan,
+          spend,
+          review,
+          loopReturn,
+        ]
       properties:
         pullRequest:
           $ref: "#/components/schemas/PullRequestHead"
@@ -49048,6 +49135,14 @@ components:
           description: Oldest first, each with its own snapshot.
           items:
             $ref: "#/components/schemas/PrRevision"
+        runs:
+          type: array
+          description: |-
+            The runs started on this PR — its reviews and fix rounds — oldest first (#2116,
+            added in 0.43.21). What the revision cycle draws between revisions: *review → fix →
+            review*. Empty for a PR nothing was run on.
+          items:
+            $ref: "#/components/schemas/PrSubjectRun"
         gates:
           description: The latest revision's snapshot, or null with no revision.
           oneOf:
@@ -65432,9 +65527,9 @@ components:
       description: |-
         What a workflow does when it finishes, from its definition's `term` nodes — the second
         half of the rail caption. The words the rail prints for these are `auto-merge`,
-        `needs review`, `review` and `back to queue`, already composed into `caption`.
-        `post_review` was added in 0.43.20.
-      enum: [open_pr_automerge, needs_review, post_review, back_to_queue]
+        `needs review`, `review`, `fixes pushed` and `back to queue`, already composed into
+        `caption`. `post_review` was added in 0.43.20, `push_fixes` in 0.43.21.
+      enum: [open_pr_automerge, needs_review, post_review, push_fixes, back_to_queue]
       examples: [open_pr_automerge]
 
     WorkflowRailEntry:

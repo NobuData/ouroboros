@@ -54,6 +54,7 @@ const ENDING_PHRASES: Readonly<Record<string, string>> = {
   needs_review: "human review (`needs_review`)",
   back_to_queue: "the queue (`back_to_queue`)",
   post_review: "a posted review (`post_review`)",
+  push_fixes: "pushed fixes (`push_fixes`)",
 };
 
 /** What the dialog says when there is nothing to promote. */

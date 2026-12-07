@@ -12,6 +12,8 @@
  * branch_mismatch         409      the branch is not the run's own (`runs.branch_name`)
  * not_a_run_branch        409      the run's branch is not under `ouro/run-*`
  * fork_pull_request       409      the run's pull request comes from a fork — read-only (#2114)
+ * dry_run_push            409      the repository is in dry-run and the pull request is not a
+ *                                  draft (#2116) — the engine skips the push, it does not fail
  * default_branch          409      the branch is the repository's default branch
  * changes_not_evaluated   409      the guardrail service has not judged this change-set
  * guardrail_blocking      409      a check failed in `block` mode
@@ -29,6 +31,7 @@ export const RUN_PUSH_ERRORS = {
   branchMismatch: "branch_mismatch",
   notARunBranch: "not_a_run_branch",
   forkPullRequest: "fork_pull_request",
+  dryRunPush: "dry_run_push",
   defaultBranch: "default_branch",
   changesNotEvaluated: "changes_not_evaluated",
   guardrailBlocking: "guardrail_blocking",
@@ -189,5 +192,27 @@ export function branchCheckFailed(branch: string, failure: string): UpstreamErro
     RUN_PUSH_ERRORS.branchCheckFailed,
     `A push of ${branch} was refused: GitHub could not be asked whether the branch is protected (${failure}).`,
     { branch, failure },
+  );
+}
+
+/**
+ * `409` — the repository is in dry-run and the pull request is not a draft (FQ.3,
+ * [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
+ *
+ * Dry-run lets a loop write to the host only as a draft: the pull requests it opens are drafts,
+ * and a push to somebody's pull request is allowed on the same terms. A pull request that is
+ * ready for review is one a person may merge, so a run does not move its head under dry-run.
+ *
+ * Not a failure of the run: the engine finishes it with nothing pushed.
+ *
+ * @param branch - The pull request's head branch.
+ * @returns The error to throw.
+ */
+export function dryRunPush(branch: string): ConflictError {
+  return new ConflictError(
+    RUN_PUSH_ERRORS.dryRunPush,
+    `The push of ${branch} was held back: the repository is in dry-run, which allows a push ` +
+      "only to a draft pull request, and this pull request is not a draft.",
+    { branch },
   );
 }

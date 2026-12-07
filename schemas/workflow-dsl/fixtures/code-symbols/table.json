@@ -136,6 +136,11 @@
           "label": "postReview",
           "kind": "function",
           "symbol": "stage.postReview"
+        },
+        {
+          "label": "pushFixes",
+          "kind": "function",
+          "symbol": "stage.pushFixes"
         }
       ]
     },
@@ -534,6 +539,26 @@
           "label": "chain",
           "kind": "property",
           "symbol": "stage.postReview.chain"
+        }
+      ]
+    },
+    {
+      "scope": "stage.pushFixes.options",
+      "completions": [
+        {
+          "label": "title",
+          "kind": "property",
+          "symbol": "stage.pushFixes.title"
+        },
+        {
+          "label": "description",
+          "kind": "property",
+          "symbol": "stage.pushFixes.description"
+        },
+        {
+          "label": "chain",
+          "kind": "property",
+          "symbol": "stage.pushFixes.chain"
         }
       ]
     },
@@ -1917,6 +1942,80 @@
         }
       ],
       "doc": "The workflow queued on the reviewed pull request when the review kept at least one critical or suggestion finding: `fix-code` after `code-review`. A clean review, or one with nits only, queues nothing. Absent, nothing is queued."
+    },
+    {
+      "symbol": "stage.pushFixes",
+      "signature": [
+        {
+          "text": "pushFixes",
+          "role": "name"
+        },
+        {
+          "text": "(id: ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        },
+        {
+          "text": ", options)",
+          "role": "text"
+        }
+      ],
+      "doc": "Where a run ends. Options are per action and closed, so adding one is an edit to this file rather than a field that quietly appears."
+    },
+    {
+      "symbol": "stage.pushFixes.title",
+      "signature": [
+        {
+          "text": "title",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ]
+    },
+    {
+      "symbol": "stage.pushFixes.description",
+      "signature": [
+        {
+          "text": "description",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ]
+    },
+    {
+      "symbol": "stage.pushFixes.chain",
+      "signature": [
+        {
+          "text": "chain",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ],
+      "doc": "The workflow queued on the pull request once this terminal has pushed the run's fixes to its head branch: `code-review` after `fix-code`, so the new head is reviewed again. A run that pushed nothing queues nothing. Absent, nothing is queued."
     },
     {
       "symbol": "permissions.pushFixup",

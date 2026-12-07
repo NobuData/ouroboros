@@ -142,6 +142,20 @@ export const RUN_PULL_REQUEST_ROUTE = ":id/pull-request";
  */
 export const RUN_REVIEW_ROUTE = ":id/review";
 
+/**
+ * Collecting what was written on the pull request a run is about (FQ.3,
+ * [#2116](https://github.com/NobuData/ouroboros/issues/2116)): its description, review comments
+ * and conversation as one numbered list, each item with its author's trust. A read of the host.
+ */
+export const RUN_FEEDBACK_ROUTE = ":id/feedback";
+
+/**
+ * Reporting a fix run's outcome per item (FQ.3,
+ * [#2116](https://github.com/NobuData/ouroboros/issues/2116)): one comment on the pull request,
+ * edited in place — or nothing under dry-run — and the mirror brought up to the pushed head.
+ */
+export const RUN_FIX_REPORT_ROUTE = ":id/fix-report";
+
 /** The lease, as the engine calls it: `/internal/credentials/lease`. */
 export const INTERNAL_LEASE_PATH = `/${CREDENTIALS_PATH}/${LEASE_ROUTE}`;
 
@@ -207,6 +221,12 @@ export const INTERNAL_RUN_PULL_REQUEST_PATH = `/${RUNS_PATH}/${RUN_PULL_REQUEST_
 
 /** Publishing one review run's findings: `/internal/runs/:id/review` (#2115). */
 export const INTERNAL_RUN_REVIEW_PATH = `/${RUNS_PATH}/${RUN_REVIEW_ROUTE}`;
+
+/** Collecting a pull request's feedback for a run: `/internal/runs/:id/feedback` (#2116). */
+export const INTERNAL_RUN_FEEDBACK_PATH = `/${RUNS_PATH}/${RUN_FEEDBACK_ROUTE}`;
+
+/** Reporting a fix run's outcome per item: `/internal/runs/:id/fix-report` (#2116). */
+export const INTERNAL_RUN_FIX_REPORT_PATH = `/${RUNS_PATH}/${RUN_FIX_REPORT_ROUTE}`;
 
 /**
  * The research tool surface's controller path (CL.1,
@@ -367,6 +387,8 @@ export const INTERNAL_PATHS = [
   INTERNAL_RUN_BUILD_CANCEL_PATH,
   INTERNAL_RUN_PULL_REQUEST_PATH,
   INTERNAL_RUN_REVIEW_PATH,
+  INTERNAL_RUN_FEEDBACK_PATH,
+  INTERNAL_RUN_FIX_REPORT_PATH,
   INTERNAL_RESEARCH_TOOL_PATH,
   INTERNAL_INVESTIGATION_START_PATH,
   INTERNAL_INVESTIGATION_CHECKPOINT_PATH,

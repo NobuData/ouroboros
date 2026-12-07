@@ -56,6 +56,7 @@ export const STAGE_CALLEES = [
   "backToQueue",
   "needsReview",
   "postReview",
+  "pushFixes",
 ] as const;
 
 /** One of the stage-call names. */
@@ -73,6 +74,7 @@ export const TERM_CALLEES = {
   back_to_queue: "backToQueue",
   needs_review: "needsReview",
   post_review: "postReview",
+  push_fixes: "pushFixes",
 } as const satisfies Record<TermConfig["action"], StageCallee>;
 
 /**
@@ -199,6 +201,7 @@ export const STAGE_OPTIONS = {
   backToQueue: [...COMMON_OPTIONS],
   needsReview: [...COMMON_OPTIONS, CHAIN_OPTION],
   postReview: [...COMMON_OPTIONS, CHAIN_OPTION],
+  pushFixes: [...COMMON_OPTIONS, CHAIN_OPTION],
 } as const satisfies Record<StageCallee, readonly string[]>;
 
 /*
@@ -231,6 +234,9 @@ const NEEDS_REVIEW_OPTION_FIELD = "/$defs/term_config/allOf/2/then/properties/op
 
 /** The options a `post_review` terminal carries. */
 const POST_REVIEW_OPTION_FIELD = "/$defs/term_config/allOf/3/then/properties/options/properties";
+
+/** The options a `push_fixes` terminal carries. */
+const PUSH_FIXES_OPTION_FIELD = "/$defs/term_config/allOf/4/then/properties/options/properties";
 
 /** A node's own fields, which every stage call carries first. */
 const NODE_FIELD = "/$defs/node/properties";
@@ -290,6 +296,7 @@ export const STAGE_CALLEE_FIELDS = {
   backToQueue: "/$defs/term_config",
   needsReview: "/$defs/term_config",
   postReview: "/$defs/term_config",
+  pushFixes: "/$defs/term_config",
 } as const satisfies Record<StageCallee, string>;
 
 /** `title` and `description`, on every stage. */
@@ -343,6 +350,7 @@ export const STAGE_OPTION_FIELDS = {
   backToQueue: { ...COMMON_OPTION_FIELDS },
   needsReview: { ...COMMON_OPTION_FIELDS, chain: `${NEEDS_REVIEW_OPTION_FIELD}/chain` },
   postReview: { ...COMMON_OPTION_FIELDS, chain: `${POST_REVIEW_OPTION_FIELD}/chain` },
+  pushFixes: { ...COMMON_OPTION_FIELDS, chain: `${PUSH_FIXES_OPTION_FIELD}/chain` },
 } as const satisfies {
   readonly [C in StageCallee]: Partial<Record<(typeof STAGE_OPTIONS)[C][number], string>>;
 };

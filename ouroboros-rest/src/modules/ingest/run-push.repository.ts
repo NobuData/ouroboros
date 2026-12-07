@@ -41,7 +41,7 @@ export class RunPushRepository {
    *
    * @param writer - The connection or the open transaction.
    * @param run - The run.
-   * @returns The head branch and the repository it lives in, or `undefined` when the run links
+   * @returns The head branch, the repository it lives in and whether it is a draft, or `undefined` when the run links
    *   no pull request — an issue run, or one whose mirror row was deleted.
    */
   async pullRequestOf(
@@ -54,13 +54,13 @@ export class RunPushRepository {
 
     const row = await writer
       .selectFrom("pull_requests")
-      .select(["head_branch", "head_repository"])
+      .select(["head_branch", "head_repository", "draft"])
       .where("id", "=", run.pull_request_id)
       .where("organization_id", "=", run.organization_id)
       .executeTakeFirst();
 
     return row === undefined
       ? undefined
-      : { headBranch: row.head_branch, headRepository: row.head_repository };
+      : { headBranch: row.head_branch, headRepository: row.head_repository, draft: row.draft };
   }
 }

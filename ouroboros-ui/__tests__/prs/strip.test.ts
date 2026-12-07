@@ -12,6 +12,8 @@ import {
   gatesScope,
   revisionParam,
   revisionStep,
+  runStep,
+  runSummary,
   scopedRevision,
   scrollTarget,
   shortSha,
@@ -27,6 +29,7 @@ import {
   REV_2_ID,
   TESTS_RED,
   classification,
+  fixRound,
   gateRow,
   gateRows,
   prPage,
@@ -35,6 +38,7 @@ import {
   revisionOne,
   revisionTwo,
   stripPage,
+  subjectRun,
 } from "../helpers/pull-requests";
 
 /**
@@ -83,6 +87,100 @@ describe("the seeded strip", () => {
 
   it("is empty before the first revision — not even the future step", () => {
     expect(stripSteps(prPage({ revisions: [] }))).toEqual([]);
+  });
+});
+
+/** FQ.3 (#2116): the runs started on the pull request sit between its revisions. */
+describe("review and fix rounds", () => {
+  it("reads review → fix → review between the revisions, by when each started", () => {
+    const later = subjectRun({
+      id: "5eed0009-0000-4000-8000-000000001854",
+      loopSeq: 1854,
+      startedAt: "2026-09-27T14:35:00.000Z",
+      finishedAt: "2026-09-27T14:38:00.000Z",
+      findings: { critical: 0, suggestion: 0, nit: 1 },
+    });
+    const steps = stripSteps(stripPage({ runs: [subjectRun(), fixRound(), later] }));
+
+    expect(steps.map((step) => (step.kind === "run" ? step.treatment : step.kind))).toEqual([
+      "revision",
+      "review",
+      "fix",
+      "correction",
+      "revision",
+      "review",
+      "future",
+    ]);
+  });
+
+  it("says what a review found, and links to its run", () => {
+    expect(runStep(subjectRun(), 0)).toEqual({
+      kind: "run",
+      id: "run-5eed0009-0000-4000-8000-000000001852",
+      treatment: "review",
+      label: `Review · 14:12 — 1 critical, 2 suggestions, 0 nits`,
+      meta: "loop #1852 · code-review",
+      href: "/runs/5eed0009-0000-4000-8000-000000001852",
+    });
+  });
+
+  it("numbers the fix rounds, and says what became of the items", () => {
+    const second = fixRound({
+      id: "5eed0009-0000-4000-8000-000000001855",
+      startedAt: "2026-09-27T14:40:00.000Z",
+      fixes: { fixed: 1, declined: 2, needsPerson: 1, untrusted: 0 },
+    });
+    const rounds = stripSteps(stripPage({ runs: [fixRound(), second] })).filter(
+      (step) => step.kind === "run",
+    );
+
+    expect(rounds.map((step) => step.label)).toEqual([
+      `Fix round 1 · 14:20 — 3 fixed, 1 not acted on`,
+      `Fix round 2 · 14:40 — 1 fixed, 2 declined, 1 needs a person`,
+    ]);
+  });
+
+  it("says when a fix round pushed nothing", () => {
+    const held = fixRound({
+      pushed: false,
+      fixes: { fixed: 0, declined: 0, needsPerson: 0, untrusted: 2 },
+    });
+
+    expect(runStep(held, 1).meta).toBe("loop #1853 · fix-code · nothing pushed");
+    expect(runSummary(held)).toBe("2 not acted on");
+    expect(
+      runSummary(fixRound({ fixes: { fixed: 0, declined: 0, needsPerson: 0, untrusted: 0 } })),
+    ).toBe("nothing to fix");
+    expect(
+      runSummary(fixRound({ fixes: { fixed: 0, declined: 0, needsPerson: 2, untrusted: 0 } })),
+    ).toBe("2 need a person");
+  });
+
+  it("names a run by its workflow while it is in flight, or when its finish said neither", () => {
+    const running = subjectRun({ kind: "other", status: "coding", finishedAt: null, findings: null });
+    const failed = subjectRun({ kind: "other", status: "needs_human", findings: null });
+
+    expect(runStep(running, 0).label).toBe(
+      `code-review · 14:12 — running`,
+    );
+    expect(runSummary(failed)).toBe("needs human");
+    expect(runStep(running, 0).treatment).toBe("other");
+  });
+
+  it("puts a revision before a run that started at the same instant", () => {
+    const sameInstant = subjectRun({ startedAt: "2026-09-27T14:10:00.000Z" });
+
+    expect(
+      stripSteps(stripPage({ runs: [sameInstant] }))
+        .slice(0, 2)
+        .map((step) => step.kind),
+    ).toEqual(["revision", "run"]);
+  });
+
+  it("draws a run even before the first revision was recorded", () => {
+    expect(
+      stripSteps(prPage({ revisions: [], runs: [subjectRun()] })).map((step) => step.kind),
+    ).toEqual(["run", "future"]);
   });
 });
 

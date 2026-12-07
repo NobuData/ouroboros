@@ -37,6 +37,7 @@ import {
   diffExcerptOf,
   hasPrCommentMarker,
   PR_REVIEW_EVENT,
+  feedbackOf,
   reviewBodyOf,
   withPrCommentMarker,
   type CreatePrInput,
@@ -47,6 +48,9 @@ import {
   type MergeStrategy,
   type PrCommentInput,
   type PrCommentResult,
+  type PrAuthorAssociation,
+  type PrFeedback,
+  type PrFeedbackEntry,
   type PrReviewComment,
   type PrReviewInput,
   type PrReviewResult,
@@ -136,8 +140,34 @@ export interface InMemoryPull {
   readonly reviewers: Set<string>;
   /** Its reviews, in posting order: id → what was posted. */
   readonly reviews: Map<number, InMemoryReview>;
+  /** Inline comments people left on the host's own page: id → where and what. */
+  readonly remarks: Map<number, InMemoryRemark>;
   /** Whether it conflicts with its base — {@link InMemoryPrHost.conflict}. */
   conflicted: boolean;
+}
+
+/** Who wrote something, as the host places them. */
+export interface InMemoryVoice {
+  /** Their login. */
+  readonly login: string;
+  /** How the host places them, or null for a host that does not say. */
+  readonly association: PrAuthorAssociation | null;
+}
+
+/** Who everything posted through the provider is written by: the token's own account. */
+export const IN_MEMORY_SELF: InMemoryVoice = Object.freeze({
+  login: "ouroboros",
+  association: "member",
+});
+
+/** One inline comment a person left on the host's own page. */
+export interface InMemoryRemark {
+  /** The file. */
+  readonly path: string;
+  /** The line at the current head, or null once the code under it changed. */
+  readonly line: number | null;
+  /** The Markdown. */
+  readonly body: string;
 }
 
 /** One review as the host holds it. */
@@ -227,6 +257,9 @@ export class InMemoryPrHost {
   /** Counters for commits, comments and issues. */
   private commits = 0;
   private commentIds = 0;
+
+  /** Who wrote a comment a person left ({@link remark}); everything else is {@link IN_MEMORY_SELF}'s. */
+  private readonly voices = new Map<number, InMemoryVoice>();
   private seq = 0;
 
   /** The refusal every request meets until {@link recover}, or null. */
@@ -449,6 +482,7 @@ export class InMemoryPrHost {
       comments: new Map(),
       reviewers: new Set(),
       reviews: new Map(),
+      remarks: new Map(),
       conflicted: false,
     };
 
@@ -605,6 +639,88 @@ export class InMemoryPrHost {
     this.touch(pull);
 
     return this.commentIds;
+  }
+
+  /**
+   * A person writes on a PR on the host's own page — through no provider, so no token is asked
+   * for. What `listFeedback` reads back beside what the provider posted (FQ.3, #2116).
+   *
+   * @param number - The PR.
+   * @param voice - Who writes, and how the host places them.
+   * @param body - The Markdown.
+   * @param where - The line it sits on, for an inline comment; absent for the conversation.
+   * @returns The comment's id.
+   */
+  remark(
+    number: number,
+    voice: InMemoryVoice,
+    body: string,
+    where?: Pick<InMemoryRemark, "path" | "line">,
+  ): number {
+    const pull = this.pullOf(number);
+
+    this.commentIds += 1;
+    this.voices.set(this.commentIds, voice);
+
+    if (where === undefined) {
+      pull.comments.set(this.commentIds, body);
+    } else {
+      pull.remarks.set(this.commentIds, { ...where, body });
+    }
+
+    this.touch(pull);
+
+    return this.commentIds;
+  }
+
+  /**
+   * Everything written on a PR, as the host holds it.
+   *
+   * @param token - The token presented.
+   * @param project - The project.
+   * @param number - The PR.
+   * @returns One entry per thing written, in no particular order. An id doubles as the time it was
+   *   written: the host numbers comments in posting order.
+   */
+  feedback(token: string | null, project: string, number: number): PrFeedbackEntry[] {
+    this.admit("feedback", token, project);
+
+    const pull = this.pullOf(number);
+    const entry = (
+      source: PrFeedbackEntry["source"],
+      id: number,
+      suffix: string,
+      body: string,
+      where: Pick<InMemoryRemark, "path" | "line"> | null,
+    ): PrFeedbackEntry => {
+      const voice = this.voices.get(id) ?? IN_MEMORY_SELF;
+
+      return {
+        id: `${source}:${String(id)}${suffix}`,
+        source,
+        author: voice.login,
+        association: voice.association,
+        body,
+        path: where?.path ?? null,
+        line: where?.line ?? null,
+        startLine: null,
+        outdated: where !== null && where.line === null,
+        writtenAt: new Date(id),
+        url: commentUrl(project, number, id),
+      };
+    };
+
+    return [
+      entry("description", 0, String(number), pull.body ?? "", null),
+      ...[...pull.reviews].flatMap(([id, review]) => [
+        entry("review", id, "", review.body, null),
+        ...review.comments.map((comment, index) =>
+          entry("inline", id, `-${String(index)}`, comment.body, comment),
+        ),
+      ]),
+      ...[...pull.remarks].map(([id, remark]) => entry("inline", id, "", remark.body, remark)),
+      ...[...pull.comments].map(([id, body]) => entry("conversation", id, "", body, null)),
+    ];
   }
 
   /**
@@ -1185,6 +1301,21 @@ export class InMemoryPrTicketSourceProvider
         url: commentUrl(project, prNumber, id),
         mode: "created" as const,
       };
+    });
+  }
+
+  /**
+   * Everything written on a PR — read only (FQ.3, #2116).
+   *
+   * @param context - The source, opened.
+   * @param prNumber - The PR.
+   * @returns The description first, then oldest first.
+   */
+  listFeedback(context: TicketSyncContext, prNumber: number): Promise<PrFeedback> {
+    return settled(() => {
+      const { project } = readInMemoryConfig(context.config);
+
+      return feedbackOf(this.host.feedback(context.credentials, project, prNumber));
     });
   }
 
