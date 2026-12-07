@@ -10,7 +10,10 @@ of carrying the procedure in its prompt. At run time the skill resolves, in orde
 
 The repository is read **at the run's base commit** — the commit the run checked out — not
 from the working tree, so an agent that edits a SKILL.md during the run cannot change which
-procedure its own later attempts follow. The copy that runs is reported on the stage's
+procedure its own later attempts follow. A run about a pull request reads the repository's
+**default branch** instead of the pull request's head: the head is its author's, a fork's
+included, and a SKILL.md they add or edit there must never become a trusted instruction for the
+run reviewing or fixing their own pull request (#2145). The copy that runs is reported on the stage's
 ``active`` transition: a repository copy by its path and git blob id, a registry copy by its
 version (``run_stages.skill_*``, V163).
 
@@ -151,7 +154,8 @@ def resolve_skill(
 
     Args:
         repo: The run's repository.
-        commit: The run's base commit.
+        commit: The commit to read: the run's base commit, or the default branch's for a run
+            about a pull request — never the pull request's head.
         slug: The skill the stage names.
         registry: The workspace's published copies, from the run-start answer.
 

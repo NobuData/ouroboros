@@ -179,6 +179,8 @@ class _Run:
         reviewing: Whether the workflow ends at a ``post_review`` terminal (FQ.2, #2115): its
             model stages read the pull request's diff and answer with findings.
         review_diff: What the pull request changes, once fetched.
+        skill_commit: The commit skill-mode stages read the repository's skills at, once
+            resolved — the default branch's for a run about a pull request, never its head.
         turns: What the model has said in the attempt running now — where a review's
             findings and a fix run's resolutions are read from.
         fixing: Whether the workflow ends at a ``push_fixes`` terminal (FQ.3, #2116): its
@@ -201,6 +203,7 @@ class _Run:
     halt: ChangeSet | None = None
     reviewing: bool = False
     review_diff: ReviewDiff | None = None
+    skill_commit: str | None = None
     turns: list[ModelTurn] = field(default_factory=list)
     fixing: bool = False
     nothing_to_fix: bool = False
@@ -474,6 +477,44 @@ class Interpreter:
         await run.reporter.checkpoint(run.state.to_json(), base_commit=commit)
         return commit
 
+    async def _skill_commit(self, run: _Run) -> str:
+        """The commit a skill-mode stage reads the repository's SKILL.md at, once per execution.
+
+        A run about an issue reads its own base commit. A run about a pull request reads the
+        repository's default branch instead: the pull request's head is its author's — a fork's
+        included — and a SKILL.md they add or edit there would otherwise be followed as trusted
+        instructions by the run reviewing or fixing their own pull request.
+
+        Args:
+            run: The execution, with its tree open.
+
+        Returns:
+            The 40-hex commit.
+        """
+        if run.skill_commit is not None:
+            return run.skill_commit
+        workspace = run.workspace
+        assert workspace is not None  # noqa: S101
+        if run.started.pull_request is None:
+            run.skill_commit = workspace.spec.base_commit
+            return run.skill_commit
+        branch = run.started.repository.default_branch or "HEAD"
+
+        def resolve() -> str:
+            """Read the default branch's commit from the mirror.
+
+            Returns:
+                The commit id.
+            """
+            opened = self._clones.open(repository_ref(run.started))
+            try:
+                return opened.repo.resolve(branch)
+            finally:
+                opened.repo.close()
+
+        run.skill_commit = await asyncio.to_thread(resolve)
+        return run.skill_commit
+
     async def _save(self, run: _Run) -> None:
         """Checkpoint the walk's state to the control plane.
 
@@ -720,7 +761,7 @@ class Interpreter:
                 skill = await asyncio.to_thread(
                     resolve_skill,
                     run.workspace.git,
-                    run.workspace.spec.base_commit,
+                    await self._skill_commit(run),
                     config.skill,
                     started.skills,
                 )
