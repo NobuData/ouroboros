@@ -808,6 +808,20 @@ describe("queueing a workflow on a pull request (#2114)", () => {
     expect(repository.append.mock.calls[0][1][0].confirmedBy).toBe("user-approver");
   });
 
+  it("confirms a chained item on behalf of the run's starter, asking nobody's roles (#2115)", async () => {
+    const confirmerFor = jest.fn();
+    const chained = service({ ...admissionStub(), confirmerFor });
+
+    await chained.queuePullRequest(WORKSPACE, TARGET, { onBehalfOf: "user-starter" });
+    await chained.queuePullRequest(WORKSPACE, TARGET, { onBehalfOf: null });
+
+    expect(confirmerFor).not.toHaveBeenCalled();
+    expect(repository.append.mock.calls.map(([, [item]]) => item.confirmedBy)).toEqual([
+      "user-starter",
+      null,
+    ]);
+  });
+
   it.each([
     "needs_confirmation",
     "workspace_paused",

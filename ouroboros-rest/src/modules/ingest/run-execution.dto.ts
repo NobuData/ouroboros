@@ -12,6 +12,7 @@
  * of this surface.
  */
 
+import { Type } from "class-transformer";
 import {
   IsIn,
   IsInt,
@@ -24,6 +25,7 @@ import {
   Min,
   MinLength,
   ValidateBy,
+  ValidateNested,
   type ValidationOptions,
 } from "class-validator";
 
@@ -34,6 +36,9 @@ export const MAX_CHECKPOINT_BYTES = 65_536;
 
 /** The longest finish reason. */
 export const MAX_FINISH_REASON_LENGTH = 500;
+
+/** The most findings of one severity a finish reports — far above what one review carries. */
+export const MAX_FINDING_COUNT = 1000;
 
 /** A base commit: forty lower-case hex digits, as V147's `runs_exec_base_commit_shape` holds. */
 export const BASE_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
@@ -140,6 +145,31 @@ export class CheckpointRunDto extends EpochRequestDto {
   state!: Record<string, unknown>;
 }
 
+/**
+ * How many findings a review run kept, by severity (FQ.2,
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) — what a `post_review` finish
+ * carries, and what the terminal's `chain` reads.
+ */
+export class FindingCountsDto {
+  /** Bugs, security problems, data loss. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  critical!: number;
+
+  /** Real improvements. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  suggestion!: number;
+
+  /** Style. Never starts a fix round on its own. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  nit!: number;
+}
+
 /** `POST /internal/runs/:id/finish` — end the run through one of the workflow's terminals. */
 export class FinishRunDto extends EpochRequestDto {
   /**
@@ -170,4 +200,11 @@ export class FinishRunDto extends EpochRequestDto {
   @IsString()
   @IsOptional()
   stage_key?: string;
+
+  /** A review run's findings by severity (FQ.2, #2115); absent for every other run. */
+  @ValidateNested()
+  @Type(() => FindingCountsDto)
+  @IsObject()
+  @IsOptional()
+  findings?: FindingCountsDto;
 }

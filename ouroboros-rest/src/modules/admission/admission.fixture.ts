@@ -18,7 +18,10 @@ export interface AdmissionStubOptions {
 }
 
 /** The read-model half of `AdmissionService`. */
-export type AdmissionStub = Pick<AdmissionService, "waiting" | "summaries" | "confirmerFor">;
+export type AdmissionStub = Pick<
+  AdmissionService,
+  "waiting" | "summaries" | "confirmerFor" | "chainConfirmer"
+>;
 
 /**
  * An admission stand-in.
@@ -37,6 +40,8 @@ export function admissionStub(options: AdmissionStubOptions = {}): AdmissionStub
         items.map((item): QueueItemSummary => queueItemSummary(item, waiting, now ?? new Date())),
       ),
     confirmerFor: () => Promise.resolve(options.confirmer ?? null),
+    // Live execution is on in the stub's world: a chain is confirmed by whoever started its run.
+    chainConfirmer: (startedBy: string | null) => startedBy,
   };
 }
 

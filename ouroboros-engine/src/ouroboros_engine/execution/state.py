@@ -75,6 +75,8 @@ class ExecutionState:
         attempt: That attempt's number.
         checks: This loop round's check results, by stage — what a ``require`` gate judges
             (AJ.3, #265). Cleared when a gate loops back.
+        review: A review run's admitted findings, as JSON (FQ.2, #2115) — what its
+            ``post_review`` terminal publishes, kept here so a restarted run still can.
     """
 
     position: str | None = None
@@ -85,6 +87,7 @@ class ExecutionState:
     stage_key: str | None = None
     attempt: int | None = None
     checks: dict[str, CheckResult] = field(default_factory=dict)
+    review: dict[str, Any] | None = None
 
     @classmethod
     def from_json(cls, stored: dict[str, Any] | None) -> ExecutionState:
@@ -103,6 +106,7 @@ class ExecutionState:
         executor = stored.get("executor_checkpoint")
         stage_key = stored.get("stage_key")
         attempt = stored.get("attempt")
+        review = stored.get("review")
         return cls(
             position=position if isinstance(position, str) else None,
             attempts=_counts(stored.get("attempts")),
@@ -112,6 +116,7 @@ class ExecutionState:
             stage_key=stage_key if isinstance(stage_key, str) else None,
             attempt=attempt if isinstance(attempt, int) and attempt >= 1 else None,
             checks=checks_from_json(stored.get("checks")),
+            review=review if isinstance(review, dict) else None,
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -129,6 +134,7 @@ class ExecutionState:
             "stage_key": self.stage_key,
             "attempt": self.attempt,
             "checks": {name: result.to_json() for name, result in self.checks.items()},
+            "review": self.review,
         }
 
     def move_to(self, position: str) -> None:

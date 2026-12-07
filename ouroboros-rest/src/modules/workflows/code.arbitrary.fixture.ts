@@ -325,20 +325,28 @@ const FLOW_BODY: fc.Arbitrary<NodeBody> = record({
 /** A stage that is neither the trigger nor a terminal. */
 const MIDDLE_BODY = fc.oneof(LLM_BODY, INFRA_BODY, FLOW_BODY);
 
-/** A terminal, with each action and each merge option. */
+/** A terminal, with each action, each merge option, and a chained workflow or none (#2115). */
 const TERM_BODY: fc.Arbitrary<NodeBody> = fc.oneof(
-  record({
-    merge_method: fc.constantFrom(
-      ...TERM_OPTION_SCHEMAS.open_pr_automerge.shape.merge_method.options,
-    ),
-    delete_branch: fc.boolean(),
-  }).map((options): NodeBody => ({
+  record(
+    {
+      merge_method: fc.constantFrom(
+        ...TERM_OPTION_SCHEMAS.open_pr_automerge.shape.merge_method.options,
+      ),
+      delete_branch: fc.boolean(),
+      chain: WORKFLOW_SLUG,
+    },
+    { requiredKeys: ["merge_method", "delete_branch"] },
+  ).map((options): NodeBody => ({
     type: "term",
     config: { action: "open_pr_automerge", options },
   })),
+  fc.constant<NodeBody>({ type: "term", config: { action: "back_to_queue", options: {} } }),
   fc
-    .constantFrom("back_to_queue", "needs_review")
-    .map((action): NodeBody => ({ type: "term", config: { action, options: {} } })),
+    .tuple(
+      fc.constantFrom("needs_review", "post_review"),
+      record({ chain: WORKFLOW_SLUG }, { requiredKeys: [] }),
+    )
+    .map(([action, options]): NodeBody => ({ type: "term", config: { action, options } })),
 );
 
 /** How a forward edge is drawn: its kind, the condition a branch carries, and maybe a label. */

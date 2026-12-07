@@ -32,6 +32,7 @@ import { ISSUES_ROUTE } from "./github.mapping";
 import {
   CREATE_COMMENT_ROUTE,
   CREATE_PULL_ROUTE,
+  CREATE_REVIEW_ROUTE,
   DELETE_REF_ROUTE,
   ISSUE_COMMENTS_ROUTE,
   MERGE_PULL_ROUTE,
@@ -39,6 +40,7 @@ import {
   PULL_FILES_ROUTE,
   PULL_ROUTE,
   REQUEST_REVIEWERS_ROUTE,
+  REVIEWS_ROUTE,
   UPDATE_COMMENT_ROUTE,
 } from "./github.pr";
 import { ISSUE_ROUTE } from "./github.write";
@@ -127,6 +129,7 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
   const pulls = new Map<number, RecordedPull>();
   const issues = new Map<number, { state: "open" | "closed"; updated: string }>();
   const comments: { id: number; issue: number; body: string }[] = [];
+  const reviews: { id: number; pull: number; body: string; event: string; inline: number }[] = [];
   let clock = Date.UTC(2026, 8, 24, 9, 0);
   let commits = 0;
   let refusal: Error | null = null;
@@ -171,6 +174,9 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
 
   const commentUrl = (issue: number, id: number): string =>
     `https://github.com/${SOURCE_LOGIN}/${SOURCE_REPO}/pull/${String(issue)}#issuecomment-${String(id)}`;
+
+  const reviewUrl = (pull: number, id: number): string =>
+    `https://github.com/${SOURCE_LOGIN}/${SOURCE_REPO}/pull/${String(pull)}#pullrequestreview-${String(id)}`;
 
   const pullPayload = (pull: RecordedPull): Record<string, unknown> => {
     const files = filesOf(pull);
@@ -394,6 +400,29 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
         };
       }
 
+      case REVIEWS_ROUTE:
+        find(params.pull_number);
+
+        return reviews
+          .filter((review) => review.pull === Number(params.pull_number))
+          .map(({ id, pull, body }) => ({ id, body, html_url: reviewUrl(pull, id) }));
+
+      case CREATE_REVIEW_ROUTE: {
+        const pull = find(params.pull_number);
+        const review = {
+          id: 8_000_000 + reviews.length + 1,
+          pull: pull.number,
+          body: String(params.body),
+          event: String(params.event),
+          inline: (params.comments as unknown[]).length,
+        };
+
+        reviews.push(review);
+        pull.updated = tick();
+
+        return { id: review.id, body: review.body, html_url: reviewUrl(pull.number, review.id) };
+      }
+
       case REQUEST_REVIEWERS_ROUTE: {
         const pull = find(params.pull_number);
 
@@ -504,6 +533,10 @@ export function prRecording(options: PrRecordingOptions = {}): PrRecording {
         .filter((pull) => pull.mergedAt !== null)
         .map((pull) => pull.number),
       branches: [...branches.keys()],
+      reviews: reviews.map(
+        ({ id, pull, event, inline }) =>
+          [pull, String(id), event, inline] as [number, string, string, number],
+      ),
       requests: calls.length,
     }),
     refuse(error) {

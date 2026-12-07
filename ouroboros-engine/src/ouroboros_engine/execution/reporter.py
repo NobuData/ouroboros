@@ -41,6 +41,10 @@ from ouroboros_engine.control_plane.execution import (
     PushRecorded,
     PushRequest,
     PushResultRequest,
+    ReviewCounts,
+    ReviewFinding,
+    ReviewPublished,
+    ReviewRequest,
     RunFinished,
     RunStarted,
 )
@@ -141,6 +145,10 @@ class RunControl(Protocol):
 
     def pull_request(self, run: str, body: PullRequestRequest) -> PullRequestOpened:
         """Open the run's draft pull request. See :meth:`IngestClient.pull_request`."""
+        ...
+
+    def review(self, run: str, body: ReviewRequest) -> ReviewPublished:
+        """Publish a review run's findings. See :meth:`IngestClient.review`."""
         ...
 
     def resources(self, run: str, body: ReportResourcesRequest) -> ResourcesReported:
@@ -567,6 +575,43 @@ class RunReporter:
         )
         return await self._send(self._control.pull_request, self.run_id, body)
 
+    async def review(
+        self,
+        head_sha: str,
+        model: str,
+        findings: list[ReviewFinding],
+        dropped: int,
+    ) -> ReviewPublished:
+        """Ask ``ouroboros-rest`` to publish a review run's findings (FQ.2, #2115).
+
+        The control plane posts one comment-only review and one summary comment — or
+        nothing, under dry-run — and a head commit it has already reviewed gets no second
+        review, so asking again after a restart is safe.
+
+        Args:
+            head_sha: The pull request's head commit the findings are about.
+            model: The model that produced them.
+            findings: The findings anchored in the diff.
+            dropped: How many were left out.
+
+        Returns:
+            What reached the host, or why nothing did.
+
+        Raises:
+            RunLostError: The run is no longer this worker's.
+            ControlPlaneError: The review was refused — one of
+                :data:`~ouroboros_engine.control_plane.execution.REVIEW_REFUSALS`.
+        """
+        body = ReviewRequest(
+            idempotency_key=self._control.key("run.review"),
+            epoch=self.epoch,
+            head_sha=head_sha,
+            model=model[:200],
+            findings=findings,
+            dropped=dropped,
+        )
+        return await self._send(self._control.review, self.run_id, body)
+
     async def checkpoint(
         self, state: dict[str, Any], base_commit: str | None = None
     ) -> None:
@@ -580,7 +625,11 @@ class RunReporter:
         await self._send(self._control.checkpoint, self.run_id, body)
 
     async def finish(
-        self, outcome: FinishOutcome, reason: str, stage_key: str | None = None
+        self,
+        outcome: FinishOutcome,
+        reason: str,
+        stage_key: str | None = None,
+        findings: ReviewCounts | None = None,
     ) -> RunFinished:
         """End the run.
 
@@ -588,6 +637,7 @@ class RunReporter:
             outcome: How it ends.
             reason: One sentence, clipped to the contract's 500 characters.
             stage_key: The stage it ended at.
+            findings: A review run's findings by severity (FQ.2, #2115).
 
         Returns:
             The run's status afterwards.
@@ -598,5 +648,6 @@ class RunReporter:
             outcome=outcome,
             reason=reason[:500],
             stage_key=stage_key,
+            findings=findings,
         )
         return await self._send(self._control.finish, self.run_id, body)

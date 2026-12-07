@@ -22,13 +22,20 @@ from ouroboros_engine.control_plane.execution import (
     EXECUTION_PATHS,
     PULL_REQUEST_REFUSALS,
     PUSH_REFUSALS,
+    REVIEW_REFUSALS,
     RUN_CHECKPOINT_PATH,
     RUN_FINISH_PATH,
     RUN_HEARTBEAT_PATH,
     RUN_PULL_REQUEST_PATH,
     RUN_PUSH_PATH,
     RUN_PUSH_RESULT_PATH,
+    RUN_REVIEW_PATH,
     RUN_START_PATH,
+    FinishRunRequest,
+    ReviewCounts,
+    ReviewFinding,
+    ReviewPublished,
+    ReviewRequest,
 )
 from ouroboros_engine.control_plane.ingest import (
     EVENT_ACTORS,
@@ -65,6 +72,7 @@ from ouroboros_engine.control_plane.ingest import (
     TokenSpend,
     WorkflowPin,
 )
+from ouroboros_engine.execution.review import MAX_FINDINGS, SEVERITIES
 
 _DOCUMENT_PATH = (
     Path(__file__).resolve().parents[2] / "ouroboros-rest" / "openapi.internal.json"
@@ -120,12 +128,14 @@ def test_the_execution_paths_are_documented_with_their_verbs() -> None:
         RUN_PUSH_PATH: {"post"},
         RUN_PUSH_RESULT_PATH: {"post"},
         RUN_PULL_REQUEST_PATH: {"post"},
+        RUN_REVIEW_PATH: {"post"},
         RUN_FINISH_PATH: {"post"},
     }
 
 
 @pytest.mark.parametrize(
-    "code", (*EXECUTION_ERRORS, *PUSH_REFUSALS, *PULL_REQUEST_REFUSALS)
+    "code",
+    (*EXECUTION_ERRORS, *PUSH_REFUSALS, *PULL_REQUEST_REFUSALS, *REVIEW_REFUSALS),
 )
 def test_every_execution_refusal_named_here_is_documented(code: str) -> None:
     text = json.dumps({path: _document()["paths"][path] for path in EXECUTION_PATHS})
@@ -187,6 +197,8 @@ def test_the_hunk_line_kinds_and_guardrail_checks_are_the_published_ones() -> No
         (ReportCommitsRequest, "ReportCommitsRequest"),
         (TokenSpend, "TokenSpend"),
         (ReportResourcesRequest, "ReportResourcesRequest"),
+        (ReviewFinding, "RunReviewFinding"),
+        (ReviewCounts, "RunFindingCounts"),
     ],
 )
 def test_a_request_sends_exactly_the_fields_the_document_declares(
@@ -212,12 +224,39 @@ def test_a_request_sends_exactly_the_fields_the_document_declares(
         (ChangeSet, "ChangeSet"),
         (CommitsAppended, "CommitsAppended"),
         (ResourcesReported, "ResourcesReported"),
+        (ReviewPublished, "RunReviewPublished"),
     ],
 )
 def test_a_response_reads_every_field_the_document_requires(
     model: type[BaseModel], schema: str
 ) -> None:
     assert set(_schema(schema)["required"]) == _wire(model)
+
+
+def test_a_review_request_is_the_published_one_and_names_no_review_event() -> None:
+    # FQ.2 (#2115): the engine always sends its epoch, which the document leaves optional as
+    # on every execution route; every other field is required on both sides.
+    declared = _schema("RunReviewRequest")
+
+    assert _wire(ReviewRequest) == set(declared["properties"])
+    assert set(declared["required"]) == _wire(ReviewRequest) - {"epoch"}
+    assert declared["additionalProperties"] is False
+    assert not {"event", "verdict", "state"} & set(declared["properties"])
+    assert _schema("RunReviewFinding")["properties"]["severity"]["enum"] == list(
+        SEVERITIES
+    )
+    assert (
+        declared["properties"]["findings"]["maxItems"]
+        == MAX_FINDINGS
+        == ReviewRequest.model_fields["findings"].metadata[0].max_length
+    )
+
+
+def test_a_finish_may_carry_a_reviews_findings_and_nothing_else_new() -> None:
+    declared = _schema("RunFinishRequest")
+
+    assert _wire(FinishRunRequest) == set(declared["properties"])
+    assert "findings" not in declared["required"]
 
 
 def test_no_body_can_claim_a_workspace_a_watermark_a_note_or_a_sequence() -> None:

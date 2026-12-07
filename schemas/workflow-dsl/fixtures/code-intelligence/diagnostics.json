@@ -106,6 +106,8 @@
         "node": "patch"
       }
     ],
+    "code_review · seeded": [],
+    "code_review · unconfigured": [],
     "sabotage · references and an undeclared cycle": [
       {
         "severity": "warning",

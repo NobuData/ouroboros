@@ -128,6 +128,20 @@ interface QueueableIssue extends QueueCandidate {
   readonly estMinutes: NonNullable<QueueCandidate["estMinutes"]>;
 }
 
+/**
+ * A run queueing the next workflow of its chain (FQ.2,
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+ *
+ * Not a person, and not anonymous either: the item is confirmed **on behalf of** the person who
+ * started the run that chains — their confirmation is what put the chain in motion, and a chain
+ * that stopped for a click at every link would not be one. `null` when no person started that run,
+ * and the item then waits for confirmation like any other.
+ */
+export interface ChainCaller {
+  /** `runs.started_by` of the run that chains, or null. */
+  readonly onBehalfOf: string | null;
+}
+
 @Injectable()
 export class BacklogQueueService {
   /**
@@ -144,7 +158,10 @@ export class BacklogQueueService {
     private readonly workflows: WorkflowRegistryService,
     private readonly triggers: TriggerService,
     @Inject(AdmissionService)
-    private readonly admission: Pick<AdmissionService, "confirmerFor" | "summaries">,
+    private readonly admission: Pick<
+      AdmissionService,
+      "confirmerFor" | "chainConfirmer" | "summaries"
+    >,
   ) {}
 
   /**
@@ -250,16 +267,20 @@ export class BacklogQueueService {
    *
    * @param organizationId - The workspace, established by the tenant guard.
    * @param target - The pull request, its repository and the workflow pin to queue it under.
-   * @param caller - The signed-in person queueing, when one is — see {@link queueSelection}.
+   * @param caller - The signed-in person queueing, when one is — see {@link queueSelection} — or
+   *   a {@link ChainCaller}: a run queueing the next workflow of its chain.
    * @returns The created queue item, with why it is waiting, or `undefined` when the queue
    *   already holds an item for that pull request (`queue_items_organization_issue_key`).
    */
   async queuePullRequest(
     organizationId: string,
     target: QueuePullRequestTarget,
-    caller?: { readonly userId: string; readonly roles: readonly string[] },
+    caller?: { readonly userId: string; readonly roles: readonly string[] } | ChainCaller,
   ): Promise<QueueItemSummary | undefined> {
-    const confirmedBy = await this.admission.confirmerFor(organizationId, caller);
+    const confirmedBy =
+      caller !== undefined && "onBehalfOf" in caller
+        ? this.admission.chainConfirmer(caller.onBehalfOf)
+        : await this.admission.confirmerFor(organizationId, caller);
 
     try {
       const appended = await this.queue.append(organizationId, [

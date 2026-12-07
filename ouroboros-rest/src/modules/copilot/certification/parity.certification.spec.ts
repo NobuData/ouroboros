@@ -511,9 +511,15 @@ function parityGaps(vocabulary: Vocabulary, check: typeof checkOperation = check
 
 /** The documents the round trip rebuilds: every valid golden fixture and every seeded workflow. */
 const DOCUMENTS: readonly (readonly [string, DraftDocument])[] = [
-  ...["minimal", "infra-bare", "predicate-kinds", "change-paths", "standard-fix"].map(
-    (name) => [`golden ${name}`, asDraftDocument(readFixture(`valid/${name}.json`))] as const,
-  ),
+  ...[
+    "minimal",
+    "infra-bare",
+    "predicate-kinds",
+    "change-paths",
+    "standard-fix",
+    "code-review",
+    "terminal-chain",
+  ].map((name) => [`golden ${name}`, asDraftDocument(readFixture(`valid/${name}.json`))] as const),
   ...SEED_DOCUMENT_TAGS.flatMap(([tag, , slug]) =>
     seededDocuments(tag).map(
       (document) => [`seeded ${slug} (${tag})`, asDraftDocument(document)] as const,

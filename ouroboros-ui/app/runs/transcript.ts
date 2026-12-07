@@ -149,6 +149,41 @@ export interface ProgressLine {
   readonly percent: number;
 }
 
+/** How bad a review finding is — the `code-review` workflow's three (#2115). */
+export type FindingSeverity = "critical" | "suggestion" | "nit";
+
+/** The word each severity's chip prints. */
+export const FINDING_SEVERITY_LABEL: Readonly<Record<FindingSeverity, string>> = {
+  critical: "Critical",
+  suggestion: "Suggestion",
+  nit: "Nit",
+};
+
+/** One finding of a review, as the transcript lists it. */
+export interface FindingLine {
+  /** How bad it is. */
+  readonly severity: FindingSeverity;
+  /** `Critical`. */
+  readonly label: string;
+  /** `src/watchdog.c:12` — the file and the line of its new version. */
+  readonly where: string;
+  /** What is wrong and why. */
+  readonly body: string;
+  /** The suggested replacement for that line, or `null`. */
+  readonly replacement: string | null;
+}
+
+/** A review's findings: what a `code-review` run found, posted to the host or not. */
+export interface ReviewBlock {
+  /** The findings, in the reviewer's order. */
+  readonly findings: readonly FindingLine[];
+  /** What the block says when the review found nothing, or `null`. */
+  readonly empty: string | null;
+}
+
+/** What a review with no findings prints in place of a list. */
+export const REVIEW_EMPTY = "No findings on the lines this pull request changes.";
+
 /** One entry, ready to draw. */
 export interface EntryView {
   /** The entry's `seq` — the React key — or a negative number for an optimistic steer. */
@@ -175,6 +210,8 @@ export interface EntryView {
   readonly result: ResultLine | null;
   /** The meter, or `null`. */
   readonly progress: ProgressLine | null;
+  /** A review's findings, or `null`. */
+  readonly review: ReviewBlock | null;
   /** What an elision marker says, or `null` for an entry that is content. */
   readonly elision: string | null;
   /** Whether this is the live entry: the newest, still running. */
@@ -299,6 +336,50 @@ export function readProgress(payload: unknown, toolTag: string | null): Progress
 }
 
 /**
+ * A review's findings, from a payload's `review` (#2115).
+ *
+ * The engine writes them when a `code-review` run's model stage completes, whether or not
+ * anything is posted afterwards — under dry-run this block is where the findings are read.
+ *
+ * @param payload The entry's payload.
+ * @returns The block, or `null` unless `review.findings` is a list in which every finding is
+ *   `{path: string, line: positive integer, severity: critical|suggestion|nit, body: string}` with
+ *   an optional string `replacement`. One finding of another shape draws none of them: half a
+ *   review would read as the whole of it.
+ */
+export function readReview(payload: unknown): ReviewBlock | null {
+  const found = field(field(payload, "review"), "findings");
+  if (!Array.isArray(found)) return null;
+
+  const findings: FindingLine[] = [];
+  for (const finding of found) {
+    const path = field(finding, "path");
+    const line = field(finding, "line");
+    const severity = field(finding, "severity");
+    const body = field(finding, "body");
+    const replacement = field(finding, "replacement");
+    if (
+      typeof path !== "string" || path === "" ||
+      typeof line !== "number" || !Number.isInteger(line) || line < 1 ||
+      (severity !== "critical" && severity !== "suggestion" && severity !== "nit") ||
+      typeof body !== "string" ||
+      (replacement !== undefined && typeof replacement !== "string")
+    ) {
+      return null;
+    }
+    findings.push({
+      severity,
+      label: FINDING_SEVERITY_LABEL[severity],
+      where: `${path}:${line}`,
+      body,
+      replacement: replacement ?? null,
+    });
+  }
+
+  return { findings, empty: findings.length === 0 ? REVIEW_EMPTY : null };
+}
+
+/**
  * Whether a payload says its work is still running.
  *
  * @param payload The entry's payload.
@@ -373,6 +454,7 @@ export function entryView(entry: RunEventEntry, live = false): EntryView {
   const diff = readHunks(entry.payload);
   const progress = readProgress(entry.payload, tag);
   const result = readResult(entry.payload);
+  const review = readReview(entry.payload);
   const body = entry.body ?? null;
   const label = actorLabel(entry);
   const time = clockTime(entry.ts);
@@ -393,6 +475,7 @@ export function entryView(entry: RunEventEntry, live = false): EntryView {
     diff,
     result,
     progress,
+    review,
     elision: entry.elision === undefined ? null : elisionText(entry.elision),
     live,
     chip: null,

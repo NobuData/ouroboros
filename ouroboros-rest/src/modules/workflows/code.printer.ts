@@ -36,6 +36,7 @@
  */
 
 import {
+  CHAIN_OPTION,
   DEFINE_LOOP,
   EDGE_OPTIONS,
   FLOW_CALLEES,
@@ -292,6 +293,10 @@ function configOptions(node: WorkflowNode, options: Map<string, OptionValue>): v
       if (node.config.action === "open_pr_automerge") {
         options.set("merge", [quoteString(node.config.options.merge_method)]);
         options.set("deleteBranch", [String(node.config.options.delete_branch)]);
+      }
+      // Written only when the terminal names one: an absent chain queues nothing (FQ.2, #2115).
+      if (node.config.action !== "back_to_queue" && node.config.options.chain !== undefined) {
+        options.set(CHAIN_OPTION, [quoteString(node.config.options.chain)]);
       }
       return;
   }

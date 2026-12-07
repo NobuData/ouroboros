@@ -50,6 +50,7 @@ import {
   HEAD_SHA,
   MAX_DIFF_EXCERPT,
   MERGE_STRATEGIES,
+  PR_REVIEW_EVENT,
   prFileViolations,
   type MergeStrategy,
   type PrFileChange,
@@ -73,6 +74,11 @@ export interface PrLedger {
   readonly merged: readonly number[];
   /** Every branch that exists. */
   readonly branches: readonly string[];
+  /**
+   * Every review, as `[prNumber, reviewId, event, inlineComments]` — the event as the host holds
+   * it, which the kit requires to be a comment (FQ.2, #2115).
+   */
+  readonly reviews: readonly (readonly [number, string, string, number])[];
   /** How many requests the host has served, refusals included. */
   readonly requests: number;
 }
@@ -781,6 +787,113 @@ export function describeTicketSourcePrConformance(
         }
       } else if (second.value?.requested.filter((login) => login === reviewer).length !== 1) {
         violations.push(`${reviewer} must be asked exactly once after two requests`);
+      }
+
+      expect(violations).toEqual([]);
+    });
+
+    it("posts a review once per key, as a comment — or answers null when it declares no inline reviews", async () => {
+      const harness = build();
+      const { context, push, ledger } = harness;
+      const provider = prHost(harness.provider);
+      const head = push("loop/reviewed", FIRST_PUSH);
+      const opened = await openedPR(harness, "loop/reviewed");
+      const violations = [...opened.violations];
+
+      if (opened.number === undefined) {
+        expect([...violations, "a PR could not be opened"]).toEqual([]);
+
+        return;
+      }
+
+      const prNumber = opened.number;
+      const review = {
+        key: `code-review:${head}`,
+        commitSha: head,
+        body: "Ouroboros code review · 1 critical",
+        comments: [
+          {
+            path: FIRST_PUSH[0].path,
+            line: 1,
+            body: "**critical** — the frame is read unchecked.",
+          },
+        ],
+      };
+      const first = await attempt("createReview", () =>
+        provider.createReview(context, prNumber, review),
+      );
+      const second = await attempt("createReview again", () =>
+        provider.createReview(context, prNumber, review),
+      );
+      const posted = ledger().reviews.filter(([number]) => number === prNumber);
+
+      violations.push(...first.violations, ...second.violations);
+
+      if (!provider.capabilities().pr.inlineReviews) {
+        if (first.value !== null || second.value !== null) {
+          violations.push("pr.inlineReviews is false, so createReview must answer null");
+        }
+
+        if (posted.length > 0) {
+          violations.push("a provider without inline reviews must post none");
+        }
+
+        expect(violations).toEqual([]);
+
+        return;
+      }
+
+      if (first.value?.mode !== "created") {
+        violations.push("the first createReview under a key must answer created");
+      }
+
+      if (second.value?.mode !== "unchanged" || second.value.reviewId !== first.value?.reviewId) {
+        violations.push(
+          "a second createReview under one key must answer the same review, unchanged",
+        );
+      }
+
+      if (posted.length !== 1) {
+        violations.push(`two posts under one key left ${String(posted.length)} reviews, not 1`);
+      }
+
+      if (posted.some(([, , event]) => event !== PR_REVIEW_EVENT)) {
+        violations.push(`a review must be posted as ${PR_REVIEW_EVENT} and nothing else`);
+      }
+
+      if (posted.some(([, , , inline]) => inline !== review.comments.length)) {
+        violations.push("a review must carry each of its inline comments once");
+      }
+
+      const before = ledger().requests;
+
+      const shaless = await settle(() =>
+        provider.createReview(context, prNumber, { ...review, commitSha: "not a sha" }),
+      );
+      const lineless = await settle(() =>
+        provider.createReview(context, prNumber, {
+          ...review,
+          comments: [{ ...review.comments[0], line: 0 }],
+        }),
+      );
+
+      violations.push(
+        ...writeFailureViolations(
+          shaless,
+          "validation",
+          context.credentials,
+          "createReview without a head commit",
+        ),
+        ...writeFailureViolations(
+          lineless,
+          "validation",
+          context.credentials,
+          "createReview on line 0",
+        ),
+      );
+
+      if (ledger().requests !== before) {
+        violations.push("a review the SPI refuses must be refused before any request is sent");
       }
 
       expect(violations).toEqual([]);

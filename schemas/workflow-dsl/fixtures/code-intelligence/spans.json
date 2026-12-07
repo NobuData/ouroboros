@@ -207,6 +207,23 @@
         "startLine": 47,
         "endLine": 52
       }
+    ],
+    "code_review": [
+      {
+        "node": "start",
+        "startLine": 10,
+        "endLine": 13
+      },
+      {
+        "node": "analyze",
+        "startLine": 14,
+        "endLine": 23
+      },
+      {
+        "node": "publish",
+        "startLine": 24,
+        "endLine": 27
+      }
     ]
   }
 }

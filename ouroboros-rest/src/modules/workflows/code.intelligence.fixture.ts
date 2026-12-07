@@ -187,6 +187,37 @@ export function seedFiles(): SeedFile[] {
 }
 
 /**
+ * The shared DSL fixtures the code view opens beside the seeds: `[tag, document, slug]`.
+ *
+ * A stage call no seeded workflow writes yet still needs its completion contexts exercised, and
+ * the development seed is not where a vocabulary's coverage belongs — `code-review` (FQ.2,
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) writes `postReview` and `chain`.
+ */
+export const FIXTURE_DOCUMENT_TAGS = [
+  ["code_review", "valid/code-review.json", "code-review"],
+] as const;
+
+/**
+ * Every {@link FIXTURE_DOCUMENT_TAGS} document, printed — {@link seedFiles}' shape, for a suite
+ * that needs no seeded database behind the file.
+ *
+ * @returns One file per entry, in that order.
+ * @throws {Error} When a fixture has no projection, which the code view would refuse.
+ */
+export function fixtureFiles(): SeedFile[] {
+  return FIXTURE_DOCUMENT_TAGS.map(([tag, path, slug]) => {
+    const document: unknown = JSON.parse(readFileSync(join(FIXTURES_DIR, path), "utf8"));
+    const printed = projectWorkflowCode(slug, document);
+
+    if (printed === undefined) {
+      throw new Error(`The fixture ${path} has no projection, so the code view cannot open it.`);
+    }
+
+    return { tag, slug, document, text: printed.text, spans: printed.spans };
+  });
+}
+
+/**
  * Read a file as the code view would store it, and require it to be what the code view serves.
  *
  * @param slug - The workflow the file is for.

@@ -131,6 +131,11 @@
           "label": "needsReview",
           "kind": "function",
           "symbol": "stage.needsReview"
+        },
+        {
+          "label": "postReview",
+          "kind": "function",
+          "symbol": "stage.postReview"
         }
       ]
     },
@@ -439,6 +444,11 @@
           "label": "deleteBranch",
           "kind": "property",
           "symbol": "stage.openPr.deleteBranch"
+        },
+        {
+          "label": "chain",
+          "kind": "property",
+          "symbol": "stage.openPr.chain"
         }
       ]
     },
@@ -499,6 +509,31 @@
           "label": "description",
           "kind": "property",
           "symbol": "stage.needsReview.description"
+        },
+        {
+          "label": "chain",
+          "kind": "property",
+          "symbol": "stage.needsReview.chain"
+        }
+      ]
+    },
+    {
+      "scope": "stage.postReview.options",
+      "completions": [
+        {
+          "label": "title",
+          "kind": "property",
+          "symbol": "stage.postReview.title"
+        },
+        {
+          "label": "description",
+          "kind": "property",
+          "symbol": "stage.postReview.description"
+        },
+        {
+          "label": "chain",
+          "kind": "property",
+          "symbol": "stage.postReview.chain"
         }
       ]
     },
@@ -1662,6 +1697,24 @@
       ]
     },
     {
+      "symbol": "stage.openPr.chain",
+      "signature": [
+        {
+          "text": "chain",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ],
+      "doc": "The workflow queued on the draft pull request this terminal opens, with no person in between: `code-review` after an implementing workflow. Absent, nothing is queued."
+    },
+    {
       "symbol": "stage.backToQueue",
       "signature": [
         {
@@ -1772,6 +1825,98 @@
           "role": "type"
         }
       ]
+    },
+    {
+      "symbol": "stage.needsReview.chain",
+      "signature": [
+        {
+          "text": "chain",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ],
+      "doc": "The workflow queued on the draft pull request this terminal opens, with no person in between. Absent, nothing is queued."
+    },
+    {
+      "symbol": "stage.postReview",
+      "signature": [
+        {
+          "text": "postReview",
+          "role": "name"
+        },
+        {
+          "text": "(id: ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        },
+        {
+          "text": ", options)",
+          "role": "text"
+        }
+      ],
+      "doc": "Where a run ends. Options are per action and closed, so adding one is an edit to this file rather than a field that quietly appears."
+    },
+    {
+      "symbol": "stage.postReview.title",
+      "signature": [
+        {
+          "text": "title",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ]
+    },
+    {
+      "symbol": "stage.postReview.description",
+      "signature": [
+        {
+          "text": "description",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ]
+    },
+    {
+      "symbol": "stage.postReview.chain",
+      "signature": [
+        {
+          "text": "chain",
+          "role": "name"
+        },
+        {
+          "text": ": ",
+          "role": "text"
+        },
+        {
+          "text": "string",
+          "role": "type"
+        }
+      ],
+      "doc": "The workflow queued on the reviewed pull request when the review kept at least one critical or suggestion finding: `fix-code` after `code-review`. A clean review, or one with nits only, queues nothing. Absent, nothing is queued."
     },
     {
       "symbol": "permissions.pushFixup",

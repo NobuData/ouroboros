@@ -11,6 +11,7 @@ import { requestDigest } from "./ingest.idempotency";
 import type { RunExecutionRepository, RunPullRequestFacts } from "./run-execution.repository";
 import type { FinishRunDto } from "./run-execution.dto";
 import { FINISH_STATUS, RunExecutionService } from "./run-execution.service";
+import type { RunChainService } from "./run-chain.service";
 import type { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
 
 /**
@@ -157,6 +158,7 @@ function rig(
   };
   const needsHuman = { handedOver: options.emitter ?? jest.fn().mockResolvedValue(null) };
   const resolutions = { resolve: options.resolve ?? jest.fn() };
+  const chain = { finished: jest.fn().mockResolvedValue({ kind: "off" }) };
 
   const service = new RunExecutionService(
     runs as unknown as IngestRepository,
@@ -165,9 +167,10 @@ function rig(
     guardrails as unknown as GuardrailService,
     needsHuman as unknown as RunNeedsHumanEmitter,
     resolutions as unknown as ResolutionService,
+    chain as unknown as RunChainService,
   );
 
-  return { service, runs, execution, code, guardrails, needsHuman, resolutions };
+  return { service, runs, execution, code, guardrails, needsHuman, resolutions, chain };
 }
 
 /** A finish request. */
@@ -589,6 +592,62 @@ describe("the run-execution service (#160)", () => {
         "implement failed twice",
         { outcome: "failed", stage_key: "implement" },
       );
+    });
+
+    it("follows the terminal's chain after the finish commits, with the stage and the findings (#2115)", async () => {
+      const row = run({ subject_type: "pull_request", pull_request_id: "pr-7" });
+      const { service, execution, chain } = rig({ row });
+      const findings = { critical: 1, suggestion: 0, nit: 2 };
+
+      await service.finish(RUN, finishing({ outcome: "review", stage_key: "publish", findings }));
+
+      expect(execution.appendFinishEvent).toHaveBeenCalledWith(
+        "trx",
+        RUN,
+        "implement failed twice",
+        { outcome: "review", stage_key: "publish", findings },
+      );
+      expect(chain.finished).toHaveBeenCalledTimes(1);
+      expect(chain.finished).toHaveBeenCalledWith(row, { stageKey: "publish", findings });
+    });
+
+    it("follows it for a run handed to a person at needs_review, which opened a pull request too", async () => {
+      const { service, chain } = rig();
+
+      await service.finish(RUN, finishing({ outcome: "needs_human", stage_key: "ask" }));
+
+      expect(chain.finished).toHaveBeenCalledWith(expect.anything(), {
+        stageKey: "ask",
+        findings: undefined,
+      });
+    });
+
+    it.each(["failed", "back_to_queue"] as const)(
+      "does not follow a chain for a run that ended %s",
+      async (outcome) => {
+        const { service, chain } = rig();
+
+        await service.finish(
+          RUN,
+          finishing({ outcome, findings: { critical: 3, suggestion: 0, nit: 0 } }),
+        );
+
+        expect(chain.finished).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not follow the chain again when a finish is replayed", async () => {
+      const request = finishing({ outcome: "review", stage_key: "publish" });
+      const { service, chain } = rig({
+        receipt: {
+          request_digest: requestDigest(request),
+          response: { run_id: RUN, status: "review", requeued_queue_item_id: null },
+        },
+      });
+
+      await service.finish(RUN, request);
+
+      expect(chain.finished).not.toHaveBeenCalled();
     });
 
     it("requeues the ticket for back_to_queue and answers the item", async () => {

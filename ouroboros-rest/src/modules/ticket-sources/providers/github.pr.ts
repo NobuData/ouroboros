@@ -52,10 +52,12 @@ import { GITHUB_FAILURES, GithubApiError } from "../../github/github.errors";
 import { TicketSourceError } from "../ticket-source.errors";
 import {
   HEAD_SHA,
+  PR_REVIEW_EVENT,
   assertAdvertisedStrategy,
   closingReferences,
   diffExcerptOf,
   hasPrCommentMarker,
+  reviewBodyOf,
   withPrCommentMarker,
   type ClosingReference,
   type CreatePrInput,
@@ -69,6 +71,8 @@ import {
   type PrEventPage,
   type PrFileChange,
   type PrRef,
+  type PrReviewInput,
+  type PrReviewResult,
   type PrSyncResult,
   type PullRequestSnapshot,
   type ReviewRequestResult,
@@ -89,6 +93,7 @@ export const GITHUB_PR_CAPABILITIES = Object.freeze({
   create: true,
   mergeStrategies: Object.freeze(["merge", "squash", "rebase"] as const),
   reviews: true,
+  inlineReviews: true,
   events: "poll",
 } as const) satisfies TicketSourcePrCapabilities;
 
@@ -122,6 +127,15 @@ export const UPDATE_COMMENT_ROUTE = "PATCH /repos/{owner}/{repo}/issues/comments
 /** Ask for reviews. */
 export const REQUEST_REVIEWERS_ROUTE =
   "POST /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
+
+/** A PR's reviews. */
+export const REVIEWS_ROUTE = "GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews";
+
+/** Post a review, with its inline comments, in one request. */
+export const CREATE_REVIEW_ROUTE = "POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews";
+
+/** The side of the diff an inline comment sits on: the PR's new version, always. */
+export const REVIEW_COMMENT_SIDE = "RIGHT";
 
 /** How many PRs one `prEvents` poll answers at most — one page, GitHub's largest. */
 export const MAX_PR_EVENTS = 100;
@@ -190,6 +204,13 @@ function commentUrl(comment: z.infer<typeof commentPayload>): string | null {
 
   return url !== null && HTTPS_URL.test(url) ? url : null;
 }
+
+/** The fields of a review payload this file reads. */
+const reviewPayload = z.object({
+  id: z.number().int().positive(),
+  body: z.string().nullish(),
+  html_url: z.string().nullish(),
+});
 
 /** The fields of an issue payload closure verification reads. */
 const issueState = z.object({ state: z.string() });
@@ -451,6 +472,58 @@ export class GithubPullRequests {
     );
 
     return { requested: requested.map((reviewer) => reviewer.login) };
+  }
+
+  /**
+   * Post one review with its inline comments — a `COMMENT`, and only when no review on the PR
+   * already carries the key (FQ.2, [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+   *
+   * The event is {@link PR_REVIEW_EVENT}, written here and nowhere configurable: this method
+   * cannot approve or request changes whatever it is passed. GitHub refuses a comment on a line
+   * the diff does not show with a `422`, which arrives classified as `validation`.
+   *
+   * @param prNumber - The PR.
+   * @param review - The key, the head commit, the body and the inline comments.
+   * @returns The review's id, and whether this call posted it.
+   */
+  async createReview(prNumber: number, review: PrReviewInput): Promise<PrReviewResult> {
+    const body = reviewBodyOf(review);
+
+    if (body.length > MAX_COMMENT_LENGTH) {
+      throw invalid(
+        `a review must be at most ${String(MAX_COMMENT_LENGTH)} characters with its marker`,
+      );
+    }
+
+    for await (const page of this.client.pages<unknown>(REVIEWS_ROUTE, {
+      ...this.address(),
+      pull_number: prNumber,
+    })) {
+      for (const raw of page.items) {
+        const existing = parse(reviewPayload, raw, REVIEWS_ROUTE);
+
+        if (hasPrCommentMarker(existing.body, review.key)) {
+          return { reviewId: String(existing.id), url: commentUrl(existing), mode: "unchanged" };
+        }
+      }
+    }
+
+    const created = await this.client.request<unknown>(CREATE_REVIEW_ROUTE, {
+      ...this.address(),
+      pull_number: prNumber,
+      commit_id: review.commitSha,
+      body,
+      event: PR_REVIEW_EVENT,
+      comments: review.comments.map((comment) => ({
+        path: comment.path,
+        line: comment.line,
+        side: REVIEW_COMMENT_SIDE,
+        body: comment.body,
+      })),
+    });
+    const posted = parse(reviewPayload, created.data, CREATE_REVIEW_ROUTE);
+
+    return { reviewId: String(posted.id), url: commentUrl(posted), mode: "created" };
   }
 
   /**

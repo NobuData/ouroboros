@@ -62,7 +62,7 @@ to the next. A run starts at the trigger and follows edges until it reaches a te
 | **Model stage** | ◆ | A model does the work — analyse, plan, implement, review — from a prompt or a skill, on a routed or pinned model |
 | **Build or test** | ▣ | A command run on your build farm, on a runner pool — building, or running the test suite |
 | **Decision or gate** | ◇ | Chooses the next edge from a condition: effort, labels, source, paths, or whether checks passed |
-| **Terminal** | ● | Where a run ends: open a draft pull request, open a draft pull request and hand it over for review, or send the issue back to the queue |
+| **Terminal** | ● | Where a run ends: open a draft pull request, open a draft pull request and hand it over for review, post a review on a pull request, or send the issue back to the queue |
 
 The chips on a card summarise its settings: the skill or prompt template, the model or
 **routed by task**, the runner pool and command, or the condition.
@@ -85,6 +85,41 @@ at **Open PRs for review**, both of which hand the run over for review.
 The pull request is always opened as a draft, whatever your workspace's dry-run policy says.
 If the branch cannot be pushed or the pull request cannot be opened, the run fails and says
 why; its work is kept for a retry. A [dry run](#dry-runs) pushes and opens nothing.
+
+A fourth terminal, `post_review`, ends a workflow that **reviews** a pull request instead of
+changing one. It pushes nothing and opens nothing: it posts the run's findings as one
+comment-only review and one summary comment, and under dry-run posts nothing at all. It belongs
+in a workflow whose trigger is about pull requests; a run of it on an issue fails and says so.
+Write it in the [code view](./code.mdx#a-short-primer-on-the-dsl) as `postReview`. See
+[Asking for a review](../pull-requests.mdx#asking-for-a-review) for what the review looks like.
+<Since version="0.43.20" module="ouroboros-rest" />
+
+### Chaining workflows
+
+A terminal can start another workflow on its pull request, with nobody clicking in between.
+It names that workflow, by its slug, in its **chain**:
+
+| Terminal | Queues the chained workflow on | When |
+| --- | --- | --- |
+| Open a draft pull request (`openPr`, `needsReview`) | the draft pull request the run opened | the run finishes at that terminal |
+| Post a review (`postReview`) | the pull request the run reviewed | the review has at least one **Critical** or **Suggestion** finding |
+
+So an implementing workflow's terminal can chain `code-review`, and `code-review`'s terminal
+can chain `fix-code`. A clean review, or one with nits only, queues nothing, and a terminal
+with no chain queues nothing. The terminal that sends an issue back to the queue has no chain.
+
+The chain is part of the terminal, written in the
+[code view](./code.mdx#a-short-primer-on-the-dsl) as `chain: "code-review"`, and a run follows
+the chain of the version it was started with.
+
+The chained run is queued on the pull request exactly as if you had chosen **Run workflow**
+there, so the workflow it names must be one of your workspace's published workflows with a
+pull-request trigger, and the pull request must still be open. It is confirmed on behalf of
+the person who started the first run, so it does not wait for confirmation. When a chain cannot
+be followed — the workflow is not published, the pull request has closed, or something is
+already queued for it — nothing is queued and the first run's
+[transcript](../runs/console.mdx#a-reviews-findings) says why.
+<Since version="0.43.20" module="ouroboros-rest" />
 
 ### Edges
 

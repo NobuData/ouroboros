@@ -39,7 +39,9 @@ const CONTEXT = {
  * @returns The harness.
  */
 function prHarness(
-  pr: Partial<Pick<TicketSourcePrCapabilities, "create" | "mergeStrategies" | "reviews">>,
+  pr: Partial<
+    Pick<TicketSourcePrCapabilities, "create" | "mergeStrategies" | "reviews" | "inlineReviews">
+  >,
 ): TicketSourcePrConformance {
   const host = new InMemoryPrHost({ strategies: pr.mergeStrategies });
   const provider = new InMemoryPrTicketSourceProvider(new InMemoryTracker(), host, { pr });
@@ -75,6 +77,7 @@ describeTicketSourcePrConformance("InMemoryPrTicketSourceProvider (every feature
 );
 
 describeTicketSourcePrConformance(
-  "InMemoryPrTicketSourceProvider (no creation, no reviews, squash only)",
-  () => prHarness({ create: false, reviews: false, mergeStrategies: ["squash"] }),
+  "InMemoryPrTicketSourceProvider (no creation, no reviews of either kind, squash only)",
+  () =>
+    prHarness({ create: false, reviews: false, inlineReviews: false, mergeStrategies: ["squash"] }),
 );

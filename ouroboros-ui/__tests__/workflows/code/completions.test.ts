@@ -95,6 +95,7 @@ describe("fixtures — each stage's options", () => {
       "openPr",
       "backToQueue",
       "needsReview",
+      "postReview",
     ]);
   });
 
@@ -119,9 +120,10 @@ describe("fixtures — each stage's options", () => {
     ["infra", ["title", "description", "farm", "cmd", "next", "branches", "onFail"]],
     ["decision", ["title", "description", "require", "when", "next", "branches", "onFail"]],
     ["gate", ["title", "description", "require", "when", "next", "branches", "onFail"]],
-    ["openPr", ["title", "description", "merge", "deleteBranch"]],
+    ["openPr", ["title", "description", "merge", "deleteBranch", "chain"]],
     ["backToQueue", ["title", "description"]],
-    ["needsReview", ["title", "description"]],
+    ["needsReview", ["title", "description", "chain"]],
+    ["postReview", ["title", "description", "chain"]],
   ])("offers only %s's options inside its call", (callee, expected) => {
     expect(labels(stage(`${callee}("implement", {\n      ¦`))).toEqual(expected);
   });
@@ -175,7 +177,7 @@ describe("context", () => {
   it("offers a terminal's keys inside the terminal, and not implement's", () => {
     const offered = labels(stage('llm("implement", {\n      retries: 2,\n    }),\n    openPr("open-pr", {\n      ¦'));
 
-    expect(offered).toEqual(["title", "description", "merge", "deleteBranch"]);
+    expect(offered).toEqual(["title", "description", "merge", "deleteBranch", "chain"]);
   });
 
   it("offers a key the table gains with no change here", () => {

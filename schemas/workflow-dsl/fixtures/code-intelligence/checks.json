@@ -145,6 +145,26 @@
         "note": "unresolved in patch"
       }
     ],
+    "code_review · seeded": [
+      {
+        "id": "graph",
+        "status": "ok",
+        "title": "Graph acyclic"
+      },
+      {
+        "id": "references",
+        "status": "ok",
+        "title": "All task routes resolve",
+        "note": "models configured for analyze"
+      }
+    ],
+    "code_review · unconfigured": [
+      {
+        "id": "graph",
+        "status": "ok",
+        "title": "Graph acyclic"
+      }
+    ],
     "sabotage · references and an undeclared cycle": [
       {
         "id": "graph",

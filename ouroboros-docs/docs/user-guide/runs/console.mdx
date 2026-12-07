@@ -105,6 +105,26 @@ follows them unless you scroll up, when **Jump to latest ↓** takes you back. *
 downloads the whole transcript. The card keeps the most recent entries; for a very long run,
 a note says how many earlier ones are only in the download.
 
+### A review's findings
+
+A run that reviews a pull request (see
+[Asking for a review](../pull-requests.mdx#asking-for-a-review)) writes three **System** entries
+you can read the whole review from:
+
+- **Fetched pull request #514 at `5f0c1b6`: 3 changed files (+41 -9) against main** — what it
+  compared.
+- **The review found 1 critical, 2 suggestions and 0 nits.** — followed by the findings
+  themselves: each with its severity (**Critical**, **Suggestion** or **Nit**), the file and
+  line, what is wrong, and the suggested change when there is one. A review with nothing to
+  report says **No findings on the lines this pull request changes.**
+- What became of it: **Posted one review and its summary on pull request #514**, or, while the
+  repository is in dry-run, **Dry-run is on for this repository, so nothing was posted to pull
+  request #514; the findings are in this transcript.**
+
+The findings are listed here whether or not they were posted, so a dry-run review loses
+nothing. When the run's workflow chains another, one more entry says **Queued `fix-code` on
+this run's pull request**, or why it was not queued.
+
 ## Changes, resources and guardrails
 
 Beside the transcript:

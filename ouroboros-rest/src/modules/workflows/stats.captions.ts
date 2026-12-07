@@ -65,6 +65,7 @@ export const TERMINAL_CAPTIONS: Readonly<Record<TerminalAction, string>> = Objec
   open_pr_automerge: "draft PR",
   needs_review: "needs review",
   back_to_queue: "back to queue",
+  post_review: "review",
 });
 
 /**
@@ -89,6 +90,7 @@ export const TERMINAL_CAPTIONS: Readonly<Record<TerminalAction, string>> = Objec
 export const TERMINAL_PRECEDENCE: readonly TerminalAction[] = Object.freeze([
   "open_pr_automerge",
   "needs_review",
+  "post_review",
   "back_to_queue",
 ]);
 

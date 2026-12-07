@@ -79,6 +79,7 @@ describe("the TicketSourceProvider SPI", () => {
     expect(Object.keys(capabilities.pr).sort()).toStrictEqual([
       "create",
       "events",
+      "inlineReviews",
       "mergeStrategies",
       "pullRequests",
       "reviews",

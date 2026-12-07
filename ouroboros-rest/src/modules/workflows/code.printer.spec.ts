@@ -501,6 +501,7 @@ describe("calleeFor", () => {
     [node("term", { action: "open_pr_automerge" }), "openPr"],
     [node("term", { action: "back_to_queue" }), "backToQueue"],
     [node("term", { action: "needs_review" }), "needsReview"],
+    [node("term", { action: "post_review" }), "postReview"],
   ])("names %j as %s", (subject, callee) => {
     expect(calleeFor(subject)).toBe(callee);
   });
@@ -515,6 +516,7 @@ describe("calleeFor", () => {
       "openPr",
       "backToQueue",
       "needsReview",
+      "postReview",
     ];
     expect([...STAGE_CALLEES].sort()).toEqual(reached.sort());
   });

@@ -1,0 +1,72 @@
+{
+  "dsl_version": "1.0",
+  "trigger": {
+    "event": "ticket_queued",
+    "subject": "pull_request",
+    "conditions": {}
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "trigger",
+      "title": "Pull request queued",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "analyze",
+      "type": "llm",
+      "title": "Analyze the diff",
+      "description": "Correctness, security, project standards, quality and performance.",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "config": {
+        "mode": "prompt",
+        "prompt_template": "Review this pull request. Read the diff below and the changed files in the working tree, and report only problems in what the pull request changes: correctness, security, the project standards in AGENTS.md, quality and performance. For each finding say what is wrong and why, and give replacement text when a concrete fix fits on the commented line. Do not edit any file.",
+        "routing": {
+          "inherit_task": "review"
+        },
+        "limits": {
+          "max_retries": 1,
+          "token_budget": 400000
+        },
+        "permissions": {
+          "push_fixup": false,
+          "touch_ci": false
+        }
+      }
+    },
+    {
+      "id": "publish",
+      "type": "term",
+      "title": "Post the review",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "config": {
+        "action": "post_review",
+        "options": {
+          "event": "APPROVE"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "analyze",
+      "kind": "default"
+    },
+    {
+      "from": "analyze",
+      "to": "publish",
+      "kind": "default"
+    }
+  ]
+}

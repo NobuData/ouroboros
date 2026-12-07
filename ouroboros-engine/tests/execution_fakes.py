@@ -36,6 +36,8 @@ from ouroboros_engine.control_plane.execution import (
     PushRecorded,
     PushRequest,
     PushResultRequest,
+    ReviewPublished,
+    ReviewRequest,
     RunFinished,
     RunStarted,
 )
@@ -188,6 +190,10 @@ class FakeControl:
         self._last_build: dict[str, Any] | None = None
         #: The draft pull request REST opened for the run (DI.3) — ``None`` until one is.
         self.pull_request_opened: PullRequestOpened | None = None
+        #: What ``review`` answers instead of publishing — a dry-run, say (FQ.2, #2115).
+        self.review_answer: ReviewPublished | None = None
+        #: The head commits a review has been published for.
+        self.reviewed: set[str] = set()
         #: How many pull requests REST created on the host — a re-run must not add one.
         self.pull_requests_created = 0
         #: The run's subject as ``start`` answers it (FQ.1, #2114); ``None`` is an issue run
@@ -486,6 +492,26 @@ class FakeControl:
             created=True,
         )
         return self.pull_request_opened
+
+    def review(self, run: str, body: ReviewRequest) -> ReviewPublished:
+        """Publish a review — or answer ``review_answer``, a scripted dry-run or no-capability.
+
+        The first call for a head commit creates the review and the summary; a later one for
+        the same head leaves the review alone and edits the summary, as the host does.
+        """
+        del run
+        self._record("review", body)
+        self._fence(body.epoch)
+        if self.review_answer is not None:
+            return self.review_answer
+        first = body.head_sha not in self.reviewed
+        self.reviewed.add(body.head_sha)
+        return ReviewPublished(
+            published=True,
+            review="created" if first else "unchanged",
+            summary="created" if first and len(self.reviewed) == 1 else "edited",
+            url="https://github.com/acme/helios-firmware/pull/7#issuecomment-1",
+        )
 
     def resources(self, run: str, body: ReportResourcesRequest) -> ResourcesReported:
         """Attribute spend."""

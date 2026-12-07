@@ -36,6 +36,8 @@ import {
   closingReferences,
   diffExcerptOf,
   hasPrCommentMarker,
+  PR_REVIEW_EVENT,
+  reviewBodyOf,
   withPrCommentMarker,
   type CreatePrInput,
   type HostPrState,
@@ -45,6 +47,9 @@ import {
   type MergeStrategy,
   type PrCommentInput,
   type PrCommentResult,
+  type PrReviewComment,
+  type PrReviewInput,
+  type PrReviewResult,
   type PrEventPage,
   type PrFileChange,
   type PrRef,
@@ -129,8 +134,22 @@ export interface InMemoryPull {
   readonly comments: Map<number, string>;
   /** Who is asked to review. */
   readonly reviewers: Set<string>;
+  /** Its reviews, in posting order: id → what was posted. */
+  readonly reviews: Map<number, InMemoryReview>;
   /** Whether it conflicts with its base — {@link InMemoryPrHost.conflict}. */
   conflicted: boolean;
+}
+
+/** One review as the host holds it. */
+export interface InMemoryReview {
+  /** Its Markdown, marker included. */
+  readonly body: string;
+  /** The event it was posted with. */
+  readonly event: string;
+  /** The commit its comments are read against. */
+  readonly commitSha: string;
+  /** Its inline comments. */
+  readonly comments: readonly PrReviewComment[];
 }
 
 /** What a host holds that a PR operation could have changed, counted from its own state. */
@@ -143,6 +162,8 @@ export interface InMemoryPrLedger {
   readonly merged: readonly number[];
   /** Every branch that exists. */
   readonly branches: readonly string[];
+  /** Every review, as `[prNumber, reviewId, event, inlineComments]`. */
+  readonly reviews: readonly (readonly [number, string, string, number])[];
   /** Every closed issue's number. */
   readonly closedIssues: readonly number[];
   /** How many requests the host has served, refusals included. */
@@ -350,6 +371,17 @@ export class InMemoryPrHost {
         .filter((pull) => pull.state === "merged")
         .map((pull) => pull.number),
       branches: [...this.branches.keys()],
+      reviews: [...this.pulls.values()].flatMap((pull) =>
+        [...pull.reviews].map(
+          ([id, review]) =>
+            [pull.number, String(id), review.event, review.comments.length] as [
+              number,
+              string,
+              string,
+              number,
+            ],
+        ),
+      ),
       closedIssues: [...this.issues].filter(([, closed]) => closed).map(([number]) => number),
       requests: this.requests.length,
     };
@@ -416,6 +448,7 @@ export class InMemoryPrHost {
       updated: "",
       comments: new Map(),
       reviewers: new Set(),
+      reviews: new Map(),
       conflicted: false,
     };
 
@@ -618,6 +651,41 @@ export class InMemoryPrHost {
   }
 
   /**
+   * Post a review.
+   *
+   * @param token - The token presented.
+   * @param project - The project.
+   * @param number - The PR.
+   * @param review - What to post.
+   * @returns The review's id.
+   */
+  review(token: string | null, project: string, number: number, review: InMemoryReview): number {
+    this.admit("review", token, project);
+
+    const pull = this.pullOf(number);
+
+    this.commentIds += 1;
+    pull.reviews.set(this.commentIds, review);
+    this.touch(pull);
+
+    return this.commentIds;
+  }
+
+  /**
+   * A PR's reviews.
+   *
+   * @param token - The token presented.
+   * @param project - The project.
+   * @param number - The PR.
+   * @returns `[id, review]` pairs, in posting order.
+   */
+  reviews(token: string | null, project: string, number: number): [number, InMemoryReview][] {
+    this.admit("reviews", token, project);
+
+    return [...this.pullOf(number).reviews];
+  }
+
+  /**
    * Ask a login to review.
    *
    * @param token - The token presented.
@@ -768,7 +836,9 @@ export class InMemoryPrHost {
 /** How a PR provider is set up. */
 export interface InMemoryPrProviderOptions extends InMemoryProviderOptions {
   /** What it declares beyond `pullRequests`. Everything, all three strategies and a poll unless given. */
-  readonly pr?: Partial<Pick<TicketSourcePrCapabilities, "create" | "mergeStrategies" | "reviews">>;
+  readonly pr?: Partial<
+    Pick<TicketSourcePrCapabilities, "create" | "mergeStrategies" | "reviews" | "inlineReviews">
+  >;
   /** The most changes one `prEvents` poll answers. {@link IN_MEMORY_PR_EVENT_PAGE} unless given. */
   readonly eventPage?: number;
 }
@@ -807,6 +877,7 @@ export class InMemoryPrTicketSourceProvider
         ...(options.pr?.mergeStrategies ?? ["merge", "squash", "rebase"]),
       ]),
       reviews: options.pr?.reviews ?? true,
+      inlineReviews: options.pr?.inlineReviews ?? true,
       events: "poll",
     });
     this.eventPage = options.eventPage ?? IN_MEMORY_PR_EVENT_PAGE;
@@ -1065,6 +1136,54 @@ export class InMemoryPrTicketSourceProvider
 
       return {
         requested: this.host.requestReviewer(context.credentials, project, prNumber, login),
+      };
+    });
+  }
+
+  /**
+   * Post one review with inline comments — a comment, once per key (FQ.2, #2115).
+   *
+   * @param context - The source, opened.
+   * @param prNumber - The PR.
+   * @param review - The key, the head commit, the body and the inline comments.
+   * @returns The review's id and whether this call posted it, or null when `inlineReviews` is not
+   *   declared.
+   */
+  createReview(
+    context: TicketSyncContext,
+    prNumber: number,
+    review: PrReviewInput,
+  ): Promise<PrReviewResult | null> {
+    return settled(() => {
+      if (!this.prs.inlineReviews) {
+        return null;
+      }
+
+      const body = reviewBodyOf(review);
+      const { project } = readInMemoryConfig(context.config);
+      const existing = this.host
+        .reviews(context.credentials, project, prNumber)
+        .find(([, posted]) => hasPrCommentMarker(posted.body, review.key));
+
+      if (existing !== undefined) {
+        return {
+          reviewId: String(existing[0]),
+          url: commentUrl(project, prNumber, existing[0]),
+          mode: "unchanged" as const,
+        };
+      }
+
+      const id = this.host.review(context.credentials, project, prNumber, {
+        body,
+        event: PR_REVIEW_EVENT,
+        commitSha: review.commitSha,
+        comments: review.comments.map((comment) => ({ ...comment })),
+      });
+
+      return {
+        reviewId: String(id),
+        url: commentUrl(project, prNumber, id),
+        mode: "created" as const,
       };
     });
   }

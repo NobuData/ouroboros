@@ -100,6 +100,22 @@
       "warnings": []
     },
     {
+      "name": "code-review",
+      "about": "The code-review workflow (#2115): a pull_request trigger, one model stage and the post_review terminal, whose chain queues fix-code when the review finds something.",
+      "document": "valid/code-review.json",
+      "valid": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "name": "terminal-chain",
+      "about": "A terminal that opens a pull request and names the workflow to queue on it (#2115).",
+      "document": "valid/terminal-chain.json",
+      "valid": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
       "name": "infra-bare",
       "about": "An infra stage with neither a pool nor a command, which the issue specifies as legal.",
       "document": "valid/infra-bare.json",
@@ -677,6 +693,48 @@
         {
           "code": "schema.enum",
           "path": "/trigger/subject"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "term-post-review-with-event",
+      "about": "post_review takes no options (#2115): the review event is fixed, so a document cannot ask for an approval.",
+      "document": "invalid/term-post-review-with-event.json",
+      "valid": false,
+      "errors": [
+        {
+          "code": "schema.unknown_property",
+          "path": "/nodes/2/config/options/event",
+          "node": "publish"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "term-chain-bad-slug",
+      "about": "A terminal's chain names a workflow by slug (#2115); a display name is not one.",
+      "document": "invalid/term-chain-bad-slug.json",
+      "valid": false,
+      "errors": [
+        {
+          "code": "schema.pattern",
+          "path": "/nodes/1/config/options/chain",
+          "node": "done"
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "term-back-to-queue-with-chain",
+      "about": "back_to_queue reaches no pull request, so it has no chain (#2115): its options stay closed and empty.",
+      "document": "invalid/term-back-to-queue-with-chain.json",
+      "valid": false,
+      "errors": [
+        {
+          "code": "schema.unknown_property",
+          "path": "/nodes/1/config/options/chain",
+          "node": "done"
         }
       ],
       "warnings": []

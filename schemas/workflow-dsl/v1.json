@@ -84,6 +84,14 @@
       }
     },
 
+    "workflow_slug": {
+      "description": "Another workflow of the same workspace, by its slug — what a terminal's `chain` names. A validated string like every other reference: whether the workflow exists, is published and takes a pull request is decided when the terminal is reached, and a chain that cannot be followed is skipped with a note in the run console.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+
     "trigger": {
       "description": "What starts a run, as decision P8 structures it: a named event and a closed set of conditions, ANDed. Held at the document root rather than in the trigger node's config, so the predicate has one home and the node carries only what the canvas draws.",
       "type": "object",
@@ -321,7 +329,7 @@
       "type": "object",
       "required": ["action", "options"],
       "properties": {
-        "action": { "enum": ["open_pr_automerge", "back_to_queue", "needs_review"] },
+        "action": { "enum": ["open_pr_automerge", "back_to_queue", "needs_review", "post_review"] },
         "options": { "type": "object" }
       },
       "allOf": [
@@ -338,7 +346,11 @@
                 "required": ["merge_method", "delete_branch"],
                 "properties": {
                   "merge_method": { "enum": ["squash", "merge", "rebase"] },
-                  "delete_branch": { "type": "boolean" }
+                  "delete_branch": { "type": "boolean" },
+                  "chain": {
+                    "description": "The workflow queued on the draft pull request this terminal opens, with no person in between: `code-review` after an implementing workflow. Absent, nothing is queued.",
+                    "$ref": "#/$defs/workflow_slug"
+                  }
                 }
               }
             }
@@ -362,7 +374,36 @@
           },
           "then": {
             "properties": {
-              "options": { "type": "object", "additionalProperties": false, "properties": {} }
+              "options": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "chain": {
+                    "description": "The workflow queued on the draft pull request this terminal opens, with no person in between. Absent, nothing is queued.",
+                    "$ref": "#/$defs/workflow_slug"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "post_review" } }
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "chain": {
+                    "description": "The workflow queued on the reviewed pull request when the review kept at least one critical or suggestion finding: `fix-code` after `code-review`. A clean review, or one with nits only, queues nothing. Absent, nothing is queued.",
+                    "$ref": "#/$defs/workflow_slug"
+                  }
+                }
+              }
             }
           }
         }

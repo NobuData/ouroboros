@@ -84,6 +84,8 @@ import type {
   MergePrResult,
   PrCommentInput,
   PrCommentResult,
+  PrReviewInput,
+  PrReviewResult,
   PrEventPage,
   PrRef,
   PrSyncResult,
@@ -625,6 +627,26 @@ export class GithubTicketSourceProvider
     user: string,
   ): Promise<ReviewRequestResult | null> {
     return this.pulling(context, (pulls) => pulls.requestReview(prNumber, user));
+  }
+
+  /**
+   * Post one review with inline comments — a comment, once per key (FQ.2,
+   * [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+   *
+   * @param context - The source, opened.
+   * @param prNumber - The PR.
+   * @param review - The key, the head commit, the body and the inline comments.
+   * @returns The review's id and whether this call posted it. Never null: GitHub has inline
+   *   reviews.
+   * @throws {TicketSourceError} On a refusal; `validation` for a review the SPI refuses or a line
+   *   GitHub says the diff does not show.
+   */
+  createReview(
+    context: TicketSyncContext,
+    prNumber: number,
+    review: PrReviewInput,
+  ): Promise<PrReviewResult | null> {
+    return this.pulling(context, (pulls) => pulls.createReview(prNumber, review));
   }
 
   /**

@@ -202,6 +202,66 @@ describe("the seeded nine", () => {
   });
 });
 
+describe("a review's findings (#2115)", () => {
+  /** A code-review run's findings entry, as the engine writes it. */
+  function findingsEntry(findings: readonly Record<string, unknown>[]) {
+    return {
+      seq: 1,
+      ts: "2026-09-19T14:04:40Z",
+      actor: "system" as const,
+      stageKey: "analyze",
+      attempt: 1,
+      body: "The review found 1 critical, 0 suggestions and 1 nit.",
+      payload: { review: { headSha: "5f0c1b6f", dropped: 0, findings } },
+      simulated: false,
+    };
+  }
+
+  it("lists each finding with its severity, its place and its suggested change", async () => {
+    pages = [
+      eventsPage({
+        entries: [
+          findingsEntry([
+            { path: "src/watchdog.c", line: 12, severity: "critical", body: "The kick is past the window.", replacement: "wdt_kick_every_ms(100);" },
+            { path: "src/watchdog.c", line: 14, severity: "nit", body: "Spacing." },
+          ]),
+        ],
+      }),
+    ];
+    draw({ runLive: false });
+    await settle();
+
+    const findings = within(within(well()).getByRole("list", { name: "Review findings" })).getAllByRole("listitem");
+    expect(findings).toHaveLength(2);
+    expect(findings[0]!.querySelector(".run-entry__severity--critical")).toHaveTextContent("Critical");
+    expect(findings[0]!.querySelector(".run-entry__finding-where")).toHaveTextContent("src/watchdog.c:12");
+    expect(findings[0]).toHaveTextContent("The kick is past the window.");
+    expect(within(findings[0]!).getByLabelText("Suggested change")).toHaveTextContent("wdt_kick_every_ms(100);");
+    expect(findings[1]!.querySelector(".run-entry__severity--nit")).toHaveTextContent("Nit");
+    expect(within(findings[1]!).queryByLabelText("Suggested change")).toBeNull();
+    expect(well()).toHaveTextContent("The review found 1 critical, 0 suggestions and 1 nit.");
+  });
+
+  it("says a clean review found nothing, with no empty list", async () => {
+    pages = [eventsPage({ entries: [findingsEntry([])] })];
+    draw({ runLive: false });
+    await settle();
+
+    expect(well().querySelector(".run-entry__review-empty")).toHaveTextContent(
+      "No findings on the lines this pull request changes.",
+    );
+    expect(within(well()).queryByRole("list", { name: "Review findings" })).toBeNull();
+  });
+
+  it("draws a suggestion's chip in its own tone", async () => {
+    pages = [eventsPage({ entries: [findingsEntry([{ path: "a.c", line: 1, severity: "suggestion", body: "Name it." }])] })];
+    draw({ runLive: false });
+    await settle();
+
+    expect(well().querySelector(".run-entry__severity--suggestion")).toHaveTextContent("Suggestion");
+  });
+});
+
 describe("streaming", () => {
   it("appends a new page without redrawing what is already there", async () => {
     pages = [eventsPage(), eventsPage({ after: 9, entries: [

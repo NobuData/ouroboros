@@ -262,6 +262,51 @@ You can also queue a run by number through the API, without opening the page:
 `POST /api/v1/pull-requests/queue` with the repository, the pull request's number and the
 workflow. A pull request Ouroboros has not seen yet is read from your host first.
 
+## Asking for a review
+
+A workflow that ends by **posting a review** reads a pull request and comments on it, and does
+nothing else to it. Queue one with **Run workflow**, as above — your workspace's `code-review`
+workflow is the usual one — or let a workflow start it for you
+([Chaining workflows](./workflows/studio.mdx#chaining-workflows)).
+
+The run goes through three steps, which you can follow in its
+[run console](./runs/console.mdx#a-reviews-findings):
+
+1. **Fetch.** It checks out the pull request's head commit and works out what the pull request
+   changes — the same comparison your host shows under *Files changed*.
+2. **Analyze.** A model reads the diff and the changed files and reports **findings**, each on
+   one line of the diff, tagged **Critical** (a bug, a security problem, data loss),
+   **Suggestion** (a real improvement) or **Nit** (style). It reports only on what the pull
+   request changes.
+3. **Publish.** Ouroboros posts **one review** on the pull request, with one comment per
+   finding on the line it is about, and **one summary comment**.
+
+Each comment opens with its severity — **🔴 Critical**, **🟡 Suggestion** or **🟢 Nit** — then
+says what is wrong and why. When the fix fits on that line, the comment carries a **suggested
+change** you can apply from your host with one click. The summary counts the findings by
+severity and names the commit reviewed, the workflow version and the model that reviewed it.
+
+**It only comments.** The review is never an approval and never a request for changes, and the
+run cannot merge, push to the pull request, or open another one. Approving and merging stay
+with you and your [verification gates](#verification-gates).
+
+**A finding needs a line of the diff.** A finding about a line the pull request does not
+change is left out rather than posted somewhere else, and the summary says how many were.
+
+**Running it again does not repeat it.** A second review of the same commit posts no new
+comments; it updates the summary. Push a new commit and the next review is a new one, for that
+commit, with the same single summary brought up to date.
+
+**While dry-run is on, nothing is posted.** If the repository is in
+[dry-run](../administration/policies.mdx#dry-run), the run still reviews the pull request, and its
+findings are listed in the run console, but no review and no comment reach your host. The run's
+last line says so: **Dry-run is on for this repository, so nothing was posted to pull
+request #514; the findings are in this transcript.**
+
+**A review can start the fix.** A review workflow's terminal can name another workflow — such
+as `fix-code` — to queue on the same pull request when it finds at least one **Critical** or
+**Suggestion**. A clean review, or one with nits only, queues nothing.
+
 ## Merging
 
 **Merge plan** says how the pull request will merge: the **Strategy** (such as

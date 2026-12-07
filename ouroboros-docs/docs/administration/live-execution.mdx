@@ -169,6 +169,18 @@ A live run is started only by a person who holds **Can approve loops** (see
 
 Each confirmation is recorded in the audit log as `queue_item.confirmed`.
 
+**A chained run is confirmed on behalf of the person who started the chain.** A workflow's
+terminal can name another workflow to start on its pull request — an implementing workflow starting
+`code-review`, and `code-review` starting `fix-code` (see
+[Chaining workflows](../user-guide/workflows/studio.mdx#chaining-workflows)). The chained run
+is queued already confirmed, as the person who started the run that chained it, so the chain
+runs through without anyone confirming each step. That person held **Can approve loops** when
+they started the first run; their confirmation is not asked for again. A run nobody started
+chains a run that waits as **Needs confirmation** like any other. To stop a workflow chaining,
+publish a version whose terminals name no `chain`; runs already started keep the chain of the
+version they began with. Every other rule on this page — a paused workspace, the concurrency
+ceiling, dry-run — holds a chained run exactly as it holds any queued one.
+
 ## Limits
 
 ### The concurrency ceiling
@@ -267,6 +279,16 @@ is read from the pull request as your host reports it, never from the run's own 
 request from a **fork** is read-only: its head branch lives in another repository, so a run
 may review it and every push is refused. See
 [Running a workflow on a pull request](../user-guide/pull-requests.mdx#running-a-workflow-on-a-pull-request).
+
+**A review run writes comments, and only outside dry-run.** A run whose workflow ends by
+posting a review pushes nothing. Outside dry-run it posts **one review** — always as a comment,
+never an approval or a request for changes — and **one summary comment** on the pull request,
+through the GitHub source that mirrors it; a second review of the same commit posts no new
+comments and updates the summary. **While the repository is in dry-run it posts nothing at
+all**, and the findings are in the run console only. Because a live run is admitted only while
+dry-run is on (see [The admission check](#the-admission-check)), a review started as a live
+run today reports in the console and leaves your host untouched. See
+[Asking for a review](../user-guide/pull-requests.mdx#asking-for-a-review).
 
 **When it pushes.** When the run reaches a build stage, so the build runs on the run's own
 changes, and when it reaches its pull-request stage. A correction round — a failed build sent

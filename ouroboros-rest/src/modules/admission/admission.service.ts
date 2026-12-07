@@ -140,6 +140,20 @@ export class AdmissionService {
   }
 
   /**
+   * Who a chained enqueue is confirmed by (FQ.2,
+   * [#2115](https://github.com/NobuData/ouroboros/issues/2115)): the person who started the run
+   * that chains, while the deployment runs live loops. Their own confirmation was checked when
+   * that run was queued (decision L5), and the chain is that run's workflow carrying on; with no
+   * such person, or with live execution off, nobody confirms it.
+   *
+   * @param startedBy - `runs.started_by` of the originating run, or null.
+   * @returns The user id to stamp as `confirmed_by`, or `null`.
+   */
+  chainConfirmer(startedBy: string | null): string | null {
+    return this.config.liveExecutionEnabled ? startedBy : null;
+  }
+
+  /**
    * How many stage executors the engine has registered.
    *
    * @param declared - The executors the claiming worker declared, when it did — its own word is

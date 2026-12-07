@@ -15,6 +15,7 @@
  *   create           boolean                         — else createPR answers null
  *   mergeStrategies  ('merge' | 'squash' | 'rebase')[] — mergePR refuses anything else, before any call
  *   reviews          boolean                         — else requestReview answers null
+ *   inlineReviews    boolean                         — else createReview answers null
  *   events           'poll' | 'webhook' | 'none'     — poll for the MVP; webhook reserved for #122
  * }
  * createPR(ctx, {branch, base, title, body, draft?}) → { number, url, draft } | null  idempotent by branch → base
@@ -23,6 +24,7 @@
  * mergePR(ctx, n, {strategy, message, deleteBranch}) → { sha, branchDeleted, closures[] }
  * commentPR(ctx, n, {key, body})                → { commentId, url, mode }   edits, never re-posts
  * requestReview(ctx, n, user)                   → { requested } | null
+ * createReview(ctx, n, {key, commitSha, body, comments[]}) → { reviewId, url, mode } | null   a COMMENT, once per key
  * prEvents(ctx, cursor)                         → { events[], nextCursor, hasMore }
  * ```
  *
@@ -52,6 +54,15 @@
  * `requestReview` under `reviews: false` are configurations, not crashes — AL.2's rule for
  * `ensureMilestone`, kept. `mergePR` is the exception: a strategy the host does not advertise is a
  * caller's mistake, refused as `validation` **before any request is sent**.
+ *
+ * **Why a review has no event.** `createReview` (FQ.2,
+ * [#2115](https://github.com/NobuData/ouroboros/issues/2115)) posts what a model found, and a
+ * model's findings are comments — never an approval and never a request for changes, which are a
+ * person's or a gate's to give. So {@link PrReviewInput} carries no event at all: there is nothing
+ * a caller could set to ask for one, and every provider posts {@link PR_REVIEW_EVENT}. A review is
+ * also **posted once per key** — its body carries the key's marker, and a second call under the
+ * same key finds it and posts nothing, because a host cannot edit a review's inline comments as it
+ * can a conversation comment.
  *
  * PR semantics differ per host — GitLab approvals are not GitHub reviews, squash options differ —
  * and `docs/TICKET_SOURCES.md` § 7b keeps the per-host mapping table. No host's SDK and no provider
@@ -101,6 +112,12 @@ export interface TicketSourcePrCapabilities {
   readonly mergeStrategies: readonly MergeStrategy[];
   /** Whether `requestReview` asks anybody. `false` makes it answer `null`. */
   readonly reviews: boolean;
+  /**
+   * Whether `createReview` posts a review with comments on lines of the diff (FQ.2, #2115).
+   * `false` makes it answer `null` — a host with pull requests and no line comments is a
+   * configuration, not a crash.
+   */
+  readonly inlineReviews: boolean;
   /** How changes are learned. `none` exactly when {@link pullRequests} is false. */
   readonly events: PrEventMode;
 }
@@ -115,6 +132,7 @@ export const NO_PR_CAPABILITIES: TicketSourcePrCapabilities = Object.freeze({
   create: false,
   mergeStrategies: Object.freeze([]),
   reviews: false,
+  inlineReviews: false,
   events: "none",
 });
 
@@ -314,6 +332,95 @@ export interface ReviewRequestResult {
   readonly requested: readonly string[];
 }
 
+/** One comment of a review, on one line of the PR's diff. */
+export interface PrReviewComment {
+  /** The changed file, repository-relative. Non-blank. */
+  readonly path: string;
+  /** The line in the file's new version the comment sits on. A whole number ≥ 1. */
+  readonly line: number;
+  /** The Markdown. Non-blank. */
+  readonly body: string;
+}
+
+/**
+ * A review to post, once (FQ.2, [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+ *
+ * **There is no event here on purpose** — see this file's header. Every review is a comment.
+ */
+export interface PrReviewInput {
+  /**
+   * The caller's key — one per thing reviewed, so it names the head commit. **The dedupe
+   * contract**: a second post under the same key posts nothing. {@link PR_COMMENT_KEY}'s grammar.
+   */
+  readonly key: string;
+  /** The head commit the comments' lines are read against. {@link HEAD_SHA}'s shape. */
+  readonly commitSha: string;
+  /** The review's own Markdown, above its comments. Non-blank. */
+  readonly body: string;
+  /** The inline comments, at most {@link MAX_REVIEW_COMMENTS}. May be empty. */
+  readonly comments: readonly PrReviewComment[];
+}
+
+/** How a review landed: posted by this call, or already there under the key. */
+export type PrReviewMode = "created" | "unchanged";
+
+/** What `createReview` did. */
+export interface PrReviewResult {
+  /** The host's id for the review — the same on every call under one key. */
+  readonly reviewId: string;
+  /** The review's page on the host, or `null` when the host did not say. */
+  readonly url: string | null;
+  /** `created` the first time, `unchanged` on every call after it. */
+  readonly mode: PrReviewMode;
+}
+
+/**
+ * The one event a review is ever posted with. Not a parameter anywhere: a provider that could be
+ * asked for another would be a provider that could approve.
+ */
+export const PR_REVIEW_EVENT = "COMMENT";
+
+/** The most inline comments one review carries. */
+export const MAX_REVIEW_COMMENTS = 50;
+
+/**
+ * Refuse a review no host should be sent — **before any request is**.
+ *
+ * Every provider calls this first thing in `createReview`, so the rules are one set rather than one
+ * per host.
+ *
+ * @param review - What the caller asked to post.
+ * @returns The review's body with its key's marker — what the provider posts and later looks for.
+ * @throws {TicketSourceError} `validation`, for a bad key, a commit that is not a sha, a blank body,
+ *   too many comments, or a comment with a blank path or body or a line that is not a whole number ≥ 1.
+ */
+export function reviewBodyOf(review: PrReviewInput): string {
+  const body = withPrCommentMarker(review.body, review.key);
+
+  if (!HEAD_SHA.test(review.commitSha)) {
+    throw new TicketSourceError("validation", "a review names the head commit it is about");
+  }
+
+  if (review.comments.length > MAX_REVIEW_COMMENTS) {
+    throw new TicketSourceError(
+      "validation",
+      `a review carries at most ${String(MAX_REVIEW_COMMENTS)} comments`,
+    );
+  }
+
+  for (const comment of review.comments) {
+    if (comment.path.trim() === "" || comment.body.trim() === "") {
+      throw new TicketSourceError("validation", "a review comment needs a path and a body");
+    }
+
+    if (!Number.isInteger(comment.line) || comment.line < 1) {
+      throw new TicketSourceError("validation", "a review comment sits on a line numbered from 1");
+    }
+  }
+
+  return body;
+}
+
 /** One change to one PR — a hint to `syncPR` it, never the change itself. */
 export interface PrEvent {
   /** The PR. */
@@ -360,7 +467,7 @@ export function prCapabilityViolations(pr: unknown): string[] {
   const declared = pr as Record<string, unknown>;
   const violations: string[] = [];
 
-  for (const flag of ["pullRequests", "create", "reviews"] as const) {
+  for (const flag of ["pullRequests", "create", "reviews", "inlineReviews"] as const) {
     if (typeof declared[flag] !== "boolean") {
       violations.push(`capabilities().pr.${flag} must be a boolean — false is an answer`);
     }
@@ -412,7 +519,7 @@ export function prCapabilityViolations(pr: unknown): string[] {
   }
 
   // Coherence: nothing can be created, merged, reviewed or watched without PRs.
-  for (const flag of ["create", "reviews"] as const) {
+  for (const flag of ["create", "reviews", "inlineReviews"] as const) {
     if (declared[flag] === true) {
       violations.push(`capabilities().pr.${flag} is true but pullRequests is false`);
     }

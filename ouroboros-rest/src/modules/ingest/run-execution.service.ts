@@ -62,6 +62,7 @@ import type {
   RunFinishedResource,
   RunStartedResource,
 } from "./run-execution.resources";
+import { RunChainService } from "./run-chain.service";
 import { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
 import { isForkPullRequest } from "./run-subject";
 import { taskModels } from "./run-task-models";
@@ -93,6 +94,7 @@ export class RunExecutionService {
     private readonly guardrails: GuardrailService,
     private readonly needsHuman: RunNeedsHumanEmitter,
     private readonly resolutions: ResolutionService,
+    private readonly chain: RunChainService,
   ) {}
 
   /**
@@ -330,7 +332,7 @@ export class RunExecutionService {
   async finish(run: string, request: FinishRunDto): Promise<RunFinishedResource> {
     const digest = requestDigest(request);
 
-    const { resource, emit } = await this.runs.transaction(async (trx) => {
+    const { resource, emit, chained } = await this.runs.transaction(async (trx) => {
       const row = await this.locked(trx, run);
 
       assertEpoch(row, request.epoch);
@@ -344,7 +346,7 @@ export class RunExecutionService {
       const replay = await replayedReceipt<RunFinishedResource>(this.runs, trx, scope);
 
       if (replay.replayed) {
-        return { resource: replay.response, emit: false };
+        return { resource: replay.response, emit: false, chained: undefined };
       }
 
       assertExecutable(row);
@@ -354,6 +356,7 @@ export class RunExecutionService {
       await this.execution.appendFinishEvent(trx, run, request.reason, {
         outcome: request.outcome,
         ...(request.stage_key === undefined ? {} : { stage_key: request.stage_key }),
+        ...(request.findings === undefined ? {} : { findings: { ...request.findings } }),
       });
 
       const requeued =
@@ -365,7 +368,15 @@ export class RunExecutionService {
         requeued_queue_item_id: requeued?.id ?? null,
       });
 
-      return { resource: answered, emit: status === "needs_human" };
+      return {
+        resource: answered,
+        emit: status === "needs_human",
+        // A run that ended where its workflow meant it to (FQ.2, #2115): the terminal it ended
+        // at may chain the next workflow on its pull request. Only on the first delivery, and
+        // never for a run that failed or went back to the queue.
+        chained:
+          request.outcome === "review" || request.outcome === "needs_human" ? row : undefined,
+      };
     });
 
     // After the commit: the emitter reads the run's status on its own connection, and a card
@@ -379,6 +390,14 @@ export class RunExecutionService {
           describeForLog(error),
         );
       }
+    }
+
+    if (chained !== undefined) {
+      // After the commit, like the card above; a chain reports on the transcript and never throws.
+      await this.chain.finished(chained, {
+        stageKey: request.stage_key,
+        findings: request.findings,
+      });
     }
 
     return resource;

@@ -127,6 +127,8 @@ import {
   type MergePrResult,
   type PrCommentInput,
   type PrCommentResult,
+  type PrReviewInput,
+  type PrReviewResult,
   type PrEventPage,
   type PrRef,
   type PrSyncResult,
@@ -937,6 +939,27 @@ export interface PrCapableProvider extends TicketSourceProvider {
   ): Promise<ReviewRequestResult | null>;
 
   /**
+   * Post one review with comments on lines of the PR's diff — **always a comment, and once per
+   * key** (FQ.2, [#2115](https://github.com/NobuData/ouroboros/issues/2115)).
+   *
+   * The input has no event: nothing a caller passes can make this an approval or a request for
+   * changes.
+   *
+   * @param context - The source, opened.
+   * @param prNumber - The PR's number.
+   * @param review - The key, the head commit, the body and the inline comments.
+   * @returns The review's id and whether this call posted it; posting twice under one key posts
+   *   once. `null` when `pr.inlineReviews` is false.
+   * @throws {TicketSourceError} On a refusal; `validation` for a review `reviewBodyOf` refuses, or
+   *   a line the host says is not part of the diff.
+   */
+  createReview(
+    context: TicketSyncContext,
+    prNumber: number,
+    review: PrReviewInput,
+  ): Promise<PrReviewResult | null>;
+
+  /**
    * What changed since a cursor — the MVP's poll (`pr.events: 'poll'`).
    *
    * @param context - The source, opened.
@@ -956,6 +979,7 @@ export const PR_MEMBERS = [
   "mergePR",
   "commentPR",
   "requestReview",
+  "createReview",
   "prEvents",
 ] as const satisfies readonly (keyof PrCapableProvider)[];
 

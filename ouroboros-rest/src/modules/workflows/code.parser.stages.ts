@@ -30,6 +30,7 @@ import {
   ROUTE_METHODS,
   STAGE_CALLEES,
   STAGE_OPTIONS,
+  CHAIN_OPTION,
   TERM_CALLEES,
   type StageCallee,
 } from "./code.grammar";
@@ -177,12 +178,23 @@ function readConfig(
             delete_branch: option(options, "deleteBranch", (node) =>
               reader.boolean(node, "`deleteBranch`"),
             ),
+            chain: textOption(reader, options, CHAIN_OPTION),
           }),
         },
       };
     case "backToQueue":
-    case "needsReview":
       return { type: "term", config: { action: TERM_ACTIONS[callee], options: {} } };
+    case "needsReview":
+    case "postReview":
+      return {
+        type: "term",
+        config: {
+          action: TERM_ACTIONS[callee],
+          // The workflow queued on the terminal's pull request (FQ.2, #2115), as written: the
+          // schema holds a slug to its pattern.
+          options: compact({ chain: textOption(reader, options, CHAIN_OPTION) }),
+        },
+      };
   }
 }
 
