@@ -77,9 +77,11 @@ Both pull-request terminals push the run's branch and open a **draft** pull requ
   (for example **loop #1851** · **PR #42**), so you review the work from there. Nothing merges
   until you say so.
 
-All four shipped templates open a draft pull request. **Quick fixes** and **Docs & chores**
-end at **Open draft PR**. **Feature builder** ends at **Ask you**, and **Deep refactor**
-at **Open PRs for review**, both of which hand the run over for review.
+Every shipped template that runs on an issue opens a draft pull request. **Quick fixes**,
+**Docs & chores** and **Implement** end at **Open draft PR**. **Feature builder** ends at
+**Ask you**, and **Deep refactor** at **Open PRs for review**, both of which hand the run over
+for review. **Implement**'s **Open draft PR** also hands the pull request to the **Code review**
+workflow — see [Workflows: the skill workflow pack](../../administration/workflows.mdx).
 <Since version="0.43.10" module="ouroboros-rest" />
 
 The pull request is always opened as a draft, whatever your workspace's dry-run policy says.
@@ -180,7 +182,10 @@ is ignored.
 For a **model stage**:
 
 - **Mode** — **Direct prompt** (the stage's own prompt) or **Skill** (a skill from
-  [Knowledge](../knowledge.mdx) loaded into context before the prompt).
+  [Knowledge](../knowledge.mdx) loaded into context before the prompt). When the run's
+  repository has its own `.claude/skills/<skill>/SKILL.md` or `.github/skills/<skill>/SKILL.md`,
+  that copy is loaded instead — see
+  [which copy of a skill a run follows](../../administration/workflows.mdx#which-copy-of-a-skill-a-run-follows).
 - **Prompt template** — what the model is asked. **Insert a variable** adds placeholders such
   as `{{issue.title}}`, `{{issue.body}}`, `{{diff}}` and the output of earlier stages.
 - **Model routing** — **Inherit route for task "…" (recommended)** uses the model your

@@ -71,6 +71,7 @@ from ouroboros_engine.control_plane.ingest import (
     ResourcesReported,
     RunOpened,
     StageReturn,
+    StageSkill,
     StageStatus,
     StageTransition,
     StageTransitionRequest,
@@ -297,6 +298,7 @@ class RunReporter:
         *,
         returned_from: StageReturn | None = None,
         tolerate_invalid: bool = False,
+        skill: StageSkill | None = None,
     ) -> None:
         """Move one stage attempt.
 
@@ -305,6 +307,8 @@ class RunReporter:
             status: Where the attempt moves.
             attempt: Which attempt.
             returned_from: The loop edge it came back through, for a gate return.
+            skill: Which copy of its skill a skill-mode stage runs (#2118), on its
+                ``active`` move.
             tolerate_invalid: Swallow ``stage_transition_invalid`` — a resumed worker
                 re-announcing what a dead one may or may not have reported.
 
@@ -318,6 +322,7 @@ class RunReporter:
             attempt=attempt,
             returned_from=returned_from,
             epoch=self.epoch,
+            skill=skill,
         )
         try:
             await self._send(self._control.transition, self.run_id, body)

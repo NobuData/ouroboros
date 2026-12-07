@@ -56,6 +56,9 @@ export const FRONTMATTER_KEYS = [
   "load",
   "triggers",
   "provenance",
+  "disable-model-invocation",
+  "allowed-tools",
+  "argument-hint",
 ] as const;
 
 /** A string with something in it besides whitespace — V069's `btrim(x) <> ''`. */
@@ -78,6 +81,10 @@ export const FrontmatterSchema = z
         section: Present.optional(),
       })
       .optional(),
+    // Claude skill keys a shipped SKILL.md carries (#2118, V163): stored, never interpreted here.
+    "disable-model-invocation": z.boolean().optional(),
+    "allowed-tools": Present.optional(),
+    "argument-hint": Present.optional(),
   })
   .refine((fm) => fm.load !== "on_trigger" || fm.triggers !== undefined, {
     message: "load: on_trigger needs at least one trigger",

@@ -18,8 +18,10 @@
  */
 
 import {
+  PACK_TEMPLATE_DOCUMENT_TAGS,
   TEMPLATE_DOCUMENT_TAGS,
   defaultPoolTemplateDocument,
+  packTemplateDocuments,
   seededTaskKinds,
   templateDocuments,
 } from "./dsl.seed.fixture";
@@ -94,5 +96,94 @@ describe("the shipped workflow templates", () => {
     const terminals = nodesOf("quick_fixes_v1").filter((node) => node.type === "term");
 
     expect(terminals.map((node) => node.config.action)).toStrictEqual(["open_pr_automerge"]);
+  });
+});
+
+/** The slice of a pack document these assertions read. */
+interface PackDocument {
+  trigger: { subject?: string };
+  nodes: {
+    id: string;
+    type: string;
+    config: {
+      mode?: string;
+      skill?: string;
+      runner_pool?: string;
+      action?: string;
+      options?: { chain?: string };
+      routing?: { inherit_task?: string };
+    };
+  }[];
+}
+
+describe("the skill workflow pack's templates (#2118)", () => {
+  describe.each(PACK_TEMPLATE_DOCUMENT_TAGS)("%s — %s", (tag, _what, slug) => {
+    const document = () => packTemplateDocuments(tag)[0] as PackDocument;
+
+    it("is written in the migration exactly once", () => {
+      expect(packTemplateDocuments(tag)).toHaveLength(1);
+    });
+
+    it("is a document this service accepts — schema and structure both", () => {
+      const verdict = validateWorkflowDocument(document());
+
+      expect(verdict.errors).toStrictEqual([]);
+      expect(verdict.warnings).toStrictEqual([]);
+      expect(verdict.valid).toBe(true);
+    });
+
+    it("binds every agent stage to the skill it is named for, not a copied prompt", () => {
+      const agents = document().nodes.filter((node) => node.type === "llm");
+
+      expect(agents.length).toBeGreaterThan(0);
+      for (const node of agents) expect(node.config).toMatchObject({ mode: "skill", skill: slug });
+    });
+
+    it("runs build and test as farm stages on the default pool, never as agent shell", () => {
+      for (const node of document().nodes.filter((candidate) => candidate.type === "infra")) {
+        expect(node.config.runner_pool).toBe("$default");
+      }
+    });
+
+    it("routes only through task kinds the routing matrix defines", () => {
+      const kinds = seededTaskKinds();
+
+      for (const node of document().nodes) {
+        const task = node.config.routing?.inherit_task;
+        if (task !== undefined) expect(kinds).toContain(task);
+      }
+    });
+  });
+
+  it("chains implement → code-review → fix-code → code-review", () => {
+    const chains = PACK_TEMPLATE_DOCUMENT_TAGS.map(([tag, , slug]) => {
+      const terminal = (packTemplateDocuments(tag)[0] as PackDocument).nodes.find(
+        (node) => node.type === "term",
+      );
+
+      return `${slug}→${terminal?.config.options?.chain ?? ""}`;
+    });
+
+    expect(chains).toStrictEqual([
+      "implement→code-review",
+      "code-review→fix-code",
+      "fix-code→code-review",
+    ]);
+  });
+
+  it("runs implement on issues and the other two on pull requests", () => {
+    const subjects = PACK_TEMPLATE_DOCUMENT_TAGS.map(
+      ([tag]) => (packTemplateDocuments(tag)[0] as PackDocument).trigger.subject,
+    );
+
+    expect(subjects).toStrictEqual(["issue", "pull_request", "pull_request"]);
+  });
+
+  it("builds and tests implement's change before it opens the draft pull request", () => {
+    const ids = (packTemplateDocuments("implement_v1")[0] as PackDocument).nodes.map(
+      (node) => node.id,
+    );
+
+    expect(ids).toEqual(expect.arrayContaining(["build", "test", "checks-green", "open-pr"]));
   });
 });

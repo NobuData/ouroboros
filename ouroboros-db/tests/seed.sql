@@ -5274,9 +5274,11 @@ select pg_temp.must_hold(
                       ouroboros.merged_loop_count('5eed0049-0000-4000-8000-000000000001'))::text
                     order by tile.sort_order)
           = array['quick-fixes:starter:true', 'feature-builder:starter:true',
-                  'docs-chores:starter:true', 'deep-refactor:advanced:false']
+                  'docs-chores:starter:true', 'deep-refactor:advanced:false',
+                  'implement:starter:true', 'code-review:starter:true',
+                  'fix-code:starter:true']
      from ouroboros.workflow_templates_for('5eed0049-0000-4000-8000-000000000001') tile),
-  'the four shipped tiles, in order: three starters open, deep-refactor locked — computed, not flagged');
+  'the shipped templates, in order: deep-refactor locked — computed, not flagged — and the skill workflow pack (#2118) open');
 
 select pg_temp.must_hold(
   (select ouroboros.merged_loop_count('5eed0049-0000-4000-8000-000000000001')
@@ -5741,13 +5743,14 @@ select pg_temp.must_hold(
       and edge ->> 'kind' = 'loop' and edge ->> 'from' = 'gate' and edge ->> 'to' = 'implement'),
   'a failed build loops back to implement');
 
--- --- the three variants: live-slice's document with another shipped template's ending (#2065) ---
+-- --- the four variants: live-slice's document with another shipped template's ending (#2065, #2118) ---
 select pg_temp.must_hold(
   (select array_agg(wf.slug || ':' || (node -> 'config' ->> 'action') || ':' || (node ->> 'title')
                     order by wf.slug)
           = array['live-slice-deep-refactor:needs_review:Open PRs for review',
                   'live-slice-docs-chores:open_pr_automerge:Open draft PR',
-                  'live-slice-feature-builder:needs_review:Ask you']
+                  'live-slice-feature-builder:needs_review:Ask you',
+                  'live-slice-implement:open_pr_automerge:Open draft PR']
      from ouroboros.workflows wf
      join ouroboros.workflow_versions v on v.workflow_id = wf.id and v.version = 1
     cross join lateral jsonb_array_elements(v.definition -> 'nodes') node
@@ -5772,12 +5775,13 @@ select pg_temp.must_hold(
 -- --- the tile: the workspace's own, after the four shipped ones -------------------------------
 select pg_temp.must_hold(
   (select array_agg(tile.slug || ':' || tile.tier || ':' || (tile.organization_id is null)::text
-                    order by tile.sort_order)
+                    order by tile.sort_order, tile.slug)
           = array['quick-fixes:starter:true', 'feature-builder:starter:true',
                   'docs-chores:starter:true', 'deep-refactor:advanced:true',
-                  'live-slice:starter:false']
+                  'implement:starter:true', 'live-slice:starter:false',
+                  'code-review:starter:true', 'fix-code:starter:true']
      from ouroboros.workflow_templates_for('5eed009e-0000-4000-8000-000000000001') tile),
-  'the wizard offers five tiles here: the four shipped globals, then live-slice as the workspace''s own');
+  'the workspace is offered the shipped templates and live-slice as its own — the wizard shows the issue-subject ones as tiles (#2118)');
 
 select pg_temp.must_hold(
   (select count(*) = 1
@@ -5824,8 +5828,8 @@ select pg_temp.must_hold(
      (select count(*) from ouroboros.workflows where id::text like '5eed00ab-%'),
      (select count(*) from ouroboros.workflow_versions where id::text like '5eed00ac-%'),
      (select count(*) from ouroboros.workflow_templates where id::text like '5eed00ad-%')]
-   = array[1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 1]::bigint[]),
-  'the live-slice seed wrote its twenty-six fixed-id rows — and, applied twice, no twenty-seventh');
+   = array[1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 5, 5, 1]::bigint[]),
+  'the live-slice seed wrote its twenty-eight fixed-id rows — and, applied twice, no twenty-ninth');
 
 -- ===========================================================================
 -- R__dev_seed_workspace_interventions.sql — mockup 15's "where loops still need humans" (#434)

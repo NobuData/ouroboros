@@ -110,6 +110,11 @@ export interface TemplateSource {
   readonly name: string;
   /** The version's DSL document, which becomes the workflow's v1. */
   readonly definition: unknown;
+  /**
+   * Take the template's slug exactly, or refuse — no suffix flow. A chained template pack
+   * (#2118) needs it: run chaining finds a chain target by its exact workflow slug.
+   */
+  readonly exactSlug?: boolean;
 }
 
 /** A workflow instantiated from a template, and the version it was published at. */
@@ -221,7 +226,8 @@ export class WorkflowsService {
    * **A slug collision takes the suffix flow.** The template's slug is offered first, then
    * `slug-2`, `slug-3`, … (`nextFreeSlug`), and a suffixed workflow's title carries the same
    * ordinal — `Quick fixes (2)` — so the rail can tell them apart. A create that loses the slug
-   * to a concurrent one re-picks rather than failing.
+   * to a concurrent one re-picks rather than failing. A template marked `exactSlug` takes its
+   * slug or nothing: a taken slug is `workflow_slug_taken`.
    *
    * @param organizationId - The workspace, from the tenant context.
    * @param template - The template version to copy.
@@ -231,8 +237,8 @@ export class WorkflowsService {
    * @throws {InvalidRequestError} `workflow_definition_invalid` with the gate's findings — and
    *   nothing written.
    * @throws {UpstreamError} `engine_unavailable` when the engine could not answer.
-   * @throws {ConflictError} `workflow_slug_taken` when every suffix is taken, or the slug was
-   *   lost to concurrent creates on every attempt.
+   * @throws {ConflictError} `workflow_slug_taken` when every suffix is taken, the slug was
+   *   lost to concurrent creates on every attempt, or an `exactSlug` template's slug is taken.
    */
   async createFromTemplate(
     organizationId: string,
@@ -247,7 +253,12 @@ export class WorkflowsService {
     const taken = new Set(await this.workflows.slugFamily(organizationId, template.slug));
 
     for (let attempt = 0; attempt < SLUG_RACE_ATTEMPTS; attempt += 1) {
-      const free = nextFreeSlug(template.slug, taken);
+      const free =
+        template.exactSlug === true
+          ? taken.has(template.slug)
+            ? undefined
+            : { slug: template.slug, ordinal: 1 }
+          : nextFreeSlug(template.slug, taken);
 
       if (free === undefined) break;
 

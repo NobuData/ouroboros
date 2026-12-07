@@ -99,6 +99,7 @@ describe("the ingestion module", () => {
       "PullRequestRunsModule",
       "TicketSourcesModule",
       "RoutingModule",
+      "SkillsModule",
       "ScheduleModule",
     ]);
   });

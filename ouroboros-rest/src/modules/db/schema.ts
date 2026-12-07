@@ -1221,9 +1221,24 @@ export interface RunStagesTable {
    * copy drifts from the run it describes; this one cannot. Null when there was no transition.
    */
   note: ColumnType<string | null, never, never>;
+  /**
+   * Which copy of its skill a skill-mode agent stage ran (V163, #2118) — null on any other
+   * stage. `run_stages_skill_provenance`: a `repository` copy carries its path and blob id, a
+   * `registry` copy its published version.
+   */
+  skill_slug: string | null;
+  skill_source: RunStageSkillSource | null;
+  skill_path: string | null;
+  skill_blob: string | null;
+  skill_version: number | null;
   created_at: Stamped;
   updated_at: Stamped;
 }
+
+/** `run_stages.skill_source` — where a stage's skill came from (V163). */
+export const RUN_STAGE_SKILL_SOURCES = ["repository", "registry"] as const;
+/** One of {@link RUN_STAGE_SKILL_SOURCES}. */
+export type RunStageSkillSource = (typeof RUN_STAGE_SKILL_SOURCES)[number];
 
 /**
  * `ouroboros.run_stage_current` — where each run with stage history is, derived (V045).

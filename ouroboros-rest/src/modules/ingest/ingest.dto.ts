@@ -65,12 +65,14 @@ import {
   RUN_MERGE_STRATEGIES,
   RUN_STAGE_RETURN_KINDS,
   RUN_STAGE_RETURN_REASONS,
+  RUN_STAGE_SKILL_SOURCES,
   RUN_STAGE_STATUSES,
   type RunEventActor,
   type RunFileStatus,
   type RunMergeStrategy,
   type RunStageReturnKind,
   type RunStageReturnReason,
+  type RunStageSkillSource,
   type RunStageStatus,
 } from "../db/schema";
 import { STAGE_EXECUTOR_KINDS, type StageExecutorKind } from "../engine/engine.contract";
@@ -439,6 +441,50 @@ export class StageReturnDto {
   reason!: RunStageReturnReason;
 }
 
+/** A skill slug — the shape of `skills.slug`, at most 128 characters (`config.skill`). */
+const SKILL_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** A git blob id: forty lower-case hex digits. */
+const GIT_BLOB_PATTERN = /^[0-9a-f]{40}$/;
+
+/**
+ * Which copy of its skill a skill-mode stage ran (#2118) — `run_stages`' five `skill_*` columns.
+ *
+ * A `repository` copy is named by its path in the checked-out commit and its blob id; a
+ * `registry` copy by the workspace's published version. The fields the other source would
+ * carry are not stored, so `run_stages_skill_provenance` always holds.
+ */
+export class StageSkillDto {
+  /** The skill the node names. */
+  @Matches(SKILL_SLUG_PATTERN, { message: "slug must be a skill slug" })
+  @MaxLength(128)
+  @IsString()
+  slug!: string;
+
+  /** Where the body came from. */
+  @IsIn(RUN_STAGE_SKILL_SOURCES)
+  source!: RunStageSkillSource;
+
+  /** `repository`: the SKILL.md path in the commit — `.claude/skills/implement/SKILL.md`. */
+  @ValidateIf((skill: StageSkillDto) => skill.source === "repository")
+  @MaxLength(512)
+  @MinLength(1)
+  @IsString()
+  path?: string;
+
+  /** `repository`: its git blob id. */
+  @ValidateIf((skill: StageSkillDto) => skill.source === "repository")
+  @Matches(GIT_BLOB_PATTERN, { message: "blob must be a git blob id" })
+  @IsString()
+  blob?: string;
+
+  /** `registry`: the published version that ran. */
+  @ValidateIf((skill: StageSkillDto) => skill.source === "registry")
+  @Min(1)
+  @IsInt()
+  version?: number;
+}
+
 /** `POST /internal/runs/:id/stage-transitions` — move one stage attempt. */
 export class StageTransitionDto extends FencedRequestDto {
   /** The DSL node id — resolved against the run's pin for its label, position and limits. */
@@ -482,6 +528,16 @@ export class StageTransitionDto extends FencedRequestDto {
   @Type(() => StageReturnDto)
   @IsOptional()
   returnedFrom?: StageReturnDto;
+
+  /**
+   * Which copy of its skill a skill-mode stage runs (#2118) — sent with the attempt's `active`
+   * transition, and recorded on its row.
+   */
+  @IsObject()
+  @ValidateNested()
+  @Type(() => StageSkillDto)
+  @IsOptional()
+  skill?: StageSkillDto;
 }
 
 /** One transcript entry, as an executor reports it. */

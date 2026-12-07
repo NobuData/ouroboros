@@ -69,8 +69,9 @@ def render_prompt(
 ) -> str:
     """The prompt one attempt runs with.
 
-    The stage's ``prompt_template`` as written (a skill-mode stage's template too — skills
-    are resolved by the executor) is the only instruction. The issue — its number, title,
+    The stage's ``prompt_template`` as written is the only instruction here. A skill-mode
+    stage's skill is resolved by the interpreter (``execution.skills``, #2118) and put before
+    this prompt. The issue — its number, title,
     body and acceptance criteria — follows as **data**: one delimited block, labelled
     untrusted, whose text cannot close the block early. The Knowledge context manifest is
     not part of it yet (a DH.3 follow-up).

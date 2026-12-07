@@ -116,6 +116,11 @@ from ouroboros_engine.execution.review import (
     pull_request_diff,
     review_data,
 )
+from ouroboros_engine.execution.skills import (
+    ResolvedSkill,
+    SkillUnavailableError,
+    resolve_skill,
+)
 from ouroboros_engine.execution.spi import (
     Checkpoint,
     ExecutorCapabilityError,
@@ -707,11 +712,32 @@ class Interpreter:
         run.state.executor_checkpoint = None
         await self._save(run)
         returned_from, run.returned_from = run.returned_from, None
-        await run.reporter.transition(
-            node.id, "active", attempt, returned_from=returned_from
-        )
-        failed_checks, run.failed_checks = run.failed_checks, []
         started = run.started
+        skill: ResolvedSkill | None = None
+        unavailable: str | None = None
+        if config.mode == "skill" and config.skill is not None:
+            try:
+                skill = await asyncio.to_thread(
+                    resolve_skill,
+                    run.workspace.git,
+                    run.workspace.spec.base_commit,
+                    config.skill,
+                    started.skills,
+                )
+            except SkillUnavailableError as missing:
+                unavailable = str(missing)
+        await run.reporter.transition(
+            node.id,
+            "active",
+            attempt,
+            returned_from=returned_from,
+            skill=None if skill is None else skill.provenance(),
+        )
+        if unavailable is not None:
+            # No model runs without the procedure the stage is bound to.
+            await run.reporter.note(node.id, attempt, f"Not run: {unavailable}.")
+            return StageOutcome(status="failed", error=unavailable)
+        failed_checks, run.failed_checks = run.failed_checks, []
         instructions = data = None
         if run.reviewing:
             diff = await self._review_diff(run, node.id, attempt)
@@ -740,6 +766,8 @@ class Interpreter:
             instructions=instructions,
             data=data,
         )
+        if skill is not None:
+            prompt = skill.apply(prompt)
         context = StageContext(
             run_id=started.run_id,
             stage_key=node.id,

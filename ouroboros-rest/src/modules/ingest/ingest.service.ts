@@ -122,7 +122,7 @@ import type {
   RunOpenedResource,
   StageTransitionResource,
 } from "./ingest.resources";
-import { canTransition, hasFinished, hasStarted } from "./ingest.transitions";
+import { canTransition, hasFinished, hasStarted, stageSkillColumns } from "./ingest.transitions";
 
 export { RECEIPT_KEY_CONSTRAINT };
 
@@ -389,6 +389,7 @@ export class IngestService {
               returned_from_stage_key: request.returnedFrom?.stageKey ?? null,
               returned_from_kind: request.returnedFrom?.kind ?? null,
               return_reason: request.returnedFrom?.reason ?? null,
+              ...stageSkillColumns(request.skill),
             })
           : await this.runs.updateStage(trx, run, request.stageKey, attempt, {
               status: request.status,
@@ -399,6 +400,7 @@ export class IngestService {
                 ? { started_at: at }
                 : {}),
               ...(hasFinished(request.status) ? { finished_at: at } : {}),
+              ...(request.skill === undefined ? {} : stageSkillColumns(request.skill)),
             });
 
       return this.commitReceipt(

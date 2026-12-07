@@ -187,7 +187,7 @@ test.describe("the Get Started wizard's states (#395)", () => {
       await storeTheme(page, theme);
       // The route's loading state carries the same head, so readiness is a card having landed
       // and the skeleton gone.
-      await expect(card(page, WIZARD.tiles).locator(".tile")).toHaveCount(4);
+      await expect(card(page, WIZARD.tiles).locator(".tile")).toHaveCount(5);
       await expect(page.locator(".wizard-skeleton")).toHaveCount(0);
 
       // The premise: the step content overflows by at least the scroll under test, or nothing
@@ -258,7 +258,7 @@ test.describe("the Get Started wizard's states (#395)", () => {
     await expect(card(page, WIZARD.detection).locator(".detect-row")).toHaveCount(
       DETECTION_ROWS.length,
     );
-    await expect(card(page, WIZARD.tiles).locator(".tile")).toHaveCount(4);
+    await expect(card(page, WIZARD.tiles).locator(".tile")).toHaveCount(5);
     await expect(card(page, WIZARD.pick).locator(".pick-row__key")).toHaveText("#488");
     await expect(
       page.getByRole("region", { name: "Smart defaults" }).locator(".defaults__row"),

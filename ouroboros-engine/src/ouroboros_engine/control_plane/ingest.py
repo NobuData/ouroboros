@@ -439,6 +439,25 @@ class StageReturn(_Request):
     reason: ReturnReason
 
 
+class StageSkill(_Request):
+    """Which copy of its skill a skill-mode stage runs (#2118, FQ.5).
+
+    Attributes:
+        slug: The skill the node names.
+        source: ``repository`` — the checked-out commit's own SKILL.md — or ``registry`` —
+            the workspace's published Knowledge copy.
+        path: ``repository``: the SKILL.md path in the commit.
+        blob: ``repository``: its git blob id.
+        version: ``registry``: the published version.
+    """
+
+    slug: str = Field(max_length=128, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    source: Literal["repository", "registry"]
+    path: str | None = Field(default=None, min_length=1, max_length=512)
+    blob: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    version: int | None = Field(default=None, ge=1)
+
+
 class StageTransitionRequest(_Request):
     """The body of ``POST /internal/runs/{id}/stage-transitions``: one move of one attempt.
 
@@ -452,6 +471,8 @@ class StageTransitionRequest(_Request):
         returned_from: For a retry, where the loop came back from.
         epoch: The execution epoch this worker holds (#160). A stale one is refused
             ``409 fenced``; absent, nothing is fenced (the simulator).
+        skill: Which copy of its skill a skill-mode stage runs, on its ``active`` move
+            (#2118); ``None`` for every other move and stage.
     """
 
     idempotency_key: IdempotencyKey
@@ -461,6 +482,7 @@ class StageTransitionRequest(_Request):
     at: str | None = None
     returned_from: StageReturn | None = None
     epoch: int | None = Field(default=None, ge=1)
+    skill: StageSkill | None = None
 
 
 class StageReturned(_Response):

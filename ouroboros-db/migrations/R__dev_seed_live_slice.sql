@@ -508,7 +508,10 @@ select seed.id::uuid, org."id", seed.slug, seed.slug, 'active', now() - interval
  cross join (values
    ('5eed00ab-0000-4000-8000-000000000002', 'live-slice-docs-chores'),
    ('5eed00ab-0000-4000-8000-000000000003', 'live-slice-feature-builder'),
-   ('5eed00ab-0000-4000-8000-000000000004', 'live-slice-deep-refactor')
+   ('5eed00ab-0000-4000-8000-000000000004', 'live-slice-deep-refactor'),
+   -- The skill workflow pack's issue-subject template (#2118): Implement's ending, a draft
+   -- pull request handed on to `code-review` (skipped here: the slice has no such workflow).
+   ('5eed00ab-0000-4000-8000-000000000005', 'live-slice-implement')
  ) as seed (id, slug)
  where org."slug" = 'acme-live-slice'
    and ${ouro_dev_seed}
@@ -541,7 +544,11 @@ select seed.id::uuid, wf.id, 1,
     'needs_review', '{}'::jsonb),
    ('5eed00ac-0000-4000-8000-000000000004', 'live-slice-deep-refactor', 'Open PRs for review',
     'Opens the draft pull request, then hands the run to you.',
-    'needs_review', '{}'::jsonb)
+    'needs_review', '{}'::jsonb),
+   ('5eed00ac-0000-4000-8000-000000000005', 'live-slice-implement', 'Open draft PR',
+    'Opens a draft pull request, then hands it to the code-review workflow.',
+    'open_pr_automerge',
+    '{"merge_method": "squash", "delete_branch": true, "chain": "code-review"}'::jsonb)
  ) as seed (id, slug, title, description, action, options)
   join ouroboros.workflows wf on wf.organization_id = org."id" and wf.slug = seed.slug
   join ouroboros.workflows live on live.organization_id = org."id" and live.slug = 'live-slice'
@@ -565,7 +572,7 @@ update ouroboros.workflows wf
  where org."slug" = 'acme-live-slice'
    and wf.organization_id = org."id"
    and wf.slug in ('live-slice', 'live-slice-docs-chores', 'live-slice-feature-builder',
-                   'live-slice-deep-refactor')
+                   'live-slice-deep-refactor', 'live-slice-implement')
    and wf.current_version is distinct from 1
    and ${ouro_dev_seed};
 

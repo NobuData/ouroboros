@@ -234,6 +234,48 @@ describe("a stage transition", () => {
   });
 });
 
+describe("a stage transition's skill provenance (#2118)", () => {
+  const BLOB = "0123456789abcdef0123456789abcdef01234567";
+
+  it.each([
+    [
+      "a repository copy",
+      {
+        slug: "implement",
+        source: "repository",
+        path: ".claude/skills/implement/SKILL.md",
+        blob: BLOB,
+      },
+      [],
+    ],
+    ["a registry copy", { slug: "code-review", source: "registry", version: 2 }, []],
+    [
+      "a repository copy without its blob",
+      { slug: "implement", source: "repository", path: "p" },
+      ["skill"],
+    ],
+    [
+      "a repository copy with a short blob",
+      { slug: "implement", source: "repository", path: "p", blob: "abc" },
+      ["skill"],
+    ],
+    ["a registry copy without its version", { slug: "implement", source: "registry" }, ["skill"]],
+    [
+      "a registry copy at version 0",
+      { slug: "implement", source: "registry", version: 0 },
+      ["skill"],
+    ],
+    ["an unknown source", { slug: "implement", source: "vendored", version: 1 }, ["skill"]],
+    [
+      "a slug that is not a skill slug",
+      { slug: "Implement", source: "registry", version: 1 },
+      ["skill"],
+    ],
+  ])("%s", async (_name, skill, expected) => {
+    expect(await violations(StageTransitionDto, { ...GOOD.transition, skill })).toEqual(expected);
+  });
+});
+
 describe("an event batch", () => {
   it("refuses a caller-chosen sequence number", async () => {
     // The store allocates `seq` densely, which is what the console's `?after=` pages by. A

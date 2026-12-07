@@ -294,6 +294,22 @@ class StartedSubject(_Response):
     pull_request: StartedPullRequest | None = None
 
 
+class StartedSkill(_Response):
+    """A workspace's published copy of a skill a skill-mode stage names (#2118, FQ.5).
+
+    The fallback: a stage runs the checked-out commit's own SKILL.md when it has one.
+
+    Attributes:
+        slug: The skill.
+        version: The published version in force.
+        body: Its markdown, without frontmatter.
+    """
+
+    slug: str
+    version: int = Field(ge=1)
+    body: str
+
+
 class RunStarted(_Response):
     """Everything executing a run needs, answered by ``start``.
 
@@ -325,6 +341,8 @@ class RunStarted(_Response):
             confirmation, or by a control plane that predates the field (DI.2, #1310).
         subject: What the run is about — an issue, or the pull request it checks out (FQ.1,
             #2114). ``None`` from a control plane that predates it, which is an issue.
+        skills: The workspace's published copy of each skill the pinned workflow's skill-mode
+            stages name (#2118); empty from a control plane that predates it.
     """
 
     run_id: str
@@ -347,6 +365,7 @@ class RunStarted(_Response):
     acceptance_criteria: list[AcceptanceCriterion] = Field(default_factory=list)
     started_by: StartedBy | None = None
     subject: StartedSubject | None = None
+    skills: list[StartedSkill] = Field(default_factory=list)
 
     @property
     def on_pull_request(self) -> bool:

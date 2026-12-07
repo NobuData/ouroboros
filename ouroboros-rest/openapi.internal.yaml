@@ -24,7 +24,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest (internal)
-  version: "0.43.21"
+  version: "0.43.22"
   summary: What ouroboros-engine may ask the control plane for — and what it is never given.
   description: |-
     The **engine-facing** surface of
@@ -1889,6 +1889,7 @@ paths:
                     text: No regression in the e-stop response envelope
                 model: coder-max
                 task_models: { implement: coder-max }
+                skills: []
                 started_by:
                   name: Ken Suenobu
                   email: ken@acme-robotics.dev
@@ -5334,6 +5335,38 @@ components:
             would attribute network time to the stage.
         returnedFrom:
           $ref: "#/components/schemas/StageReturn"
+        skill:
+          $ref: "#/components/schemas/StageSkill"
+
+    StageSkill:
+      type: object
+      title: StageSkill
+      description: |-
+        Which copy of its skill a skill-mode stage runs (#2118), sent with the attempt's `active`
+        transition and recorded on its `run_stages` row. A `repository` copy — the checked-out
+        commit's `.claude/skills/<slug>/SKILL.md` or `.github/skills/<slug>/SKILL.md` — needs
+        `path` and `blob`; a `registry` copy needs `version`. The other source's fields are
+        ignored.
+      additionalProperties: false
+      required: [slug, source]
+      properties:
+        slug:
+          type: string
+          maxLength: 128
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        source:
+          type: string
+          enum: [repository, registry]
+        path:
+          type: string
+          minLength: 1
+          maxLength: 512
+        blob:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+        version:
+          type: integer
+          minimum: 1
 
     StageTransition:
       type: object
@@ -6575,6 +6608,22 @@ components:
                 Whether the head branch lives outside the run's repository. A fork is read-only:
                 the run may review it, and a push is refused with `409 fork_pull_request`.
 
+    ExecutionSkill:
+      type: object
+      title: ExecutionSkill
+      description: A published skill version, ready to run (#2118).
+      additionalProperties: false
+      required: [slug, version, body]
+      properties:
+        slug:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        body:
+          type: string
+          description: The skill's markdown, without its frontmatter.
+
     RunStarted:
       type: object
       title: RunStarted
@@ -6582,7 +6631,7 @@ components:
       additionalProperties: false
       required:
         [run_id, epoch, organization_id, issue_number, issue_title, issue_body, labels, effort,
-         acceptance_criteria, model, task_models, started_by, branch_name, workflow, repository, protected_paths, base_commit,
+         acceptance_criteria, model, task_models, skills, started_by, branch_name, workflow, repository, protected_paths, base_commit,
          checkpoint, status]
       properties:
         run_id:
@@ -6637,6 +6686,16 @@ components:
             the pinned workflow's model stages inherit (DI.6, #1321). A stage inheriting a task
             asks the facade with this alias, so it is served by its own route rather than by the
             run's model. A task with no callable route is absent.
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExecutionSkill"
+          description: |-
+            The workspace's published Knowledge copy of each skill the pinned workflow's
+            skill-mode stages name (#2118). The engine runs the checked-out commit's own
+            `.claude/skills/<slug>/SKILL.md` or `.github/skills/<slug>/SKILL.md` when there is one,
+            and this copy otherwise. A skill the workspace has not got, has disabled or never
+            published is absent; a stage bound to it fails.
         started_by:
           description: |-
             The person who started the run — who confirmed the queue item it was opened from

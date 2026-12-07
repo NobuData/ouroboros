@@ -1,0 +1,81 @@
+---
+title: "Workflows: the skill workflow pack"
+sidebar_label: "Workflows"
+sidebar_position: 19
+description: "The Implement, Code review and Fix code templates: how they chain, the skills they run, and how a repository's own skill overrides the shipped one."
+---
+
+Ouroboros ships three workflow templates that run the way this product is itself built:
+**Implement**, **Code review** and **Fix code**. Each one's agent stage follows a **skill** —
+a procedure kept in your workspace's Knowledge registry — rather than a prompt copied into the
+workflow. This page is for whoever sets a workspace up: what the pack creates, which copy of a
+skill a run follows, and how to change it.
+<Since version="0.43.22" module="ouroboros-rest" />
+
+## What the pack creates
+
+| Template | Runs on | Stages | Hands over to |
+| --- | --- | --- | --- |
+| **Implement** | an issue | `implement` (agent, skill `implement`) → `build` → `test` → **Checks green?** → **Open draft PR** | **Code review**, on the pull request it opened |
+| **Code review** | a pull request | `analyze` (agent, skill `code-review`) → **Post the review** | **Fix code**, when the review has findings |
+| **Fix code** | a pull request | `fix` (agent, skill `fix-code`) → `build` → `test` → **Checks green?** → **Push the fixes** | **Code review** again, on the pushed branch |
+
+The hand-overs are the terminals' `chain` options; [Live execution](./live-execution.mdx)
+describes when a chained run starts and how many fix rounds a pull request gets.
+
+**Build and test run on the farm, never in the agent.** The lint, typecheck, build and test
+commands a skill lists run as the `build` and `test` stages on the workspace's default runner
+pool, and **Checks green?** sends a failure back to the agent stage. Give the default pool a
+build command that runs your repository's checks — see [Build farm](./build-farm.mdx).
+
+## Getting the pack into a workspace
+
+In the Get Started wizard, **Implement** is one of the
+[starting workflow tiles](../user-guide/getting-started/wizard.mdx#3-choose-a-starting-workflow).
+**Code review** and **Fix code** are not tiles: they run on pull requests, and a first loop
+runs on an issue. Choosing **Implement**:
+
+- creates the **Implement**, **Code review** and **Fix code** workflows, each published as v1
+  under exactly the slugs `implement`, `code-review` and `fix-code`. A chain finds the workflow
+  it hands over to by its slug, so the pack never takes a suffixed slug such as
+  `code-review-2`;
+- adds the `implement`, `code-review` and `fix-code` skills to the workspace's Knowledge
+  registry, unless the workspace already has a skill of that name.
+
+A workflow made from the pack's template before is reused, not copied. If another workflow
+already uses one of the three slugs, nothing is created and the tile says which:
+*The implement template creates chained workflows named code-review, and a workflow already
+uses that name. Rename or archive it, then pick the template again.*
+
+## Which copy of a skill a run follows
+
+When an agent stage bound to a skill starts, the run looks for the skill in this order and
+follows the first it finds:
+
+1. the repository's `.claude/skills/<skill>/SKILL.md`;
+2. the repository's `.github/skills/<skill>/SKILL.md`;
+3. the workspace's published copy in the Knowledge registry.
+
+The repository is read at the commit the run checked out, so a change the agent makes to a
+`SKILL.md` during the run does not change which procedure the run follows. A skill that is in
+neither place — or whose registry copy is disabled or was never published — fails the stage
+without calling a model, and the run's transcript says why.
+
+Every attempt records which copy it followed. The run's stage timeline shows it under the stage,
+for example `skill implement · repository .claude/skills/implement/SKILL.md @ 3f2a9c1` (the
+file's git blob id, shortened) or `skill implement · shipped v4` (the registry version) — see
+[Run console](../user-guide/runs/console.mdx).
+
+## Changing a skill
+
+- **For one repository**, commit `.claude/skills/<skill>/SKILL.md` (or
+  `.github/skills/<skill>/SKILL.md`) to it. Runs on that repository follow it from the next run.
+- **For the whole workspace**, edit the skill in Knowledge and publish a new version. That is
+  your workspace's own copy — a fork of the shipped one — and the next run of the workflow
+  follows it. Ouroboros never overwrites it.
+
+Only the `SKILL.md` ships. A helper file beside it in this repository, such as the
+`implement` skill's `budget.sh`, is not copied into the registry.
+
+Bringing every skill a repository carries into Knowledge in one step is not part of this
+pack; until then, a repository skill is only read by a stage that names it.

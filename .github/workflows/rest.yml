@@ -74,6 +74,9 @@ on:
     # does not resolve aliases, so an anchor here would silently filter nothing.
     paths:
       - "ouroboros-rest/**"
+      # The shipped product skills are rendered from these (#2118); product-skills.spec.ts
+      # fails when the two differ, so an edit to either side alone must run this workflow.
+      - ".claude/skills/**"
       - "ouroboros-db/migrations/**"
       - "ouroboros-db/flyway.toml"
       - "ouroboros-db/run.sh"
@@ -100,6 +103,9 @@ on:
     branches: [main]
     paths:
       - "ouroboros-rest/**"
+      # The shipped product skills are rendered from these (#2118); product-skills.spec.ts
+      # fails when the two differ, so an edit to either side alone must run this workflow.
+      - ".claude/skills/**"
       - "ouroboros-db/migrations/**"
       - "ouroboros-db/flyway.toml"
       - "ouroboros-db/run.sh"

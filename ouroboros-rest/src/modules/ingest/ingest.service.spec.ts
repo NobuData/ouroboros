@@ -134,6 +134,11 @@ function stage(over: Partial<RunStage> = {}): RunStage {
     returned_from_kind: null,
     return_reason: null,
     note: null,
+    skill_slug: null,
+    skill_source: null,
+    skill_path: null,
+    skill_blob: null,
+    skill_version: null,
     created_at: new Date("2026-09-22T14:30:00.000Z"),
     updated_at: new Date("2026-09-22T14:30:00.000Z"),
     ...over,
@@ -1005,6 +1010,69 @@ describe("a stage transition", () => {
     expect(spy.insertStage.mock.calls[1][1]).toMatchObject({
       started_at: new Date(at),
       finished_at: null,
+    });
+  });
+
+  it("records which copy of its skill a skill-mode stage runs (#2118)", async () => {
+    const { repository, spy } = stubRepository();
+
+    await new IngestService(repository, stubGuardrails(), ACTIVE_STATES).transitionStage(RUN, {
+      ...MOVE,
+      skill: {
+        slug: "implement",
+        source: "repository",
+        path: ".claude/skills/implement/SKILL.md",
+        blob: "0123456789abcdef0123456789abcdef01234567",
+        version: 9,
+      },
+    } as never);
+
+    expect(spy.insertStage.mock.calls[0][1]).toMatchObject({
+      skill_slug: "implement",
+      skill_source: "repository",
+      skill_path: ".claude/skills/implement/SKILL.md",
+      skill_blob: "0123456789abcdef0123456789abcdef01234567",
+      // A repository copy has no registry version, whatever the request said.
+      skill_version: null,
+    });
+  });
+
+  it("writes no skill provenance for a stage that reports none", async () => {
+    const { repository, spy } = stubRepository();
+
+    await new IngestService(repository, stubGuardrails(), ACTIVE_STATES).transitionStage(
+      RUN,
+      MOVE as never,
+    );
+
+    expect(spy.insertStage.mock.calls[0][1]).toMatchObject({
+      skill_slug: null,
+      skill_source: null,
+      skill_path: null,
+      skill_blob: null,
+      skill_version: null,
+    });
+  });
+
+  it("records a registry copy on an attempt that already has a row", async () => {
+    const { repository, spy } = stubRepository();
+    spy.stageState.mockResolvedValueOnce({ attempt: 1, status: "pending" });
+    spy.stageAttempt.mockResolvedValueOnce({ status: "pending", started_at: null });
+
+    await new IngestService(repository, stubGuardrails(), ACTIVE_STATES).transitionStage(RUN, {
+      ...MOVE,
+      at: "2026-09-22T14:40:00.000Z",
+      skill: { slug: "code-review", source: "registry", version: 2, path: "ignored" },
+    } as never);
+
+    expect(spy.updateStage.mock.calls[0][4]).toEqual({
+      status: "active",
+      started_at: new Date("2026-09-22T14:40:00.000Z"),
+      skill_slug: "code-review",
+      skill_source: "registry",
+      skill_path: null,
+      skill_blob: null,
+      skill_version: 2,
     });
   });
 

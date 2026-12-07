@@ -12,6 +12,7 @@ import {
   templateInvalid,
   templateLocked,
   templateUnknown,
+  templatePackSlugTaken,
   ticketNotFound,
 } from "./onboarding.errors";
 
@@ -28,6 +29,17 @@ describe("the onboarding errors", () => {
       pickAmbiguous: "onboarding_pick_ambiguous",
       pickRequired: "onboarding_pick_required",
       loopNotReady: "onboarding_loop_not_ready",
+      templatePackSlugTaken: "onboarding_template_pack_slug_taken",
+    });
+  });
+
+  it("refuses a template pack whose slug another workflow holds, naming the slugs (#2118)", () => {
+    const error = templatePackSlugTaken("implement", ["code-review"]);
+
+    expect(error.getStatus()).toBe(409);
+    expect(error.getResponse()).toMatchObject({
+      code: "onboarding_template_pack_slug_taken",
+      details: { slug: "implement", taken: ["code-review"] },
     });
   });
 

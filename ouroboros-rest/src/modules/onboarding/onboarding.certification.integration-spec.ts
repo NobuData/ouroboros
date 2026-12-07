@@ -278,7 +278,7 @@ describe("the onboarding page's claims", () => {
       const fresh = await get<TemplateTilesResource>(at, "/templates");
 
       // Not vacuous: the shipped tiles do carry captions.
-      expect(fresh.tiles).toHaveLength(4);
+      expect(fresh.tiles).toHaveLength(5);
       expect(fresh.tiles.some((tile) => tile.caption !== null)).toBe(true);
       expect(statisticCaptions(fresh.tiles)).toEqual([]);
 

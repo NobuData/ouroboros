@@ -24,3 +24,8 @@ src/modules/detection/detection.archetypes.golden.json
 # The digest's golden renders (#440), as `GoldenFile.save` writes them. The HTML parts are
 # single-line strings the screenshot suite loads as they are.
 src/modules/insights/digest/digest.golden.json
+
+# The shipped product skills (#2118), rendered verbatim from .claude/skills by
+# `yarn product-skills`; product-skills.spec.ts asserts it is exactly what that renderer writes,
+# so formatting it would put the two checks at odds.
+src/modules/skills/product-skills.generated.ts
