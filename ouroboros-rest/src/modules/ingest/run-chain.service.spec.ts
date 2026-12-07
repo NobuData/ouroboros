@@ -3,6 +3,7 @@ import { Logger } from "@nestjs/common";
 import type { Run } from "../db/schema";
 import { ConflictError, InvalidRequestError } from "../errors/error.envelope";
 import { TicketSourceError } from "../ticket-sources/ticket-source.errors";
+import { MAX_FIX_ROUNDS } from "./fix-round-limit.emitter";
 import { RunChainService } from "./run-chain.service";
 
 /**
@@ -15,6 +16,11 @@ import { RunChainService } from "./run-chain.service";
  * same service a person's *Run workflow* uses, confirmed on behalf of the run's starter; and
  * whatever a chain does — or cannot do — is said on the originating run's transcript and never
  * thrown.
+ *
+ * And FQ.3's ([#2116](https://github.com/NobuData/ouroboros/issues/2116)): *"a `code-review` run
+ * that posts findings is followed by a `fix-code` run on the same pull request with no human
+ * action; a clean review is not"*, and *"the round limit stops a fourth automatic round and raises
+ * a decision."*
  */
 
 const ORG = "org-acme";
@@ -42,6 +48,9 @@ const IMPLEMENT = {
 
 /** A `code-review` document: its terminal posts the review and chains `fix-code`. */
 const CODE_REVIEW = { nodes: [term("publish", "post_review", { chain: "fix-code" })] };
+
+/** A `fix-code` document: its terminal pushes the fixes and chains `code-review` again. */
+const FIX_CODE = { nodes: [term("publish", "push_fixes", { chain: "code-review" })] };
 
 /** A run pinned to version 3 of its workflow, started by a person. */
 function run(overrides: Partial<Run> = {}): Run {
@@ -71,6 +80,8 @@ function rig(
     definition?: unknown;
     opened?: { id: string; number: number; url: string } | undefined;
     queue?: jest.Mock;
+    /** How many runs the chained workflow has already had on the pull request. */
+    rounds?: number;
   } = {},
 ) {
   const runs = {
@@ -84,7 +95,11 @@ function rig(
       ),
     lockRun: jest.fn().mockResolvedValue(run()),
   };
-  const execution = { appendSystemEvent: jest.fn().mockResolvedValue(undefined) };
+  const execution = {
+    appendSystemEvent: jest.fn().mockResolvedValue(undefined),
+    pullRequestRuns: jest.fn().mockResolvedValue(options.rounds ?? 0),
+  };
+  const roundLimit = { reached: jest.fn().mockResolvedValue({ outcome: "filed" }) };
   const pullRequests = {
     linked: jest
       .fn()
@@ -107,7 +122,9 @@ function rig(
       execution as never,
       pullRequests as never,
       pullRequestRuns as never,
+      roundLimit as never,
     ),
+    roundLimit,
     runs,
     execution,
     pullRequests,
@@ -248,6 +265,158 @@ describe("a terminal's chain", () => {
         "Queued `fix-code` on this run's pull request: the review found 1 critical, 2 suggestions, 0 nits.",
         { chain: { terminal: "publish", workflow: "fix-code", outcome: "queued" } },
       );
+    });
+  });
+
+  describe("the round limit — code-review and fix-code cannot go round for ever", () => {
+    const FOUND = { critical: 1, suggestion: 2, nit: 0 };
+
+    it("is three fix rounds with no person in between", () => {
+      expect(MAX_FIX_ROUNDS).toBe(3);
+    });
+
+    it.each([[0], [1], [2]])(
+      "queues another round when fix-code has run %d times on the pull request",
+      async (rounds) => {
+        const { service, execution, roundLimit } = rig({ definition: CODE_REVIEW, rounds });
+
+        await expect(
+          service.finished(reviewRun, { stageKey: "publish", findings: FOUND }),
+        ).resolves.toMatchObject({ kind: "queued", workflow: "fix-code" });
+        expect(execution.pullRequestRuns).toHaveBeenCalledWith("trx", ORG, REVIEWED, "fix-code");
+        expect(roundLimit.reached).not.toHaveBeenCalled();
+      },
+    );
+
+    it("stops a fourth automatic round: nothing is queued and a decision is raised", async () => {
+      const { service, pullRequestRuns, roundLimit, execution } = rig({
+        definition: CODE_REVIEW,
+        rounds: 3,
+      });
+
+      await expect(
+        service.finished(reviewRun, { stageKey: "publish", findings: FOUND }),
+      ).resolves.toEqual({ kind: "limited", workflow: "fix-code", rounds: 3 });
+
+      expect(pullRequestRuns.queuePullRequest).not.toHaveBeenCalled();
+      expect(roundLimit.reached).toHaveBeenCalledTimes(1);
+      expect(roundLimit.reached).toHaveBeenCalledWith({
+        organizationId: ORG,
+        pullRequestId: REVIEWED,
+        runId: RUN,
+        workflow: "fix-code",
+        rounds: 3,
+        findings: "1 critical, 2 suggestions, 0 nits",
+      });
+      expect(execution.appendSystemEvent).toHaveBeenCalledWith(
+        "trx",
+        RUN,
+        "`fix-code` was not queued on this run's pull request: it has already run 3 times " +
+          "there, and the limit is 3 fix rounds with no person in between. A decision was raised.",
+        {
+          chain: {
+            terminal: "publish",
+            workflow: "fix-code",
+            outcome: "limited",
+            rounds: 3,
+            limit: 3,
+          },
+        },
+      );
+    });
+
+    it("keeps stopping past the limit — a round a person ran by hand does not reset it", async () => {
+      const { service, pullRequestRuns } = rig({ definition: CODE_REVIEW, rounds: 5 });
+
+      await expect(
+        service.finished(reviewRun, { stageKey: "publish", findings: FOUND }),
+      ).resolves.toMatchObject({ kind: "limited", rounds: 5 });
+      expect(pullRequestRuns.queuePullRequest).not.toHaveBeenCalled();
+    });
+
+    it("counts nothing and raises nothing for a clean review at the limit", async () => {
+      const { service, execution, roundLimit } = rig({ definition: CODE_REVIEW, rounds: 3 });
+
+      await expect(
+        service.finished(reviewRun, {
+          stageKey: "publish",
+          findings: { critical: 0, suggestion: 0, nit: 2 },
+        }),
+      ).resolves.toEqual({ kind: "off" });
+      expect(execution.pullRequestRuns).not.toHaveBeenCalled();
+      expect(roundLimit.reached).not.toHaveBeenCalled();
+    });
+
+    it("never throws when the decision cannot be raised", async () => {
+      const { service, roundLimit } = rig({ definition: CODE_REVIEW, rounds: 3 });
+
+      roundLimit.reached.mockRejectedValue(new Error("decision_emission_invalid"));
+
+      await expect(
+        service.finished(reviewRun, { stageKey: "publish", findings: FOUND }),
+      ).resolves.toEqual({ kind: "off" });
+    });
+  });
+
+  describe("push_fixes — fix-code, then code-review on the new head", () => {
+    const fixRun = run({ workflow_tag: "fix-code", pull_request_id: REVIEWED });
+
+    it("queues code-review on the pull request the run pushed to", async () => {
+      const { service, pullRequestRuns, execution, pullRequests } = rig({ definition: FIX_CODE });
+
+      await expect(
+        service.finished(fixRun, { stageKey: "publish", findings: undefined, pushed: true }),
+      ).resolves.toMatchObject({ kind: "queued", workflow: "code-review" });
+      expect(pullRequestRuns.queuePullRequest).toHaveBeenCalledWith(
+        ORG,
+        { pullRequestId: REVIEWED, workflow: "code-review" },
+        { onBehalfOf: "user-mara" },
+      );
+      expect(pullRequests.linked).not.toHaveBeenCalled();
+      expect(execution.appendSystemEvent).toHaveBeenCalledWith(
+        "trx",
+        RUN,
+        "Queued `code-review` on this run's pull request: it pushed fixes to the branch.",
+        { chain: { terminal: "publish", workflow: "code-review", outcome: "queued" } },
+      );
+    });
+
+    it.each([
+      ["pushed nothing", false],
+      ["did not say whether it pushed", undefined],
+    ])(
+      "queues nothing for a run that %s — there is no new head to review",
+      async (_what, pushed) => {
+        const { service, pullRequestRuns } = rig({ definition: FIX_CODE });
+
+        await expect(
+          service.finished(fixRun, { stageKey: "publish", findings: undefined, pushed }),
+        ).resolves.toEqual({ kind: "off" });
+        expect(pullRequestRuns.queuePullRequest).not.toHaveBeenCalled();
+      },
+    );
+
+    it("is not held to the round limit: the review after the last round still runs", async () => {
+      const { service, execution, roundLimit } = rig({ definition: FIX_CODE, rounds: 9 });
+
+      await expect(
+        service.finished(fixRun, { stageKey: "publish", findings: undefined, pushed: true }),
+      ).resolves.toMatchObject({ kind: "queued" });
+      expect(execution.pullRequestRuns).not.toHaveBeenCalled();
+      expect(roundLimit.reached).not.toHaveBeenCalled();
+    });
+
+    it("queues nothing for a run that is about no pull request", async () => {
+      const { service, pullRequestRuns } = rig({ definition: FIX_CODE });
+
+      await expect(
+        service.finished(run({ pull_request_id: null }), {
+          stageKey: "publish",
+          findings: undefined,
+          pushed: true,
+        }),
+      ).resolves.toEqual({ kind: "off" });
+      expect(pullRequestRuns.queuePullRequest).not.toHaveBeenCalled();
     });
   });
 

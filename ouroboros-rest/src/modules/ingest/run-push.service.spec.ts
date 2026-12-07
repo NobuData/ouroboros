@@ -56,7 +56,9 @@ function rig(
     token?: string | null;
     receipt?: { request_digest: string; response: unknown } | undefined;
     /** The pull request the run links (#2114); absent for an issue run. */
-    pullRequest?: { headBranch: string; headRepository: string | null };
+    pullRequest?: { headBranch: string; headRepository: string | null; draft?: boolean };
+    /** Whether the run's repository is in dry-run (#2116). */
+    dryRun?: boolean;
   } = {},
 ) {
   const row = "row" in options ? options.row : run();
@@ -99,6 +101,7 @@ function rig(
     }),
   };
   const audit = { record: jest.fn().mockResolvedValue("audit-1") };
+  const prs = { inDryRun: jest.fn().mockResolvedValue(options.dryRun ?? false) };
 
   const service = new RunPushService(
     runs as never,
@@ -108,9 +111,10 @@ function rig(
     github as never,
     code as never,
     audit as never,
+    prs as never,
   );
 
-  return { service, runs, credentials, github, client, code, audit };
+  return { service, runs, credentials, github, client, code, audit, prs };
 }
 
 const ASK = {
@@ -333,7 +337,44 @@ describe("granting a push to the pull request a run is about", () => {
     });
   });
 
+  /** FQ.3 (#2116): under dry-run, only a draft pull request is pushed to. */
+  it("asks whether the run's repository is in dry-run, and pushes to a draft under it", async () => {
+    const { service, prs } = rig({
+      row: ON_PULL_REQUEST,
+      pullRequest: { ...SAME_REPOSITORY, draft: true },
+      dryRun: true,
+    });
+
+    await expect(service.grant(RUN, PR_ASK)).resolves.toMatchObject({ password: TOKEN });
+    expect(prs.inDryRun).toHaveBeenCalledWith(ORG, REPO);
+  });
+
+  it("grants a pull-request run its own verification branch, and no other run's", async () => {
+    const own = `ouro/run-${RUN}-514`;
+    const { service } = rig({ row: ON_PULL_REQUEST, pullRequest: SAME_REPOSITORY });
+
+    await expect(service.grant(RUN, { ...ASK, branch: own })).resolves.toMatchObject({
+      refspec: `refs/heads/${own}:refs/heads/${own}`,
+    });
+    await expect(
+      service.grant(RUN, { ...ASK, branch: "ouro/run-somebody-else-514" }),
+    ).rejects.toMatchObject({ code: RUN_PUSH_ERRORS.branchMismatch });
+  });
+
+  it("does not ask about dry-run for an issue run", async () => {
+    const { service, prs } = rig({ dryRun: true });
+
+    await expect(service.grant(RUN, ASK)).resolves.toMatchObject({ password: TOKEN });
+    expect(prs.inDryRun).not.toHaveBeenCalled();
+  });
+
   it.each<[string, Parameters<typeof rig>[0], Partial<typeof ASK> & { force?: boolean }, string]>([
+    [
+      "a pull request that is not a draft, under dry-run",
+      { pullRequest: { ...SAME_REPOSITORY, draft: false }, dryRun: true },
+      {},
+      RUN_PUSH_ERRORS.dryRunPush,
+    ],
     [
       "a force push",
       { pullRequest: SAME_REPOSITORY },

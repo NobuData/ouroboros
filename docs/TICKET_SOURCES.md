@@ -608,10 +608,11 @@ mergePR(context, n, { strategy, message, deleteBranch }) → { sha, alreadyMerge
 commentPR(context, n, { key, body })               → { commentId, url | null, mode: "created" | "edited" | "unchanged" }
 requestReview(context, n, user)                    → { requested[] } | null
 createReview(context, n, { key, commitSha, body, comments[] }) → { reviewId, url | null, mode: "created" | "unchanged" } | null
+listFeedback(context, n)                                     → { entries[], truncated }   read only
 prEvents(context, cursor)                          → { events[], nextCursor, hasMore }
 ```
 
-The registry refuses at boot a declaration that disagrees with the eight members, the reserved
+The registry refuses at boot a declaration that disagrees with the nine members, the reserved
 `webhook` mode, and **a kind that is not a git host** (`github`, `gitlab`, `custom`) declaring PRs —
 V052's `pull_requests_source_is_git_host` would refuse every row it synced.
 
@@ -658,6 +659,15 @@ and lets a `null` through to the merge request, which the host refuses if there 
 `mergePR` of a merged PR merges nothing (`alreadyMerged: true`), `requestReview` asks once,
 `createReview` posts once per key.
 
+**Reading what was written** (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)).
+`listFeedback` answers a pull request's description, its reviews' own text, every inline comment
+and its conversation as `PrFeedbackEntry` values — `{ id, source, author, association, body, path,
+line, startLine, outdated, writtenAt, url }` — the description first, then oldest first, at most
+500. It interprets nothing: whether an entry asks for anything, and whether its author may ask, is
+the caller's (`ingest/run-fix.trust.ts` tiers authors by `association`; an author the host does not
+place is untrusted). A provider with pull requests always has the member; it has no capability
+flag of its own.
+
 ### The per-host mapping
 
 PR semantics genuinely differ per host; the flags and this table are how the difference is
@@ -689,6 +699,7 @@ The PR plane of a source is its **push target** (the first enabled repository): 
 | `getPR` / `syncPR` | `GET …/pulls/{n}`; when the head moved, every page of `GET …/pulls/{n}/files`. `pushedAt` is the PR's `updated_at` — GitHub reports no push time. `mergeable` is the payload's own, null while GitHub computes it (#360) |
 | `mergePR` | strategy gate (no request) → `GET …/pulls/{n}` → `PUT …/pulls/{n}/merge` with the message's first line as `commit_title` and the rest as `commit_message` → `DELETE …/git/refs/heads/{b}` (`422` = already gone) → `GET …/issues/{N}` per closing reference |
 | `createReview` | every page of `GET …/pulls/{n}/reviews` for the key's marker, else `POST …/pulls/{n}/reviews` with `commit_id`, `event: "COMMENT"` and each comment on `side: "RIGHT"`. A line the diff does not show is GitHub's `422`, a `validation` refusal (#2115) |
+| `listFeedback` | `GET …/pulls/{n}` (the description and its author), then every page of `GET …/pulls/{n}/reviews` (submitted reviews' own text), `GET …/pulls/{n}/comments` (inline comments; `line: null` is GitHub's *outdated*) and `GET …/issues/{n}/comments` (the conversation). Each entry carries its author's login and GitHub's `author_association`, reduced to `owner` · `member` · `collaborator` · `other`. No write (#2116) |
 | `commentPR` | `GET …/issues/{n}/comments`, then `PATCH …/issues/comments/{id}` or `POST …/issues/{n}/comments`. `url` is the comment's `html_url` (null when absent or not https) — what a criterion waiver's *annotated on PR* pill links to (#359) |
 | `requestReview` | `POST …/pulls/{n}/requested_reviewers` |
 | `prEvents` | inclusive `since` cursor — a PR on the last instant repeats rather than being skipped; `syncPR` is idempotent |

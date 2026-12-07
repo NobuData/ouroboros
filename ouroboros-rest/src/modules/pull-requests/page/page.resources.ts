@@ -48,6 +48,7 @@ import type {
   GateRowRecord,
   LatestRevisionRow,
   LoopReturnRow,
+  SubjectRunRow,
   PersonRow,
   PrHeadRow,
   PrListRow,
@@ -305,11 +306,111 @@ export interface ReviewResource {
   readonly note: string | null;
 }
 
+/** What a run started on a PR was for, as its finish says: it posted a review, or it pushed fixes. */
+export type PullRequestRunKind = "review" | "fix" | "other";
+
+/**
+ * One run started on the PR — a review or a fix round (FQ.3,
+ * [#2116](https://github.com/NobuData/ouroboros/issues/2116)). What the revision cycle draws
+ * between revisions: *review → fix → review*.
+ */
+export interface PullRequestRunResource {
+  readonly id: string;
+  /** The run's number — `loop #1851`. */
+  readonly loopSeq: number;
+  /** The workflow it ran — `code-review`, `fix-code`. */
+  readonly workflowTag: string;
+  /** `runs.status`, as it stands. */
+  readonly status: string;
+  readonly startedAt: string;
+  /** Null while the run is in flight. */
+  readonly finishedAt: string | null;
+  /** `review` when its finish carried findings, `fix` when it carried fix outcomes, else `other`. */
+  readonly kind: PullRequestRunKind;
+  /** A review's findings by severity, or null. */
+  readonly findings: {
+    readonly critical: number;
+    readonly suggestion: number;
+    readonly nit: number;
+  } | null;
+  /** A fix round's items by outcome, or null. */
+  readonly fixes: {
+    readonly fixed: number;
+    readonly declined: number;
+    readonly needsPerson: number;
+    readonly untrusted: number;
+  } | null;
+  /** Whether a fix round pushed to the PR's branch; null when its finish did not say. */
+  readonly pushed: boolean | null;
+}
+
+/**
+ * A whole number ≥ 0 out of a stored payload.
+ *
+ * @param value - Anything.
+ * @returns The number, or `undefined` for anything else.
+ */
+function count(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
+/**
+ * The runs started on a PR, as the strip reads them.
+ *
+ * A finish payload is JSON the engine sent and the store kept, so it is read field by field: a
+ * count that is not a whole number makes the whole block `null` rather than a number nobody sent.
+ *
+ * @param rows - The runs, oldest first.
+ * @returns One resource per run, in that order.
+ */
+export function pullRequestRunResources(rows: readonly SubjectRunRow[]): PullRequestRunResource[] {
+  return rows.map((row) => {
+    const finish = (row.finish ?? {}) as {
+      findings?: Record<string, unknown> | null;
+      fixes?: Record<string, unknown> | null;
+      pushed?: unknown;
+    };
+    const critical = count(finish.findings?.critical);
+    const suggestion = count(finish.findings?.suggestion);
+    const nit = count(finish.findings?.nit);
+    const fixed = count(finish.fixes?.fixed);
+    const declined = count(finish.fixes?.declined);
+    const needsPerson = count(finish.fixes?.needs_person);
+    const untrusted = count(finish.fixes?.untrusted);
+    const findings =
+      critical === undefined || suggestion === undefined || nit === undefined
+        ? null
+        : { critical, suggestion, nit };
+    const fixes =
+      fixed === undefined ||
+      declined === undefined ||
+      needsPerson === undefined ||
+      untrusted === undefined
+        ? null
+        : { fixed, declined, needsPerson, untrusted };
+
+    return {
+      id: row.id,
+      loopSeq: row.loopSeq,
+      workflowTag: row.workflowTag,
+      status: row.status,
+      startedAt: row.startedAt.toISOString(),
+      finishedAt: row.finishedAt?.toISOString() ?? null,
+      kind: fixes !== null ? "fix" : findings !== null ? "review" : "other",
+      findings,
+      fixes,
+      pushed: typeof finish.pushed === "boolean" ? finish.pushed : null,
+    };
+  });
+}
+
 /** `GET /api/v1/pull-requests/{id}` — the whole page. */
 export interface PullRequestPageResource {
   readonly pullRequest: PullRequestHeadResource;
   /** Oldest first. */
   readonly revisions: readonly RevisionResource[];
+  /** The runs started on the PR — its reviews and fix rounds — oldest first (#2116). */
+  readonly runs: readonly PullRequestRunResource[];
   /** The latest revision's snapshot, or null when there is no revision. */
   readonly gates: GateSnapshotResource | null;
   readonly criteria: CriteriaMatrixResource;

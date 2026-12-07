@@ -268,7 +268,7 @@ describe("TicketSourceRegistry", () => {
 
     await expect(registryOf([liar])).rejects.toThrow(
       'Provider "github" declares PR capabilities that disagree: pr.pullRequests is true but ' +
-        "createPR, getPR, syncPR, mergePR, commentPR, requestReview, createReview, prEvents is absent",
+        "createPR, getPR, syncPR, mergePR, commentPR, requestReview, createReview, listFeedback, prEvents is absent",
     );
   });
 

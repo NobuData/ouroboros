@@ -115,6 +115,7 @@ const KIND_DECLARATIONS = [
   source("ouroboros-db", "migrations", "V093__decision_kinds_items.sql"),
   source("ouroboros-db", "migrations", "V097__decision_kinds_mvp_source_resolved.sql"),
   source("ouroboros-db", "migrations", "V159__farm_runner_alert_kinds.sql"),
+  source("ouroboros-db", "migrations", "V162__fix_round_limit_kind.sql"),
 ]
   .join("\n")
   // SQL doubles a quote inside a string literal: `can''t` is `can't`.
@@ -130,7 +131,7 @@ describe("the needs-you inbox page (#1185)", () => {
     const table = section("Decision kinds")
       .split("\n")
       .filter((line) => line.startsWith("| **"));
-    expect(table).toHaveLength(10);
+    expect(table).toHaveLength(11);
     for (const row of table) {
       const [, answers, links] = row.split(" | ");
       for (const [, label] of `${answers} ${links}`.matchAll(/\*\*([^*]+)\*\*/g)) {
@@ -145,7 +146,7 @@ describe("the needs-you inbox page (#1185)", () => {
     );
     // A templated question is shown with the seed's values; compare up to the first value.
     for (const question of questions) {
-      const fixed = question.split(/ (?:refactor|6|#486|10|pool-a)\b/)[0];
+      const fixed = question.split(/ (?:refactor|6|#486|10|pool-a|3)\b/)[0];
       expect(KIND_DECLARATIONS).toContain(fixed);
     }
   });

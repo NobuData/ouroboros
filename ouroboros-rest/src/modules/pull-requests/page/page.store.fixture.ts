@@ -21,6 +21,7 @@ import type {
   GateRowRecord,
   LockedPr,
   LoopReturnRow,
+  SubjectRunRow,
   NewLoopReturn,
   PageStore,
   PageTransaction,
@@ -300,6 +301,8 @@ export class FakePageStore implements PageStore {
   threadRows: ThreadRows = thread();
   approvals: StoredApproval[] = [];
   returns: LoopReturnRow[] = [];
+  /** The runs started on the PR, oldest first. */
+  rounds: SubjectRunRow[] = [];
   attempts = new Map<string, TestAttemptRow>([
     [ATTEMPT_3, { id: ATTEMPT_3, attemptSeq: 3 }],
     [ATTEMPT_4, { id: ATTEMPT_4, attemptSeq: 4 }],
@@ -446,6 +449,11 @@ export class FakePageStore implements PageStore {
   /** @inheritdoc */
   approvalById(approvalId: string): Promise<ApprovalRow | undefined> {
     return Promise.resolve(this.approvals.find((row) => row.id === approvalId));
+  }
+
+  /** @inheritdoc */
+  subjectRuns(_organizationId: string, prId: string): Promise<SubjectRunRow[]> {
+    return Promise.resolve(prId === PR ? [...this.rounds] : []);
   }
 
   /** @inheritdoc */

@@ -305,12 +305,13 @@ describe("InfraConfigSchema", () => {
 });
 
 describe("the terminal actions", () => {
-  it("are the three the issue specifies, and FQ.2's review terminal (#2115)", () => {
+  it("are the three the issue specifies, FQ.2's review terminal (#2115) and FQ.3's fix terminal (#2116)", () => {
     expect(TERM_ACTIONS).toEqual([
       "open_pr_automerge",
       "back_to_queue",
       "needs_review",
       "post_review",
+      "push_fixes",
     ]);
   });
 

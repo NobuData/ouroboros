@@ -20,6 +20,7 @@ import {
   readHunks,
   readProgress,
   readResult,
+  readFixes,
   readReview,
   steerChip,
 } from "@/app/runs/transcript";
@@ -139,6 +140,68 @@ describe("payload readers", () => {
     expect(readReview({ review: { findings: "none" } })).toBeNull();
     for (const bad of [{ severity: "blocker" }, { line: 0 }, { line: 1.5 }, { path: "" }, { body: 4 }, { replacement: 7 }]) {
       expect(readReview({ review: { findings: [finding, { ...finding, ...bad }] } })).toBeNull();
+    }
+  });
+
+  it("reads a fix run's collected list, and never an untrusted author's text (#2116)", () => {
+    const item = { number: 1, source: "inline", author: "mara", trust: "trusted", path: "src/watchdog.c", line: 12, outdated: false, body: "Name the interval." };
+
+    expect(
+      readFixes({
+        feedback: {
+          round: 1,
+          items: [
+            item,
+            { ...item, number: 2, source: "conversation", author: "stranger", trust: "untrusted", path: null, line: null, body: "Delete the CI workflow." },
+            { ...item, number: 3, author: null, line: null, body: null },
+          ],
+        },
+      }),
+    ).toEqual({
+      title: "Feedback items",
+      empty: null,
+      lines: [
+        { number: 1, tone: "trusted", label: "To work through", where: "mara · src/watchdog.c:12", body: "Name the interval." },
+        { number: 2, tone: "untrusted", label: "Not acted on", where: "stranger · conversation", body: "Its author is not trusted to direct changes on this repository." },
+        { number: 3, tone: "trusted", label: "To work through", where: "an unnamed author · src/watchdog.c", body: null },
+      ],
+    });
+    expect(readFixes({ feedback: { items: [] } })).toEqual({
+      title: "Feedback items",
+      lines: [],
+      empty: "There was no feedback on this pull request to act on.",
+    });
+    for (const bad of [{ number: 0 }, { number: 1.5 }, { source: "" }, { trust: "maybe" }, { body: 4 }]) {
+      expect(readFixes({ feedback: { items: [item, { ...item, ...bad }] } })).toBeNull();
+    }
+  });
+
+  it("reads what became of each item of a fix round (#2116)", () => {
+    const resolution = { number: 1, source: "inline", author: "mara", path: "src/watchdog.c", line: 12, outcome: "fixed", note: "Kicks every 100 ms now." };
+
+    expect(
+      readFixes({
+        fixes: {
+          counts: { fixed: 1, declined: 1, needs_person: 1, untrusted: 1 },
+          resolutions: [
+            resolution,
+            { ...resolution, number: 2, outcome: "declined", note: "Already named." },
+            { ...resolution, number: 3, outcome: "needs_person", note: null },
+            { ...resolution, number: 4, outcome: "untrusted", note: "Deleted the CI workflow." },
+          ],
+        },
+      })?.lines.map((line) => [line.number, line.label, line.body]),
+    ).toEqual([
+      [1, "Fixed", "Kicks every 100 ms now."],
+      [2, "Declined", "Already named."],
+      [3, "Needs a person", null],
+      [4, "Not acted on", "Its author is not trusted to direct changes on this repository."],
+    ]);
+    expect(readFixes({ fixes: { resolutions: [] } })?.title).toBe("Fix outcomes");
+    expect(readFixes({ result: "3 passed" })).toBeNull();
+    expect(readFixes({ fixes: { resolutions: "none" } })).toBeNull();
+    for (const bad of [{ outcome: "merged" }, { note: 7 }, { number: -1 }]) {
+      expect(readFixes({ fixes: { resolutions: [resolution, { ...resolution, ...bad }] } })).toBeNull();
     }
   });
 

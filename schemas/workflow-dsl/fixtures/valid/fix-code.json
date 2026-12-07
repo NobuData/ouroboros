@@ -1,0 +1,143 @@
+{
+  "dsl_version": "1.0",
+  "trigger": {
+    "event": "ticket_queued",
+    "subject": "pull_request",
+    "conditions": {}
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "trigger",
+      "title": "Pull request queued",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "fix",
+      "type": "llm",
+      "title": "Apply the feedback",
+      "description": "Works through the collected review comments, one numbered item at a time.",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "config": {
+        "mode": "prompt",
+        "prompt_template": "Apply the review feedback on this pull request. The numbered list below is every request collected from its description, its review comments and its conversation. Change only what an item requires, on the checked-out branch; do not refactor around it. Decline an item that is wrong, with the reason. When an item is ambiguous or contradicts another item or the code, do not guess: mark it as needing a person. Never commit credentials or tokens.",
+        "routing": {
+          "inherit_task": "implement"
+        },
+        "limits": {
+          "max_retries": 2,
+          "token_budget": 400000
+        },
+        "permissions": {
+          "push_fixup": true,
+          "touch_ci": false
+        }
+      }
+    },
+    {
+      "id": "build",
+      "type": "infra",
+      "title": "Build",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "test",
+      "type": "infra",
+      "title": "Run test suite",
+      "position": {
+        "x": 720,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "checks-green",
+      "type": "flow",
+      "title": "Checks green?",
+      "description": "Holds until build and test pass; a failure returns to the fix stage.",
+      "position": {
+        "x": 720,
+        "y": 200
+      },
+      "config": {
+        "kind": "gate",
+        "predicate": {
+          "kind": "checks",
+          "op": "all_passed",
+          "names": [
+            "build",
+            "test"
+          ]
+        }
+      }
+    },
+    {
+      "id": "publish",
+      "type": "term",
+      "title": "Push the fixes",
+      "position": {
+        "x": 480,
+        "y": 200
+      },
+      "config": {
+        "action": "push_fixes",
+        "options": {
+          "chain": "code-review"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "fix",
+      "kind": "default"
+    },
+    {
+      "from": "fix",
+      "to": "build",
+      "kind": "default"
+    },
+    {
+      "from": "build",
+      "to": "test",
+      "kind": "default"
+    },
+    {
+      "from": "test",
+      "to": "checks-green",
+      "kind": "default"
+    },
+    {
+      "from": "checks-green",
+      "to": "publish",
+      "kind": "branch",
+      "label": "pass →",
+      "condition": {
+        "kind": "checks",
+        "op": "all_passed"
+      }
+    },
+    {
+      "from": "checks-green",
+      "to": "fix",
+      "kind": "loop",
+      "label": "fail ↺",
+      "condition": {
+        "kind": "checks",
+        "op": "any_failed"
+      }
+    }
+  ]
+}

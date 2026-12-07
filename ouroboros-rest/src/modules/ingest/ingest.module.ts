@@ -87,7 +87,10 @@ import { RunNeedsHumanEmitter } from "./run-needs-human.emitter";
 import { RunPullRequestController } from "./run-pull-request.controller";
 import { RunPullRequestRepository } from "./run-pull-request.repository";
 import { RunPullRequestService } from "./run-pull-request.service";
+import { FixRoundLimitEmitter } from "./fix-round-limit.emitter";
 import { RunChainService } from "./run-chain.service";
+import { RunFixController } from "./run-fix.controller";
+import { RunFixService } from "./run-fix.service";
 import { RunReviewController } from "./run-review.controller";
 import { RunReviewService } from "./run-review.service";
 import { RunPushController } from "./run-push.controller";
@@ -130,6 +133,7 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     RunExecutionController,
     RunPushController,
     RunPullRequestController,
+    RunFixController,
     RunReviewController,
   ],
   providers: [
@@ -139,6 +143,7 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     ProtectedPathEmitter,
     PlanSignOffEmitter,
     RunNeedsHumanEmitter,
+    FixRoundLimitEmitter,
     SpendApprovalEmitter,
     RunExecutionRepository,
     RunExecutionService,
@@ -147,6 +152,7 @@ import { SpendApprovalEmitter } from "./spend-approval.emitter";
     RunPullRequestRepository,
     RunPullRequestService,
     RunChainService,
+    RunFixService,
     RunReviewService,
     RunSupervisor,
   ],

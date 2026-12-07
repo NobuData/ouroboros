@@ -357,6 +357,8 @@ export class RunExecutionService {
         outcome: request.outcome,
         ...(request.stage_key === undefined ? {} : { stage_key: request.stage_key }),
         ...(request.findings === undefined ? {} : { findings: { ...request.findings } }),
+        ...(request.fixes === undefined ? {} : { fixes: { ...request.fixes } }),
+        ...(request.pushed === undefined ? {} : { pushed: request.pushed }),
       });
 
       const requeued =
@@ -397,6 +399,7 @@ export class RunExecutionService {
       await this.chain.finished(chained, {
         stageKey: request.stage_key,
         findings: request.findings,
+        pushed: request.pushed === true,
       });
     }
 

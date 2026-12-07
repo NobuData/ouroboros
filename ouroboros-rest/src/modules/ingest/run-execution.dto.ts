@@ -14,6 +14,7 @@
 
 import { Type } from "class-transformer";
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsObject,
@@ -170,6 +171,37 @@ export class FindingCountsDto {
   nit!: number;
 }
 
+/**
+ * What became of a fix run's items (FQ.3,
+ * [#2116](https://github.com/NobuData/ouroboros/issues/2116)) — what a `push_fixes` finish
+ * carries, and what the pull request's revision cycle shows for the round.
+ */
+export class FixCountsDto {
+  /** Items the run changed the code for. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  fixed!: number;
+
+  /** Items the run declined, each with a reason. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  declined!: number;
+
+  /** Items left for a person: ambiguous, contradictory, or not accounted for. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  needs_person!: number;
+
+  /** Items by an untrusted author — listed and not acted on. */
+  @Max(MAX_FINDING_COUNT)
+  @Min(0)
+  @IsInt()
+  untrusted!: number;
+}
+
 /** `POST /internal/runs/:id/finish` — end the run through one of the workflow's terminals. */
 export class FinishRunDto extends EpochRequestDto {
   /**
@@ -207,4 +239,19 @@ export class FinishRunDto extends EpochRequestDto {
   @IsObject()
   @IsOptional()
   findings?: FindingCountsDto;
+
+  /** A fix run's items by outcome (FQ.3, #2116); absent for every other run. */
+  @ValidateNested()
+  @Type(() => FixCountsDto)
+  @IsObject()
+  @IsOptional()
+  fixes?: FixCountsDto;
+
+  /**
+   * Whether a fix run pushed to its pull request's branch (FQ.3, #2116) — what a `push_fixes`
+   * terminal's `chain` reads: a run that pushed nothing leaves nothing new to review.
+   */
+  @IsBoolean()
+  @IsOptional()
+  pushed?: boolean;
 }

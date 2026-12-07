@@ -343,7 +343,7 @@ const TERM_BODY: fc.Arbitrary<NodeBody> = fc.oneof(
   fc.constant<NodeBody>({ type: "term", config: { action: "back_to_queue", options: {} } }),
   fc
     .tuple(
-      fc.constantFrom("needs_review", "post_review"),
+      fc.constantFrom("needs_review", "post_review", "push_fixes"),
       record({ chain: WORKFLOW_SLUG }, { requiredKeys: [] }),
     )
     .map(([action, options]): NodeBody => ({ type: "term", config: { action, options } })),

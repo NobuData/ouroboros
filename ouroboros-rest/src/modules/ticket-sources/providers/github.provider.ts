@@ -87,6 +87,7 @@ import type {
   PrReviewInput,
   PrReviewResult,
   PrEventPage,
+  PrFeedback,
   PrRef,
   PrSyncResult,
   PullRequestSnapshot,
@@ -647,6 +648,18 @@ export class GithubTicketSourceProvider
     review: PrReviewInput,
   ): Promise<PrReviewResult | null> {
     return this.pulling(context, (pulls) => pulls.createReview(prNumber, review));
+  }
+
+  /**
+   * Everything written on a PR — read only (FQ.3, #2116).
+   *
+   * @param context - The source, opened.
+   * @param prNumber - The PR.
+   * @returns The description, the reviews, the inline comments and the conversation.
+   * @throws {TicketSourceError} On a refusal.
+   */
+  listFeedback(context: TicketSyncContext, prNumber: number): Promise<PrFeedback> {
+    return this.pulling(context, (pulls) => pulls.listFeedback(prNumber));
   }
 
   /**

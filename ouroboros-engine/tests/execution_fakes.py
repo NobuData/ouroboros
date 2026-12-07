@@ -28,7 +28,11 @@ from ouroboros_engine.control_plane.contract import (
 from ouroboros_engine.control_plane.execution import (
     CheckpointRequest,
     CheckpointSaved,
+    FeedbackCollected,
+    FeedbackRequest,
     FinishRunRequest,
+    FixReported,
+    FixReportRequest,
     HeartbeatAccepted,
     PullRequestOpened,
     PullRequestRequest,
@@ -194,6 +198,12 @@ class FakeControl:
         self.review_answer: ReviewPublished | None = None
         #: The head commits a review has been published for.
         self.reviewed: set[str] = set()
+        #: The list ``feedback`` answers (FQ.3, #2116): the pull request's numbered feedback.
+        self.feedback_answer: FeedbackCollected = FeedbackCollected(items=[])
+        #: What ``fix_report`` answers instead of publishing — a dry-run, say.
+        self.fix_report_answer: FixReported | None = None
+        #: How many fix reports reached the host as a new comment.
+        self.fix_reports = 0
         #: How many pull requests REST created on the host — a re-run must not add one.
         self.pull_requests_created = 0
         #: The run's subject as ``start`` answers it (FQ.1, #2114); ``None`` is an issue run
@@ -413,7 +423,9 @@ class FakeControl:
         """Grant the push — or raise the refusal a test scripted with ``refusals``."""
         self._record("push", body)
         self._fence(body.epoch)
-        branch = self._branch(run)
+        # A fix run may also push its own verification branch (FQ.3, #2116).
+        verification = f"ouro/run-{run}-{ISSUE}"
+        branch = body.branch if body.branch == verification else self._branch(run)
         return PushGrant.model_validate(
             {
                 "refspec": self.push_refspec
@@ -511,6 +523,31 @@ class FakeControl:
             review="created" if first else "unchanged",
             summary="created" if first and len(self.reviewed) == 1 else "edited",
             url="https://github.com/acme/helios-firmware/pull/7#issuecomment-1",
+        )
+
+    def feedback(self, run: str, body: FeedbackRequest) -> FeedbackCollected:
+        """Answer the pull request's numbered feedback — ``feedback_answer``."""
+        del run
+        self._record("feedback", body)
+        self._fence(body.epoch)
+        return self.feedback_answer
+
+    def fix_report(self, run: str, body: FixReportRequest) -> FixReported:
+        """Leave the run's report — or answer ``fix_report_answer``, a scripted dry-run.
+
+        The first call creates the one comment; a later one edits it, as the host does.
+        """
+        del run
+        self._record("fix_report", body)
+        self._fence(body.epoch)
+        if self.fix_report_answer is not None:
+            return self.fix_report_answer
+        self.fix_reports += 1
+        return FixReported(
+            published=True,
+            comment="created" if self.fix_reports == 1 else "edited",
+            url="https://github.com/acme/helios-firmware/pull/7#issuecomment-2",
+            synced=body.pushed_sha is not None,
         )
 
     def resources(self, run: str, body: ReportResourcesRequest) -> ResourcesReported:

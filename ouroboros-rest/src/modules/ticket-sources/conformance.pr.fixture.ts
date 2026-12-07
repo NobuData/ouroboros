@@ -23,6 +23,7 @@
  *   │                   a retried merge merges nothing
  *   ├─ comments         re-publish edits, never re-posts · another key is another comment
  *   ├─ reviews          asked once however often · null when not declared
+ *   ├─ feedback         the description first · what was published is read back · nothing written
  *   ├─ events           a pushed PR is on the next poll · every event names a PR the host has
  *   ├─ error taxonomy   auth · permission · validation · rate_limit · not_found · upstream
  *   └─ rollback         a refused comment or merge leaves nothing behind
@@ -894,6 +895,71 @@ export function describeTicketSourcePrConformance(
 
       if (ledger().requests !== before) {
         violations.push("a review the SPI refuses must be refused before any request is sent");
+      }
+
+      expect(violations).toEqual([]);
+    });
+
+    it("lists a PR's feedback — its description first, then what was said — and writes nothing", async () => {
+      const harness = build();
+      const { context, push, ledger } = harness;
+      const provider = prHost(harness.provider);
+
+      push("loop/feedback", FIRST_PUSH);
+
+      const opened = await openedPR(harness, "loop/feedback");
+      const violations = [...opened.violations];
+
+      if (opened.number === undefined) {
+        expect([...violations, "a PR could not be opened"]).toEqual([]);
+
+        return;
+      }
+
+      const prNumber = opened.number;
+      const said = await attempt("commentPR", () =>
+        provider.commentPR(context, prNumber, { key: "feedback.probe", body: "Rename the frame." }),
+      );
+      const before = ledger();
+      const listed = await attempt("listFeedback", () => provider.listFeedback(context, prNumber));
+      const after = ledger();
+
+      violations.push(...said.violations, ...listed.violations);
+
+      if (listed.value !== undefined) {
+        const { entries } = listed.value;
+
+        if (entries.some((entry) => entry.body.trim() === "")) {
+          violations.push("listFeedback must not list a blank entry");
+        }
+
+        if (entries.findIndex((entry) => entry.source === "description") > 0) {
+          violations.push("the description is listed first");
+        }
+
+        if (
+          !entries.some(
+            (entry) => entry.source === "conversation" && entry.body.includes("Rename the frame."),
+          )
+        ) {
+          violations.push("a published comment must be read back as a conversation entry");
+        }
+
+        if (new Set(entries.map((entry) => entry.id)).size !== entries.length) {
+          violations.push("every feedback entry has an id of its own");
+        }
+
+        if (entries.some((entry) => entry.source !== "inline" && entry.path !== null)) {
+          violations.push("only an inline entry names a file");
+        }
+      }
+
+      if (
+        after.comments.length !== before.comments.length ||
+        after.reviews.length !== before.reviews.length ||
+        after.prs.length !== before.prs.length
+      ) {
+        violations.push("listFeedback reads: it must leave the host as it found it");
       }
 
       expect(violations).toEqual([]);

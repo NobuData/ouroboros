@@ -103,10 +103,18 @@ It names that workflow, by its slug, in its **chain**:
 | --- | --- | --- |
 | Open a draft pull request (`openPr`, `needsReview`) | the draft pull request the run opened | the run finishes at that terminal |
 | Post a review (`postReview`) | the pull request the run reviewed | the review has at least one **Critical** or **Suggestion** finding |
+| Push fixes (`pushFixes`) | the pull request the run fixed | the run pushed to its branch |
 
-So an implementing workflow's terminal can chain `code-review`, and `code-review`'s terminal
-can chain `fix-code`. A clean review, or one with nits only, queues nothing, and a terminal
-with no chain queues nothing. The terminal that sends an issue back to the queue has no chain.
+So an implementing workflow's terminal can chain `code-review`, `code-review`'s terminal
+can chain `fix-code`, and `fix-code`'s terminal can chain `code-review` again on what it
+pushed. A clean review, or one with nits only, queues nothing; a fix round that pushed nothing
+queues nothing; and a terminal with no chain queues nothing.
+
+Two workflows that chain each other stop by themselves: a review's chain is followed at most
+**three times** on one pull request. After that the review queues nothing and raises a decision
+in **Needs you** (see
+[Fixing review comments](../pull-requests.mdx#fixing-review-comments)). The limit is fixed and
+is not a workflow setting. The terminal that sends an issue back to the queue has no chain.
 
 The chain is part of the terminal, written in the
 [code view](./code.mdx#a-short-primer-on-the-dsl) as `chain: "code-review"`, and a run follows

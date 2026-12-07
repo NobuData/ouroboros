@@ -112,6 +112,18 @@ request has merged or closed.
 **Revision 2 … — pushed, re-verification running**. The last step says how the pull request
 will merge, such as **Auto-merge (squash)** **on all gates green**.
 
+Runs started on the pull request sit between its revisions, in the order they started, so the
+strip reads **review → fix → review**:
+
+- **Review · 14:12 — 1 critical, 2 suggestions, 0 nits** is a `code-review` run and what it
+  found.
+- **Fix round 1 · 14:20 — 3 fixed, 1 not acted on** is a `fix-code` run and what became of the
+  feedback. It says **nothing pushed** when the round changed nothing on the branch.
+- A run that has not finished is named by its workflow and says **running**.
+
+Each of these steps is a link to its run (see
+[Fixing review comments](#fixing-review-comments)).
+
 Select a revision to see its gates as they stood — the step is marked **gates scoped here**.
 **Follow the latest revision** takes you back. Approvals and returns only apply to the latest
 revision.
@@ -305,7 +317,82 @@ request #514; the findings are in this transcript.**
 
 **A review can start the fix.** A review workflow's terminal can name another workflow — such
 as `fix-code` — to queue on the same pull request when it finds at least one **Critical** or
-**Suggestion**. A clean review, or one with nits only, queues nothing.
+**Suggestion**. A clean review, or one with nits only, queues nothing. See
+[Fixing review comments](#fixing-review-comments).
+
+## Fixing review comments
+
+A workflow that ends by **pushing fixes** — such as `fix-code` — works through what was written
+on a pull request and pushes the result to **the pull request's own branch**. It starts by
+itself when a `code-review` run finds something, and you can start it from **Run workflow** like
+any other (see [Running a workflow on a pull request](#running-a-workflow-on-a-pull-request)).
+
+1. **Collect.** Ouroboros reads the pull request's description, every review comment and the
+   conversation, and makes one numbered list. Each item keeps its author and where it was
+   written. Comments Ouroboros posted about its own work — a review's summary, an earlier fix
+   round's report — are left out; a review's inline comments are kept.
+2. **Fix.** The model works through the list and changes only what an item asks for. It
+   answers for every item: **Fixed**, **Declined** with the reason, or **Needs a person** when
+   an item is ambiguous or contradicts another — it does not guess.
+3. **Build and test.** The workflow's build and test stages run on a branch of the run's own,
+   `ouro/run-<run id>-<pull request number>`. A failing build goes back to the fix stage with
+   the failing output; nothing reaches your pull request until the checks are green.
+4. **Publish.** Ouroboros pushes **once** to the pull request's branch — never a force push —
+   and leaves **one comment** that lists every item and what became of it.
+
+The comment looks like this:
+
+```text
+Ouroboros fix round
+3 fixed, 1 declined, 0 needing a person, 1 not acted on.
+
+1. Fixed · ouroboros-bot on src/watchdog.c:12 — Kicks every 100 ms now.
+2. Declined · mara on the conversation — The interval is named in config.h already.
+…
+```
+
+It ends with the commit pushed, the workflow version and the model. People are named, never
+mentioned, so the comment notifies nobody.
+
+**Whose comments are acted on.** Only comments by the repository's **owner**, a **member** of
+its organization, or a **collaborator**, as your host reports the author. A comment by anyone
+else is listed as **Not acted on** and reported as such, and its text is never given to the
+model. A pull request on a public repository can be commented on by anybody; this is what keeps
+a stranger's comment from directing a change.
+
+**Suggested changes are applied as written.** When a trusted review comment carries a
+**suggested change** and the line it sits on is still there, Ouroboros applies exactly that
+text before the model starts and reports the item as **Fixed**. A suggestion on a line that has
+since changed is left to the model like any other comment.
+
+**When an item needs a person.** The rest of the round is still pushed and reported, and the run
+appears in **Needs you** with the pull request linked. Its card says which items are waiting,
+by number.
+
+**It never closes the pull request and never deletes its branch.** It cannot merge either.
+
+**The review runs again.** A fix workflow's terminal can name a workflow to queue once it has
+pushed — `code-review`, so the new commit is reviewed. A round that pushed nothing queues
+nothing.
+
+**At most three fix rounds run by themselves.** When a review finds more to fix on a pull
+request that has already had three fix rounds, no fourth is started. The review run's last
+line says **`fix-code` was not queued on this run's pull request: it has already run 3 times
+there, and the limit is 3 fix rounds with no person in between. A decision was raised.** and a
+card appears in **Needs you**: **Continue fixing after 3 automatic fix rounds?**, with **Open
+pull request →** and **Acknowledge**. You can still run the workflow yourself from **Run
+workflow**; the next review meets the same limit. The card closes by itself when the pull
+request is merged or closed.
+
+**A pull request from a fork cannot be fixed.** It is read-only, so the run fails at its first
+push and says so.
+
+**While dry-run is on.** If the repository is in
+[dry-run](../administration/policies.mdx#dry-run), a fix round pushes only when the pull
+request is a **draft**, and never posts its comment. On a pull request that is ready for
+review it pushes nothing, skips its build, and finishes with **nothing was pushed to pull
+request #514 (held back by dry-run)**. Either way every item's outcome is listed in the
+[run console](./runs/console.mdx#the-agent-transcript).
 
 ## Merging
 

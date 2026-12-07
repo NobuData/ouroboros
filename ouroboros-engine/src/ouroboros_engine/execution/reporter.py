@@ -31,8 +31,14 @@ from ouroboros_engine.control_plane.execution import (
     LOST_RUN_CODES,
     CheckpointRequest,
     CheckpointSaved,
+    FeedbackCollected,
+    FeedbackRequest,
     FinishOutcome,
     FinishRunRequest,
+    FixCounts,
+    FixReported,
+    FixReportRequest,
+    FixResolution,
     HeartbeatAccepted,
     PullRequestOpened,
     PullRequestRequest,
@@ -149,6 +155,14 @@ class RunControl(Protocol):
 
     def review(self, run: str, body: ReviewRequest) -> ReviewPublished:
         """Publish a review run's findings. See :meth:`IngestClient.review`."""
+        ...
+
+    def feedback(self, run: str, body: FeedbackRequest) -> FeedbackCollected:
+        """Collect a pull request's feedback. See :meth:`IngestClient.feedback`."""
+        ...
+
+    def fix_report(self, run: str, body: FixReportRequest) -> FixReported:
+        """Report a fix run per item. See :meth:`IngestClient.fix_report`."""
         ...
 
     def resources(self, run: str, body: ReportResourcesRequest) -> ResourcesReported:
@@ -612,6 +626,64 @@ class RunReporter:
         )
         return await self._send(self._control.review, self.run_id, body)
 
+    async def feedback(self) -> FeedbackCollected:
+        """Ask ``ouroboros-rest`` for what was written on the run's pull request (FQ.3, #2116).
+
+        The control plane reads the description, the review comments and the conversation
+        from the host and answers them as one numbered list, each item tiered by its
+        author's trust — an untrusted item arrives without its text. A read: asking again
+        after a restart is safe.
+
+        Returns:
+            The list, how many entries did not fit, and the round.
+
+        Raises:
+            RunLostError: The run is no longer this worker's.
+            ControlPlaneError: The read was refused — one of
+                :data:`~ouroboros_engine.control_plane.execution.FIX_REFUSALS`.
+        """
+        body = FeedbackRequest(
+            idempotency_key=self._control.key("run.feedback"), epoch=self.epoch
+        )
+        return await self._send(self._control.feedback, self.run_id, body)
+
+    async def fix_report(
+        self,
+        pushed_sha: str | None,
+        model: str,
+        resolutions: list[FixResolution],
+        omitted: int,
+    ) -> FixReported:
+        """Ask ``ouroboros-rest`` to leave a fix run's report on its pull request (FQ.3, #2116).
+
+        The control plane posts one comment per run, edited in place — or nothing, under
+        dry-run — and records the push as a revision, so asking again after a restart is
+        safe.
+
+        Args:
+            pushed_sha: The commit pushed to the pull request's branch, or ``None``.
+            model: The model that made the changes.
+            resolutions: Every item with its outcome, in list order.
+            omitted: How many entries the list left out.
+
+        Returns:
+            What reached the host, or why nothing did.
+
+        Raises:
+            RunLostError: The run is no longer this worker's.
+            ControlPlaneError: The report was refused — one of
+                :data:`~ouroboros_engine.control_plane.execution.FIX_REFUSALS`.
+        """
+        body = FixReportRequest(
+            idempotency_key=self._control.key("run.fix-report"),
+            epoch=self.epoch,
+            pushed_sha=pushed_sha,
+            model=model[:200],
+            resolutions=resolutions,
+            omitted=omitted,
+        )
+        return await self._send(self._control.fix_report, self.run_id, body)
+
     async def checkpoint(
         self, state: dict[str, Any], base_commit: str | None = None
     ) -> None:
@@ -630,6 +702,8 @@ class RunReporter:
         reason: str,
         stage_key: str | None = None,
         findings: ReviewCounts | None = None,
+        fixes: FixCounts | None = None,
+        pushed: bool | None = None,
     ) -> RunFinished:
         """End the run.
 
@@ -638,6 +712,8 @@ class RunReporter:
             reason: One sentence, clipped to the contract's 500 characters.
             stage_key: The stage it ended at.
             findings: A review run's findings by severity (FQ.2, #2115).
+            fixes: A fix run's items by outcome (FQ.3, #2116).
+            pushed: Whether a fix run pushed to its pull request's branch (FQ.3, #2116).
 
         Returns:
             The run's status afterwards.
@@ -649,5 +725,7 @@ class RunReporter:
             reason=reason[:500],
             stage_key=stage_key,
             findings=findings,
+            fixes=fixes,
+            pushed=pushed,
         )
         return await self._send(self._control.finish, self.run_id, body)

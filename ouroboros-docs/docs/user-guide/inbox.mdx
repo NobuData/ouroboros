@@ -114,6 +114,7 @@ ask today:
 | **Accept a re-size of #486 from L to M?** (the issue and sizes vary) | **Accept new size** · **Keep the old size** (both member) | **Open ticket →** |
 | **Pool pool-a has no online runner — 3 job(s) are waiting** (the pool and count vary) | **Acknowledge** (member) | **Open fleet →** |
 | **A job has waited over 10 minutes in pool pool-a** (the pool varies) | **Acknowledge** (member) | **Open fleet →** |
+| **Continue fixing after 3 automatic fix rounds?** | **Acknowledge** (member) | **Open pull request →** |
 
 What the answers do:
 
@@ -162,6 +163,15 @@ minute of the problem, and are filed once per pool however long it lasts.
 **Open fleet →** opens [Build Farm](../administration/build-farm.mdx). **Acknowledge** only marks
 the card as seen; it changes nothing in the pool. Both cards reach you the same ways as any
 other decision, so a Slack route for Needs-you decisions posts them.
+
+### Fix-round limit
+
+**Continue fixing after 3 automatic fix rounds?** arrives when a review finds more to fix on a
+pull request that has already had three fix rounds, so no fourth was started (see
+[Fixing review comments](./pull-requests.mdx#fixing-review-comments)). There is one card per pull
+request. **Open pull request →** takes you to it, where you can run the workflow again, fix
+what is left yourself, or close it. **Acknowledge** only marks the card as seen. The card closes
+by itself when the pull request is merged or closed.
 
 ## Snoozing
 

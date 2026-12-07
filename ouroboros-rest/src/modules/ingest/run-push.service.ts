@@ -38,6 +38,7 @@ import type { Run } from "../db/schema";
 import { GithubClientFactory } from "../github/github.client.factory";
 import { GithubCredentialsService } from "../github/github.credentials.service";
 import { GITHUB_FAILURES, GithubApiError } from "../github/github.errors";
+import { PrSyncService } from "../pull-requests/pr-sync.service";
 import { CodeWorkspace } from "../research/code/code.workspace";
 import { repositoryNotFound, runNotExecutable, runNotFound } from "./ingest.errors";
 import { assertEpoch } from "./ingest.fence";
@@ -51,7 +52,7 @@ import {
 } from "./run-execution.repository";
 import type { ReportPushResultDto, RequestPushDto } from "./run-push.dto";
 import { branchCheckFailed, githubNotConfigured, protectedBranch } from "./run-push.errors";
-import { pushRefusal } from "./run-push.policy";
+import { pushRefusal, verificationBranchOf } from "./run-push.policy";
 import { RunPushRepository } from "./run-push.repository";
 import type { PushGrantResource, PushRecordedResource } from "./run-push.resources";
 
@@ -77,6 +78,7 @@ export class RunPushService {
    * @param github - The workspace's GitHub client, for the protected-branch read.
    * @param code - The repository's clone URL and the token, opened per call (#617).
    * @param audit - The trail.
+   * @param prs - The PR plane, asked whether the run's repository is in dry-run (#2116).
    */
   constructor(
     private readonly runs: IngestRepository,
@@ -86,6 +88,7 @@ export class RunPushService {
     private readonly github: GithubClientFactory,
     private readonly code: CodeWorkspace,
     private readonly audit: AuditService,
+    private readonly prs: PrSyncService,
   ) {}
 
   /**
@@ -119,6 +122,11 @@ export class RunPushService {
         changeSetSeq: request.change_set_seq,
         runBranch: run.branch_name,
         subject: run.subject_type,
+        verificationBranch: verificationBranchOf(run.id, run.issue_number),
+        // Asked only for a run about a pull request, the one push dry-run holds back (#2116).
+        dryRun:
+          run.subject_type === "pull_request" &&
+          (await this.prs.inDryRun(run.organization_id, run.github_repo_id)),
         // The repository the pull request targets is the run's own: `repository.slug`.
         pullRequest:
           pullRequest === undefined ? null : { ...pullRequest, repository: repository.slug },

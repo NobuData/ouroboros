@@ -518,6 +518,7 @@ const DOCUMENTS: readonly (readonly [string, DraftDocument])[] = [
     "change-paths",
     "standard-fix",
     "code-review",
+    "fix-code",
     "terminal-chain",
   ].map((name) => [`golden ${name}`, asDraftDocument(readFixture(`valid/${name}.json`))] as const),
   ...SEED_DOCUMENT_TAGS.flatMap(([tag, , slug]) =>

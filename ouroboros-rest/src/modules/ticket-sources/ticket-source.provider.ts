@@ -128,6 +128,7 @@ import {
   type PrCommentInput,
   type PrCommentResult,
   type PrReviewInput,
+  type PrFeedback,
   type PrReviewResult,
   type PrEventPage,
   type PrRef,
@@ -960,6 +961,18 @@ export interface PrCapableProvider extends TicketSourceProvider {
   ): Promise<PrReviewResult | null>;
 
   /**
+   * Everything written on a PR — its description, its reviews, their inline comments and its
+   * conversation (FQ.3, [#2116](https://github.com/NobuData/ouroboros/issues/2116)). **Read only.**
+   *
+   * @param context - The source, opened.
+   * @param prNumber - The PR's number.
+   * @returns Each entry with its author and how the host places them; the description first, then
+   *   oldest first. Never null: a host with pull requests has their text.
+   * @throws {TicketSourceError} On a refusal; `not_found` for a PR the host does not have.
+   */
+  listFeedback(context: TicketSyncContext, prNumber: number): Promise<PrFeedback>;
+
+  /**
    * What changed since a cursor — the MVP's poll (`pr.events: 'poll'`).
    *
    * @param context - The source, opened.
@@ -980,6 +993,7 @@ export const PR_MEMBERS = [
   "commentPR",
   "requestReview",
   "createReview",
+  "listFeedback",
   "prEvents",
 ] as const satisfies readonly (keyof PrCapableProvider)[];
 

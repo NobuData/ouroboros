@@ -165,6 +165,26 @@
         "title": "Graph acyclic"
       }
     ],
+    "fix_code · seeded": [
+      {
+        "id": "graph",
+        "status": "ok",
+        "title": "Graph acyclic except declared gate loop"
+      },
+      {
+        "id": "references",
+        "status": "ok",
+        "title": "All task routes resolve",
+        "note": "models configured for fix"
+      }
+    ],
+    "fix_code · unconfigured": [
+      {
+        "id": "graph",
+        "status": "ok",
+        "title": "Graph acyclic except declared gate loop"
+      }
+    ],
     "sabotage · references and an undeclared cycle": [
       {
         "id": "graph",

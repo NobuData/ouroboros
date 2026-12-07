@@ -52,7 +52,11 @@ from ouroboros_engine.control_plane.contract import AckedControl, ControlsFetche
 from ouroboros_engine.control_plane.execution import (
     CheckpointRequest,
     CheckpointSaved,
+    FeedbackCollected,
+    FeedbackRequest,
     FinishRunRequest,
+    FixReported,
+    FixReportRequest,
     HeartbeatAccepted,
     HeartbeatRequest,
     PullRequestOpened,
@@ -422,6 +426,32 @@ class IngestClient:
         """
         answer = self._transport.send(self._client.review_request(run, body))
         return self._client.read_review_published(answer.status, answer.body)
+
+    def feedback(self, run: str, body: FeedbackRequest) -> FeedbackCollected:
+        """Collect what was written on a run's pull request (FQ.3, #2116).
+
+        Args:
+            run: The run.
+            body: The epoch, keyed.
+
+        Returns:
+            The numbered, trust-tiered list.
+        """
+        answer = self._transport.send(self._client.feedback_request(run, body))
+        return self._client.read_feedback_collected(answer.status, answer.body)
+
+    def fix_report(self, run: str, body: FixReportRequest) -> FixReported:
+        """Report a fix run per item on its pull request (FQ.3, #2116).
+
+        Args:
+            run: The run.
+            body: Every item's outcome and the pushed commit, keyed.
+
+        Returns:
+            What reached the host, or why nothing did.
+        """
+        answer = self._transport.send(self._client.fix_report_request(run, body))
+        return self._client.read_fix_reported(answer.status, answer.body)
 
     # --- run controls (AP.4, #306; honoured by the interpreter since #315) -------------------
 

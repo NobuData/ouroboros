@@ -171,7 +171,8 @@ Each confirmation is recorded in the audit log as `queue_item.confirmed`.
 
 **A chained run is confirmed on behalf of the person who started the chain.** A workflow's
 terminal can name another workflow to start on its pull request — an implementing workflow starting
-`code-review`, and `code-review` starting `fix-code` (see
+`code-review`, `code-review` starting `fix-code`, and `fix-code` starting `code-review` again
+on what it pushed (see
 [Chaining workflows](../user-guide/workflows/studio.mdx#chaining-workflows)). The chained run
 is queued already confirmed, as the person who started the run that chained it, so the chain
 runs through without anyone confirming each step. That person held **Can approve loops** when
@@ -289,6 +290,39 @@ all**, and the findings are in the run console only. Because a live run is admit
 dry-run is on (see [The admission check](#the-admission-check)), a review started as a live
 run today reports in the console and leaves your host untouched. See
 [Asking for a review](../user-guide/pull-requests.mdx#asking-for-a-review).
+
+**The `fix-code` workflow.** A workflow whose terminal is **Push fixes** (`push_fixes`) is
+about a pull request too: give its trigger the **pull request** subject. A typical one is a fix
+stage, a build and a test stage behind a gate that returns to the fix stage, and the terminal
+with `chain: code-review`. What it writes to your host:
+
+- **One branch of its own**, `ouro/run-<run id>-<pull request number>`, which its build and
+  test stages push to and the farm builds. It is not deleted afterwards; remove it with your
+  host's branch clean-up if you do not want it kept.
+- **One push to the pull request's head branch**, at the terminal, of the commits that passed
+  — fast-forward only, never forced. A pull request from a fork is refused.
+- **One comment per run** listing every feedback item as fixed, declined, needing a person or
+  not acted on.
+
+It reads the pull request's description, review comments and conversation through the GitHub
+source that mirrors it, and acts only on comments whose author your host reports as the
+repository's owner, a member or a collaborator. It never closes a pull request, deletes its
+branch or merges.
+
+Three limits hold it, none of them configurable:
+
+- **Three fix rounds per pull request with no person in between.** A review that would start a
+  fourth queues nothing and raises a **Needs you** decision; a member can still start a round
+  by hand.
+- **Dry-run.** While the repository is in dry-run, a run about a pull request pushes — to
+  either branch — only when that pull request is a **draft**, and the comment is never posted.
+  This applies to every workflow started on a pull request, not only `fix-code`. Because a live
+  run is admitted only while dry-run is on (see [The admission check](#the-admission-check)), a
+  fix round today pushes to the draft pull requests Ouroboros opens and to no other.
+- **Everything on this page.** A chained fix round is admitted like any queued run: a paused
+  workspace, the concurrency ceiling and the guardrails hold it the same way.
+
+See [Fixing review comments](../user-guide/pull-requests.mdx#fixing-review-comments).
 
 **When it pushes.** When the run reaches a build stage, so the build runs on the run's own
 changes, and when it reaches its pull-request stage. A correction round — a failed build sent

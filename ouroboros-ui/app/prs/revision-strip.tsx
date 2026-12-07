@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type Ref, useEffect, useId, useRef } from "react";
 
 import { Card, CardHead, Chip, Tag, cx } from "@/app/ui";
@@ -10,6 +11,7 @@ import {
   NO_REVISIONS,
   type RevisionStep,
   type RevisionTreatment,
+  type RunStep,
   SCOPED_HERE,
   STRIP_TAG,
   STRIP_TITLE,
@@ -103,6 +105,29 @@ function Correction({ step }: Readonly<{ step: CorrectionStep }>) {
  * @param props.step The step.
  * @returns The step — dashed while ghosted, solid once armed.
  */
+/** How a run step is drawn, by what its run was for. */
+const RUN_CLASS: Record<RunStep["treatment"], string> = {
+  review: "prv-step--review",
+  fix: "prv-step--fix",
+  other: "",
+};
+
+/**
+ * A run started on the pull request — a review or a fix round (#2116) — linked to its console.
+ *
+ * @param props The step.
+ * @param props.step The step.
+ * @returns The link.
+ */
+function Run({ step }: Readonly<{ step: RunStep }>) {
+  return (
+    <Link className={cx("prv-step prv-step--run", RUN_CLASS[step.treatment])} href={step.href}>
+      <span className="prv-step__label">{step.label}</span>
+      <span className="prv-step__meta">{step.meta}</span>
+    </Link>
+  );
+}
+
 function Future({ step }: Readonly<{ step: FutureStep }>) {
   return (
     <div className={cx("prv-step", FUTURE_CLASS[step.treatment])}>
@@ -184,6 +209,8 @@ export function RevisionStrip({ steps, scoped, onScope }: RevisionStripProps) {
                   />
                 ) : step.kind === "correction" ? (
                   <Correction step={step} />
+                ) : step.kind === "run" ? (
+                  <Run step={step} />
                 ) : (
                   <Future step={step} />
                 )}

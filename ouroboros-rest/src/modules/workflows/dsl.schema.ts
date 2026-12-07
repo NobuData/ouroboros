@@ -325,10 +325,19 @@ export const TERM_OPTION_SCHEMAS = {
   // FQ.2 (#2115): post the run's findings as one comment-only review, and end. Nothing
   // configures the review itself — its event is fixed, so there is no approve or merge to choose.
   post_review: z.strictObject({ chain: WorkflowSlugSchema.optional() }),
+  // FQ.3 (#2116): push the run's fixes to the pull request's own head branch, comment per item,
+  // and end. Nothing configures the push — never forced, the pull request never closed, its
+  // branch never deleted — and `chain` is queued only when something was pushed.
+  push_fixes: z.strictObject({ chain: WorkflowSlugSchema.optional() }),
 } as const;
 
 /** The terminal actions that may carry a `chain`. */
-export const CHAINING_TERM_ACTIONS = ["open_pr_automerge", "needs_review", "post_review"] as const;
+export const CHAINING_TERM_ACTIONS = [
+  "open_pr_automerge",
+  "needs_review",
+  "post_review",
+  "push_fixes",
+] as const;
 
 /** The `action` values a terminal may carry. */
 export const TERM_ACTIONS = Object.keys(
@@ -342,7 +351,13 @@ export const TERM_ACTIONS = Object.keys(
  * schema rather than a field that quietly appears in stored documents.
  */
 export const TermConfigShapeSchema = z.strictObject({
-  action: z.enum(["open_pr_automerge", "back_to_queue", "needs_review", "post_review"]),
+  action: z.enum([
+    "open_pr_automerge",
+    "back_to_queue",
+    "needs_review",
+    "post_review",
+    "push_fixes",
+  ]),
   options: z.record(z.string(), z.unknown()),
 });
 

@@ -16120,6 +16120,64 @@ export interface components {
             note: string | null;
         };
         /**
+         * PrSubjectRun
+         * @description One run started on a PR — a review or a fix round (#2116, added in 0.43.21). `kind` is
+         *     read from what the run's finish carried: findings make it a `review`, fix outcomes a
+         *     `fix`; a run still in flight, or one of another workflow, is `other`.
+         * @example {
+         *       "id": "5eed0009-0000-4000-8000-000000001852",
+         *       "loopSeq": 1852,
+         *       "workflowTag": "fix-code",
+         *       "status": "review",
+         *       "startedAt": "2026-12-06T14:20:00.000Z",
+         *       "finishedAt": "2026-12-06T14:31:00.000Z",
+         *       "kind": "fix",
+         *       "findings": null,
+         *       "fixes": {
+         *         "fixed": 3,
+         *         "declined": 0,
+         *         "needsPerson": 0,
+         *         "untrusted": 1
+         *       },
+         *       "pushed": true
+         *     }
+         */
+        PrSubjectRun: {
+            /** Format: uuid */
+            id: string;
+            /** @description The run's number — `loop */
+            loopSeq: number;
+            /** @description The workflow it ran — `code-review`, `fix-code`. */
+            workflowTag: string;
+            /** @description The run's status, as it stands. */
+            status: string;
+            /** Format: date-time */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Null while the run is in flight.
+             */
+            finishedAt: string | null;
+            /** @enum {string} */
+            kind: "review" | "fix" | "other";
+            /** @description A review's findings by severity, or null. */
+            findings: {
+                critical: number;
+                suggestion: number;
+                nit: number;
+            } | null;
+            /** @description A fix round's items by outcome, or null. */
+            fixes: {
+                fixed: number;
+                declined: number;
+                needsPerson: number;
+                /** @description Items by an untrusted author — listed and not acted on. */
+                untrusted: number;
+            } | null;
+            /** @description Whether a fix round pushed to the PR's branch; null when its finish did not say. */
+            pushed: boolean | null;
+        };
+        /**
          * PullRequestPage
          * @description Every region of mockup 12's PR Verification page.
          */
@@ -16127,6 +16185,12 @@ export interface components {
             pullRequest: components["schemas"]["PullRequestHead"];
             /** @description Oldest first, each with its own snapshot. */
             revisions: components["schemas"]["PrRevision"][];
+            /**
+             * @description The runs started on this PR — its reviews and fix rounds — oldest first (#2116,
+             *     added in 0.43.21). What the revision cycle draws between revisions: *review → fix →
+             *     review*. Empty for a PR nothing was run on.
+             */
+            runs: components["schemas"]["PrSubjectRun"][];
             /** @description The latest revision's snapshot, or null with no revision. */
             gates: components["schemas"]["PrGateSnapshot"] | null;
             criteria: components["schemas"]["CriteriaMatrix"];
@@ -28062,12 +28126,12 @@ export interface components {
          * WorkflowTerminalAction
          * @description What a workflow does when it finishes, from its definition's `term` nodes — the second
          *     half of the rail caption. The words the rail prints for these are `auto-merge`,
-         *     `needs review`, `review` and `back to queue`, already composed into `caption`.
-         *     `post_review` was added in 0.43.20.
+         *     `needs review`, `review`, `fixes pushed` and `back to queue`, already composed into
+         *     `caption`. `post_review` was added in 0.43.20, `push_fixes` in 0.43.21.
          * @example open_pr_automerge
          * @enum {string}
          */
-        WorkflowTerminalAction: "open_pr_automerge" | "needs_review" | "post_review" | "back_to_queue";
+        WorkflowTerminalAction: "open_pr_automerge" | "needs_review" | "post_review" | "push_fixes" | "back_to_queue";
         /**
          * WorkflowRailEntry
          * @description One workflow on mockup 04's rail, with the statistics P.4

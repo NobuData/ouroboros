@@ -24,7 +24,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest (internal)
-  version: "0.43.20"
+  version: "0.43.21"
   summary: What ouroboros-engine may ask the control plane for — and what it is never given.
   description: |-
     The **engine-facing** surface of
@@ -2228,12 +2228,18 @@ paths:
         2. **`409 branch_mismatch`** — the branch is not the run's one branch:
            `runs.branch_name` for a run about an issue; for a run about a pull request (#2114),
            that pull request's head branch as the mirror holds it now — which the run must also
-           have been opened on. A pull-request run whose mirror row is gone has no branch.
+           have been opened on — **or the run's own verification branch**,
+           `ouro/run-<run id>-<pull request number>` (#2116, added in 0.43.21): the branch a fix
+           run builds on, so that an unverified commit never reaches the pull request. A
+           pull-request run whose mirror row is gone has no branch.
         3. **`409 not_a_run_branch`** — an issue run's branch is not under `ouro/run-*`. Or
            **`409 fork_pull_request`** — a pull-request run's pull request comes from a fork, or
            from a repository the mirror cannot name: it is read-only, reviewed and never pushed
            to. The `ouro/run-*` rule does not apply to a pull request's own head branch, and
-           applies to nothing else such a run could name.
+           applies to nothing else such a run could name. Or **`409 dry_run_push`** (#2116, added
+           in 0.43.21) — the repository is in dry-run and the pull request is not a draft:
+           dry-run lets a pull-request run push only to a draft, on either of its two branches.
+           The engine treats this one refusal as *held back*, not as a failure of the run.
         4. **`409 default_branch`** — the branch is the repository's default branch.
         5. **`409 changes_not_evaluated`** — `change_set_seq` is not the run's latest change-set,
            or a guardrail check has no verdict about it yet, or one is `pending`.
@@ -2927,6 +2933,272 @@ paths:
                 details:
                   error_class: validation
                   host_message: Line must be part of the diff
+
+  /internal/runs/{id}/feedback:
+    post:
+      tags: [runs]
+      summary: Collect the feedback on a fix run's pull request as one numbered list
+      description: |-
+        The engine asks, before a fix run's model stage, for everything written on the pull
+        request the run is about (FQ.3, #2116): its description, its reviews' own text, every
+        inline review comment and its conversation. The control plane reads them from the host
+        and answers **one numbered list**, the description first and then oldest first, each
+        item with its author, its location and its **trust**.
+
+        **Trust is the host's own placement of the author.** `trusted` when the host reports
+        the author as the repository's owner, a member or a collaborator; `untrusted` otherwise,
+        and for an author the host does not place. An untrusted item is *listed* — it keeps its
+        number, author and location — and its `body` is `null`: its text is never passed on, so
+        no prompt can carry it.
+
+        **What Ouroboros published is not feedback.** A review's header, its summary comment and
+        an earlier round's report carry a comment marker; one written by a trusted author is
+        left out of the list. Inline review comments — a review's findings — are always kept.
+
+        **Bounded.** At most 50 items and 24 KiB; past either the description and the newest
+        entries are kept and the rest counted in `omitted`. A `suggestion` block on a trusted
+        inline comment the host can still place is answered as `suggestion`.
+
+        A read: nothing is written to the host, dry-run does not hold it back, and no receipt
+        is kept under `idempotency_key`.
+
+        Added in 0.43.21.
+      operationId: collectRunFeedback
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunFeedbackRequest"
+            example:
+              idempotency_key: run-482-feedback-1
+              epoch: 3
+      responses:
+        "200":
+          description: The numbered list, how many entries did not fit, and the fix round.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunFeedback"
+              example:
+                round: 1
+                omitted: 0
+                items:
+                  - number: 1
+                    source: inline
+                    author: ouroboros-bot
+                    trust: trusted
+                    path: src/watchdog.c
+                    line: 12
+                    start_line: null
+                    outdated: false
+                    body: "**🔴 Critical** — the 200 ms kick is past the 150 ms watchdog window."
+                    suggestion: "    wdt_kick_every_ms(100);"
+                  - number: 2
+                    source: conversation
+                    author: a-stranger
+                    trust: untrusted
+                    path: null
+                    line: null
+                    start_line: null
+                    outdated: false
+                    body: null
+                    suggestion: null
+        "401":
+          description: No `X-Ouro-Internal-Key`, or a value matching neither principal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: unauthenticated
+                message: Unauthorized.
+                details: {}
+        "404":
+          description: "`run_not_found`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: run_not_found
+                message: No such run. A report is made against the run it is about.
+                details:
+                  run: 5eed0009-0000-4000-8000-000000000999
+        "409":
+          description: "`fenced`, `run_not_executable`, `not_a_pull_request_run` (the run is about an issue), `pr_source_unavailable` (the run's pull request is no longer mirrored, or its source is gone or has no pull requests)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: not_a_pull_request_run
+                message: "There is no feedback to work through: this run is not about a pull request."
+                details:
+                  run_id: 5eed0009-0000-4000-8000-000000000482
+        "422":
+          description: "`validation_failed` — a missing field, a field of the wrong shape, or one the body does not define."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: validation_failed
+                message: The request body is not valid.
+                details:
+                  epoch: ["epoch must not be less than 1"]
+        "502":
+          description: "`feedback_failed` — the host refused the read, by its class."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: feedback_failed
+                message: "The pull request's feedback was not read: the host refused (rate_limit)."
+                details:
+                  error_class: rate_limit
+                  host_message: API rate limit exceeded
+
+  /internal/runs/{id}/fix-report:
+    post:
+      tags: [runs]
+      summary: Report a fix run per item on its pull request, and record its push as a revision
+      description: |-
+        The engine asks, at a `push_fixes` terminal, to report what a fix run did with every item
+        of its list (FQ.3, #2116). The request names each item by its number and says what
+        became of it — `fixed`, `declined`, `needs_person`, or `untrusted` (by an untrusted
+        author: not acted on) — with the run's own one-line note. The control plane composes
+        **one** comment listing every item, the pushed commit, and the workflow version and
+        model taken from the run.
+
+        **No commenter's text is echoed.** The request carries no comment body, logins are
+        printed as code and never as mentions, and the body is closed.
+
+        **Never closes, never deletes.** This route reaches the host through a comment only.
+        The pull request is not closed and its branch is not deleted by anything here.
+
+        **Nothing is posted under dry-run.** While the run's repository is in dry-run the answer
+        is `published: false`, `reason: dry_run`, and no comment reaches the host; the outcomes
+        stay readable in the run's transcript.
+
+        **One comment per run.** The comment is keyed by the run on the host itself: a resumed
+        terminal edits it (`comment: edited` or `unchanged`), and a later round is a new run
+        with a comment of its own. No receipt is kept under `idempotency_key`.
+
+        **A push is a revision.** When `pushed_sha` is present the pull request's mirror is
+        synced after the comment, so the push is recorded as a revision (`synced: true`). A sync
+        that fails is logged and answered `synced: false`; the next sync records the revision.
+
+        Added in 0.43.21.
+      operationId: publishRunFixReport
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunFixReportRequest"
+            example:
+              idempotency_key: run-482-fix-report-1
+              epoch: 3
+              pushed_sha: 5f0c1b6f3b6f4f0e9c1d2a3b4c5d6e7f80910a1b
+              model: claude-sonnet-5-5
+              omitted: 0
+              resolutions:
+                - number: 1
+                  source: inline
+                  author: ouroboros-bot
+                  path: src/watchdog.c
+                  line: 12
+                  outcome: fixed
+                  note: Kicks every 100 ms now.
+                - number: 2
+                  source: conversation
+                  author: a-stranger
+                  outcome: untrusted
+      responses:
+        "200":
+          description: What reached the host — or why nothing did — and whether the push was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunFixReported"
+              examples:
+                published:
+                  summary: The report was posted and the push recorded as a revision
+                  value:
+                    published: true
+                    reason: null
+                    comment: created
+                    url: https://github.com/acme/helios-firmware/pull/512#issuecomment-7000002
+                    synced: true
+                dryRun:
+                  summary: The repository is in dry-run, so nothing was posted
+                  value:
+                    published: false
+                    reason: dry_run
+                    comment: null
+                    url: null
+                    synced: false
+        "401":
+          description: No `X-Ouro-Internal-Key`, or a value matching neither principal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: unauthenticated
+                message: Unauthorized.
+                details: {}
+        "404":
+          description: "`run_not_found`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: run_not_found
+                message: No such run. A report is made against the run it is about.
+                details:
+                  run: 5eed0009-0000-4000-8000-000000000999
+        "409":
+          description: "`fenced`, `run_not_executable`, `not_a_pull_request_run` (the run is about an issue), `pr_source_unavailable` (the run's pull request is no longer mirrored, or its source is gone or has no pull requests)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: pr_source_unavailable
+                message: The run's pull request is no longer mirrored, so its feedback cannot be reached.
+                details:
+                  reason: not_mirrored
+        "422":
+          description: "`validation_failed` — a missing field, a field of the wrong shape, or one the body does not define (a request to close or delete among them)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: validation_failed
+                message: The request body is not valid.
+                details:
+                  delete_branch: ["property delete_branch should not exist"]
+        "502":
+          description: "`fix_report_failed` — the host refused the comment, by its class."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: fix_report_failed
+                message: "The fix report was not posted: the host refused it (permission)."
+                details:
+                  error_class: permission
+                  host_message: Resource not accessible by personal access token
 
   /internal/research/tools/{slug}/{op}:
     post:
@@ -6056,6 +6328,207 @@ components:
           minimum: 0
           maximum: 1000
 
+    RunFeedbackRequest:
+      type: object
+      title: RunFeedbackRequest
+      description: Collect the feedback on the pull request a fix run is about (#2116).
+      additionalProperties: false
+      required: [idempotency_key]
+      properties:
+        idempotency_key:
+          type: string
+          minLength: 1
+          maxLength: 128
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+
+    RunFeedbackItem:
+      type: object
+      title: RunFeedbackItem
+      description: One numbered thing a fix run has to account for (#2116).
+      additionalProperties: false
+      required: [number, source, author, trust, path, line, start_line, outdated, body, suggestion]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Its number in the list — what a resolution and the report name it by.
+        source:
+          type: string
+          enum: [description, review, inline, conversation]
+          description: Where it was written.
+        author:
+          type: [string, "null"]
+          description: The author's login, or null when the host names none.
+        trust:
+          type: string
+          enum: [trusted, untrusted]
+          description: "`trusted` for the repository's owner, a member or a collaborator, as the host places the author; `untrusted` for anybody else and for an author the host does not place."
+        path:
+          type: [string, "null"]
+          description: The file an inline comment sits in.
+        line:
+          type: [integer, "null"]
+          minimum: 1
+          description: The line at the pull request's current head; null when not inline, or outdated.
+        start_line:
+          type: [integer, "null"]
+          minimum: 1
+          description: The first line of a multi-line inline comment.
+        outdated:
+          type: boolean
+          description: An inline comment whose code has changed since it was written.
+        body:
+          type: [string, "null"]
+          description: The Markdown, cut at 4000 characters. Null for an untrusted item — its text is never passed on.
+        suggestion:
+          type: [string, "null"]
+          description: The text of the comment's `suggestion` block — what its line(s) should become. Only on a trusted inline item the host can still place.
+
+    RunFeedback:
+      type: object
+      title: RunFeedback
+      additionalProperties: false
+      required: [items, omitted, round]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/RunFeedbackItem"
+        omitted:
+          type: integer
+          minimum: 0
+          description: How many entries did not fit in the list.
+        round:
+          type: integer
+          minimum: 1
+          description: Which run of this run's workflow on this pull request this is — the fix round's number.
+
+    RunFixResolution:
+      type: object
+      title: RunFixResolution
+      description: One item of a fix run's list and what became of it (#2116).
+      additionalProperties: false
+      required: [number, source, outcome]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 50
+        source:
+          type: string
+          enum: [description, review, inline, conversation]
+        author:
+          type: [string, "null"]
+          maxLength: 100
+        path:
+          type: [string, "null"]
+          maxLength: 1024
+        line:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 10000000
+        outcome:
+          type: string
+          enum: [fixed, declined, needs_person, untrusted]
+          description: "`untrusted` is an item by an untrusted author: listed, and not acted on."
+        note:
+          type: string
+          maxLength: 500
+          description: What was done, or why not — the run's own words, printed on one line.
+
+    RunFixReportRequest:
+      type: object
+      title: RunFixReportRequest
+      description: |-
+        Report a fix run per item (#2116). There is deliberately no field that could close the
+        pull request, delete its branch or merge it.
+      additionalProperties: false
+      required: [idempotency_key, model, resolutions, omitted]
+      properties:
+        idempotency_key:
+          type: string
+          minLength: 1
+          maxLength: 128
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pushed_sha:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+          description: The commit the run pushed to the pull request's branch; absent when nothing was pushed.
+        model:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The model that made the changes, as the run's transcript recorded it.
+        resolutions:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/RunFixResolution"
+        omitted:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: How many entries the list left out.
+
+    RunFixReported:
+      type: object
+      title: RunFixReported
+      additionalProperties: false
+      required: [published, reason, comment, url, synced]
+      properties:
+        published:
+          type: boolean
+          description: Whether the host now holds this run's report comment.
+        reason:
+          type: [string, "null"]
+          enum: [dry_run, null]
+          description: Why nothing was posted; null when `published`.
+        comment:
+          type: [string, "null"]
+          enum: [created, edited, unchanged, null]
+          description: How the comment landed.
+        url:
+          type: [string, "null"]
+          format: uri
+          description: The comment's page on the host, when the host said.
+        synced:
+          type: boolean
+          description: Whether the pull request's mirror was brought up to the pushed head, so the push is a revision.
+
+    RunFixCounts:
+      type: object
+      title: RunFixCounts
+      description: |-
+        What became of a fix run's items (#2116) — what a `push_fixes` finish carries, and what
+        the pull request's revision cycle shows for the round.
+      additionalProperties: false
+      required: [fixed, declined, needs_person, untrusted]
+      properties:
+        fixed:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        declined:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        needs_person:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        untrusted:
+          type: integer
+          minimum: 0
+          maximum: 1000
+
     RunStartedSubject:
       type: object
       title: RunStartedSubject
@@ -6315,6 +6788,12 @@ components:
         findings:
           $ref: "#/components/schemas/RunFindingCounts"
           description: A review run's findings by severity (#2115, added in 0.43.20); absent for every other run.
+        fixes:
+          $ref: "#/components/schemas/RunFixCounts"
+          description: A fix run's items by outcome (#2116, added in 0.43.21); absent for every other run.
+        pushed:
+          type: boolean
+          description: Whether a fix run pushed to its pull request's branch (#2116, added in 0.43.21) — what a `push_fixes` terminal's `chain` reads. Absent for every other run.
 
     RunFinished:
       type: object

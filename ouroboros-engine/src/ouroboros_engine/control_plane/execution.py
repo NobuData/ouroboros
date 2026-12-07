@@ -61,15 +61,25 @@ RUN_PULL_REQUEST_PATH = "/internal/runs/{id}/pull-request"
 #: comment on the pull request the run is about, or answer why nothing was posted (FQ.2).
 RUN_REVIEW_PATH = "/internal/runs/{id}/review"
 
+#: ``POST``: collect what was written on the pull request the run is about — its description,
+#: review comments and conversation — as one numbered, trust-tiered list (FQ.3, #2116).
+RUN_FEEDBACK_PATH = "/internal/runs/{id}/feedback"
+
+#: ``POST``: leave a fix run's report as one comment on its pull request, or answer why nothing
+#: was posted, and record the push as a revision (FQ.3, #2116).
+RUN_FIX_REPORT_PATH = "/internal/runs/{id}/fix-report"
+
 #: Every execution path, in the order a run meets them.
 EXECUTION_PATHS: tuple[str, ...] = (
     RUN_START_PATH,
     RUN_HEARTBEAT_PATH,
     RUN_CHECKPOINT_PATH,
+    RUN_FEEDBACK_PATH,
     RUN_PUSH_PATH,
     RUN_PUSH_RESULT_PATH,
     RUN_PULL_REQUEST_PATH,
     RUN_REVIEW_PATH,
+    RUN_FIX_REPORT_PATH,
     RUN_FINISH_PATH,
 )
 
@@ -104,6 +114,7 @@ PUSH_REFUSALS: tuple[str, ...] = (
     "branch_mismatch",
     "not_a_run_branch",
     "fork_pull_request",
+    "dry_run_push",
     "default_branch",
     "changes_not_evaluated",
     "guardrail_blocking",
@@ -132,6 +143,21 @@ REVIEW_REFUSALS: tuple[str, ...] = (
     "not_a_pull_request_run",
     "pr_source_unavailable",
     "review_failed",
+)
+
+#: The one push refusal that is not a failure (FQ.3, #2116): the repository is in dry-run and
+#: the pull request is not a draft, so the push is held back and the run goes on without it.
+DRY_RUN_PUSH = "dry_run_push"
+
+#: Why ``ouroboros-rest`` refuses a fix run's two calls (FQ.3, #2116), in the order it checks
+#: them after ``fenced`` and ``run_not_executable``: the run is not about a pull request, that
+#: pull request's row or source is gone, or the host failed the read (``feedback_failed``) or
+#: the comment (``fix_report_failed``) — the two ``502``s. Dry-run is an *answer*.
+FIX_REFUSALS: tuple[str, ...] = (
+    "not_a_pull_request_run",
+    "pr_source_unavailable",
+    "feedback_failed",
+    "fix_report_failed",
 )
 
 #: The codes after which a worker must stop writing: it no longer holds the run.
@@ -407,6 +433,24 @@ class ReviewCounts(_SnakeRequest):
     nit: int = Field(ge=0, le=1000)
 
 
+class FixCounts(_SnakeRequest):
+    """What became of a fix run's items (FQ.3, #2116).
+
+    Sent with a fix run's finish — what the pull request's revision cycle shows for the round.
+
+    Attributes:
+        fixed: Items the run changed the code for.
+        declined: Items the run declined, each with a reason.
+        needs_person: Items left for a person.
+        untrusted: Items by an untrusted author — listed and not acted on.
+    """
+
+    fixed: int = Field(ge=0, le=1000)
+    declined: int = Field(ge=0, le=1000)
+    needs_person: int = Field(ge=0, le=1000)
+    untrusted: int = Field(ge=0, le=1000)
+
+
 class FinishRunRequest(_SnakeRequest):
     """The body of ``POST /internal/runs/{id}/finish``.
 
@@ -425,6 +469,11 @@ class FinishRunRequest(_SnakeRequest):
     stage_key: str | None = Field(default=None, max_length=64)
     findings: ReviewCounts | None = None
     """A review run's findings by severity (FQ.2, #2115); absent for every other run."""
+    fixes: FixCounts | None = None
+    """A fix run's items by outcome (FQ.3, #2116); absent for every other run."""
+    pushed: bool | None = None
+    """Whether a fix run pushed to its pull request's branch (FQ.3, #2116) — what the
+    ``push_fixes`` terminal's ``chain`` reads. Absent for every other run."""
 
 
 class RunFinished(_Response):
@@ -606,6 +655,132 @@ class ReviewRequest(_SnakeRequest):
     model: str = Field(min_length=1, max_length=200)
     findings: list[ReviewFinding] = Field(max_length=50)
     dropped: int = Field(ge=0, le=100_000)
+
+
+#: What became of one item of a fix run's list. ``untrusted`` is never a model's answer.
+FixOutcome = Literal["fixed", "declined", "needs_person", "untrusted"]
+
+#: Where on a pull request a piece of feedback was written.
+FeedbackSource = Literal["description", "review", "inline", "conversation"]
+
+
+class FeedbackRequest(_SnakeRequest):
+    """The body of ``POST /internal/runs/{id}/feedback`` — collect the pull request's feedback.
+
+    Attributes:
+        idempotency_key: This submission's name.
+        epoch: The epoch this worker holds.
+    """
+
+    idempotency_key: IdempotencyKey
+    epoch: int = Field(ge=1)
+
+
+class FeedbackItem(_Response):
+    """One numbered thing a fix run has to account for (FQ.3, #2116).
+
+    Attributes:
+        number: Its number in the list, from 1.
+        source: Where it was written.
+        author: The author's login, or ``None``.
+        trust: ``trusted`` — acted on — or ``untrusted`` — listed and not acted on.
+        path: The file an inline comment sits in.
+        line: The line at the pull request's head, or ``None`` (not inline, or outdated).
+        start_line: The first line of a multi-line inline comment.
+        outdated: An inline comment whose code has changed since it was written.
+        body: The Markdown — ``None`` for an untrusted item, whose text is never passed on.
+        suggestion: The text of the comment's ``suggestion`` block, or ``None``.
+    """
+
+    number: int
+    source: str
+    author: str | None = None
+    trust: str
+    path: str | None = None
+    line: int | None = None
+    start_line: int | None = None
+    outdated: bool = False
+    body: str | None = None
+    suggestion: str | None = None
+
+
+class FeedbackCollected(_Response):
+    """The answer to a feedback request.
+
+    Attributes:
+        items: The numbered list — the description first, then oldest first. May be empty.
+        omitted: How many entries did not fit in the list.
+        round: Which run of this workflow on this pull request this is, from 1.
+    """
+
+    items: list[FeedbackItem]
+    omitted: int = 0
+    round: int = 1
+
+
+class FixResolution(_SnakeRequest):
+    """One item and what became of it, as the report lists it (FQ.3, #2116).
+
+    Attributes:
+        number: The item's number in the list.
+        source: Where it was written.
+        author: Its author's login.
+        path: The file, for an inline item.
+        line: The line, for an inline item the host could still place.
+        outcome: What became of it.
+        note: What was done, or why not.
+    """
+
+    number: int = Field(ge=1, le=50)
+    source: FeedbackSource
+    author: str | None = Field(default=None, max_length=100)
+    path: str | None = Field(default=None, max_length=1024)
+    line: int | None = Field(default=None, ge=1, le=10_000_000)
+    outcome: FixOutcome
+    note: str | None = Field(default=None, max_length=500)
+
+
+class FixReportRequest(_SnakeRequest):
+    """The body of ``POST /internal/runs/{id}/fix-report`` — report a fix run per item.
+
+    The engine names each item by its number and says what became of it; ``ouroboros-rest``
+    composes the comment, decides whether it reaches the host (it does not under dry-run),
+    and brings the pull request's mirror up to the pushed commit. No commenter's text is in
+    this body — only the run's own notes.
+
+    Attributes:
+        idempotency_key: This submission's name.
+        epoch: The epoch this worker holds.
+        pushed_sha: The commit pushed to the pull request's branch; absent when nothing was.
+        model: The model that made the changes, as the run recorded it.
+        resolutions: Every item with its outcome, in list order.
+        omitted: How many entries the list left out.
+    """
+
+    idempotency_key: IdempotencyKey
+    epoch: int = Field(ge=1)
+    pushed_sha: str | None = Field(default=None, pattern=_COMMIT)
+    model: str = Field(min_length=1, max_length=200)
+    resolutions: list[FixResolution] = Field(max_length=50)
+    omitted: int = Field(ge=0, le=100_000)
+
+
+class FixReported(_Response):
+    """The answer to a fix report.
+
+    Attributes:
+        published: Whether the host now holds this run's report comment.
+        reason: Why nothing was posted — ``dry_run``; ``None`` when ``published``.
+        comment: ``created``, ``edited`` or ``unchanged``; ``None`` when nothing was posted.
+        url: The comment's page on the host, when there is one.
+        synced: Whether the push was recorded as a revision of the pull request.
+    """
+
+    published: bool
+    reason: str | None = None
+    comment: str | None = None
+    url: str | None = None
+    synced: bool = False
 
 
 class ReviewPublished(_Response):

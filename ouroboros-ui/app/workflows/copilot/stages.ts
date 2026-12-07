@@ -301,6 +301,7 @@ export const TERMINAL_POLICY_WORDS: Readonly<Record<string, string>> = {
   open_pr_automerge: "auto-merge",
   back_to_queue: "back to queue",
   post_review: "review only",
+  push_fixes: "fixes on the PR branch",
 };
 
 /** What separates the parts of a stage's description, each of which is a tag. */

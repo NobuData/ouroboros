@@ -31388,11 +31388,13 @@ select pg_temp.must_hold(
           = array['claim_waiver v1 warn', 'merge_approval v1 err', 'protected_path_allow_once v1 warn']
      from ouroboros.decision_kinds
     -- V097 (#461) declares the other six MVP kinds, V124 (#623) the regression watch's two and
-    -- V159 (#1846) the farm's two runner alerts; this section asks V093's own three.
+    -- V159 (#1846) the farm's two runner alerts and V162 (#2116) the fix-round limit; this
+    -- section asks V093's own three.
     where kind_id not in ('plan_sign_off', 'fact_review', 'run_needs_human', 'split_approval',
                           'resize_review', 'spend_approval',
                           'regression_drift_detected', 'bisect_complete',
-                          'runner_pool_offline', 'job_waiting_no_runner')),
+                          'runner_pool_offline', 'job_waiting_no_runner',
+                          'fix_round_limit')),
   'the three declarations mockup 16 fixes ship at v1 — merge_approval err, the other two warn — and no others');
 
 select pg_temp.must_hold(
@@ -45675,6 +45677,40 @@ select pg_temp.must_hold(
   'pull_requests.head_repository says what writes it');
 
 delete from ouroboros.organization where "id" = 'org-v161';
+
+-- ===========================================================================
+-- V162 — the fix-round limit's decision kind (#2116, FQ.3)
+-- ===========================================================================
+select pg_temp.must_hold(
+  (select version = 1 and severity_default = 'warn' and not merge_class
+          and resolution_semantics = '{"answered_by": ["acknowledge"], "closes_source": [], "auto_resolvable": false}'::jsonb
+          and ref_shape = '{"required": ["pr"], "optional": ["run"], "tags": []}'::jsonb
+     from ouroboros.decision_kinds_current where kind_id = 'fix_round_limit'),
+  'fix_round_limit ships at v1 as a warning that only a person acknowledges, about a pull request');
+
+select pg_temp.must_hold(
+  (select array_agg(a ->> 'label' || '|' || (a ->> 'handler_binding') order by o)
+          = array['Open pull request →|navigate.pr_verification',
+                  'Acknowledge|pr.acknowledge_round_limit']
+     from ouroboros.decision_kinds k,
+          jsonb_array_elements(k.actions) with ordinality as x(a, o)
+    where k.kind_id = 'fix_round_limit'),
+  'fix_round_limit opens the pull request or is acknowledged — it starts no round');
+
+select pg_temp.must_hold(
+  (select payload_schema -> 'required'
+          = '["subject", "workflow", "rounds", "limit", "findings"]'::jsonb
+     from ouroboros.decision_kinds where kind_id = 'fix_round_limit'),
+  'fix_round_limit''s card is composed from the pull request, the workflow, its rounds, the limit and the findings');
+
+select pg_temp.must_reject(
+  $$insert into ouroboros.decision_kinds
+      (kind_id, version, severity_default, question_template, why_template, payload_schema,
+       actions, resolution_semantics, ref_shape, escalation_window, merge_class)
+    select 'fix_round_cap', version, severity_default, question_template, why_template,
+           payload_schema, actions, resolution_semantics, ref_shape, escalation_window, merge_class
+      from ouroboros.decision_kinds where kind_id = 'fix_round_limit'$$,
+  'a kind id outside the shipped vocabulary is still refused', 'decision_kinds_kind_id_known');
 
 -- ---------------------------------------------------------------------------
 -- Nothing is kept. The database is exactly as it was found.
