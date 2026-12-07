@@ -20,6 +20,9 @@ The pages that follow are, in order:
 6. [Your first live run](./first-live-run.mdx) — one recorded run that proves the deployment
    end to end.
 
+To use the deployment to develop Ouroboros itself, see
+[Developing Ouroboros with Ouroboros](#developing-ouroboros-with-ouroboros) below.
+
 Once it runs, [Operations](../operations.mdx) covers upgrades, backups, health and logs.
 
 The topology these pages describe — one host, Docker Compose, the published images — is the
@@ -119,6 +122,137 @@ The app's public address is written into the REST service's configuration in fou
   see [Sign-in and workspace](../sign-in-and-workspace.mdx#register-the-github-oauth-app).
 - **Access to the image registry.** The images are published to `registry.apiome.dev`, which
   asks for a `docker login`; the credentials come from whoever provides your Ouroboros images.
+
+## Developing Ouroboros with Ouroboros
+
+A deployment can carry Ouroboros's own development: a person queues an issue of
+[`NobuData/ouroboros`](https://github.com/NobuData/ouroboros), the
+[skill workflow pack](../workflows.mdx) implements it, reviews it and fixes what the review
+found, and a person merges. This is how the project's hosted deployment is used. It needs two
+things an ordinary deployment does not: a runner pool that can build this repository, and one
+recorded run of the whole chain.
+
+### The self-build pool
+
+Building and unit-testing every module needs Node 24 with Yarn, Python 3.12 with uv, Go 1.24 and
+PostgreSQL 17. The repository carries both halves of a pool that has them:
+
+| File | What it is |
+| --- | --- |
+| [`scripts/self-build.Dockerfile`](https://github.com/NobuData/ouroboros/blob/main/scripts/self-build.Dockerfile) | The job image, with every toolchain. Jobs run as a user that is not root |
+| [`scripts/self-build.sh`](https://github.com/NobuData/ouroboros/blob/main/scripts/self-build.sh) | The command the build and test stages run |
+
+1. Build the image and push it to a registry your runners can pull from:
+
+   ```bash
+   docker build -f scripts/self-build.Dockerfile -t registry.example.com/ouroboros-self-build:1 scripts
+   docker push registry.example.com/ouroboros-self-build:1
+   ```
+
+2. On the Build Farm page, create a [pool](../build-farm.mdx#pools) with **Executor**
+   **container** and that **Image**, and enroll at least one runner into it
+   ([running jobs in containers](../build-farm.mdx#running-jobs-in-containers)). Choose
+   **Make default** on the pool, so the pack's build and test stages use it.
+3. In each of **Implement** and **Fix code**, open the workflow and set the **Command** of its
+   `build` stage to `scripts/self-build.sh build` and of its `test` stage to
+   `scripts/self-build.sh test`. Publish both.
+4. Choose **Submit build** on the pool's row, once with each command as the **Command**, on
+   `main`, and check that both builds pass.
+
+`scripts/self-build.sh` runs what the repository's `implement` skill tells a person to run, one
+command at a time:
+
+| Module | `build` | `test` |
+| --- | --- | --- |
+| `ouroboros-rest` | `yarn lint`, `yarn typecheck`, `yarn build` | `npx jest`, capped |
+| `ouroboros-ui` | `yarn lint`, `yarn typecheck` | `yarn test`, capped |
+| `ouroboros-engine` | `uv run ruff check .`, `uv run ruff format --check .` | `uv run pytest` |
+| `ouroboros-db` | — | `tests/constraints.sql` on a throwaway, freshly migrated PostgreSQL 17, then the module's tooling tests |
+| `ouroboros-runner` | `make lint`, `make typecheck` | `make test`, capped |
+| `ouroboros-docs` | `yarn lint`, `yarn typecheck` | `yarn test`, capped |
+
+**Every test run is capped at half the machine**: half its CPU threads and half its RAM, shared
+between the test workers. The cap is the skill's own
+[`budget.sh`](https://github.com/NobuData/ouroboros/blob/main/.claude/skills/implement/budget.sh),
+which the script reads, so there is no second number to keep in step. The runner also gives each
+job an equal share of its machine — the machine divided by the pool's **Concurrency** — so leave
+**Concurrency** at 1 unless the machine is large.
+
+| Option | What it does |
+| --- | --- |
+| `build` or `test` | The phase. Required |
+| `rest`, `ui`, `engine`, `db`, `runner`, `docs` | Run only the named modules. Default: all six |
+| `--changed REF` | Run only the modules that differ from `REF`, such as `origin/main`. A change outside every module's directory runs all six |
+| `--dry-run` | Print the commands instead of running them |
+
+A failing command does not stop the rest: the job's last lines name every command that failed,
+and the job exits `1`.
+
+### Accepting the chain
+
+One script queues an issue, follows the chain and keeps the record:
+`scripts/skill-chain-acceptance.sh`. Run it from a checkout, on any machine that can reach the
+app. It spends money on your model key and opens a pull request.
+
+Before you start:
+
+1. Live runs are on ([Live execution](../live-execution.mdx)), and the workspace has **Implement**,
+   **Code review** and **Fix code** published, with a GitHub token that can push a branch and
+   open a pull request.
+2. The self-build pool is the default pool, with a runner **online**.
+3. Choose an issue the review is likely to comment on. A review with nothing to fix starts no
+   **Fix code** run, and the acceptance needs all three workflows.
+
+```bash
+read -r OURO_ACCEPT_SESSION        # the better-auth.session_token cookie of the app
+export OURO_ACCEPT_SESSION
+export OURO_ACCEPT_URL=https://app.example.com OURO_ACCEPT_ORIGIN=https://app.example.com
+export OURO_ACCEPT_ISSUE_ID=<the issue's id> OURO_ACCEPT_ISSUE_NUMBER=<its number>
+
+scripts/skill-chain-acceptance.sh
+```
+
+The script refuses to queue anything when live runs are off, when the workspace has no default
+pool, or when no runner of that pool is online. Then it:
+
+1. queues the issue with `implement` and confirms it for a live run;
+2. waits for **Implement** to open its pull request;
+3. follows each later run as the one before it queues it, until a run queues nothing more;
+4. names the pull request and waits while you review and merge it;
+5. lists every action of a person it found, and asks you about the ones it cannot class.
+
+Queueing, confirming and merging are **required by policy**: the product means a person to do
+them. For any other action — a run control, a message written to a run, an answered decision —
+the script asks whether policy required it or it was **friction**, and for the number of the
+issue you filed for friction. Last, it asks for actions it could not see, such as marking the
+draft ready for review. Press **Enter** on an empty line to finish.
+
+| Option or variable | What it does |
+| --- | --- |
+| `--release-manifest FILE` | The `release.json` of the deployed release. The script refuses another release, and records its commit and image tags |
+| `--timeout SECS` | How long to wait for the pull request to open. Default 3600 |
+| `--chain-timeout SECS` | How long to wait for the chain to settle after that. Default 3600 |
+| `--merge-timeout SECS` | How long to wait for the merge. Default 3600; `0` does not wait |
+| `--poll SECS` | How often the deployment is read. Default 15 |
+| `--no-prompt` | Ask nothing at the end. Actions the script cannot class stay unclassed |
+| `--out DIR` | Where the report goes. Default `docs/acceptance/` |
+| `OURO_ACCEPT_WORKFLOW` | The workflow the issue is queued with. Default `implement` |
+| `OURO_ACCEPT_REPO` | The repository, for the record. Default `NobuData/ouroboros` |
+| `OURO_ACCEPT_TTY` | Where your answers are read from. Default `/dev/tty` |
+
+The report is `docs/acceptance/skill-workflows-<date>.md`. It records the stack, the pool and its
+runners, each run with its link, cost, duration, builds and result, the pull request, and the
+count of people's actions by class. The exit status says how it went:
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | All three workflows ran in order, the chain queued the second and third, the builds passed on the self-build pool, the pull request was merged, and every friction action names its issue |
+| `1` | Something was not shown. The report's **Not shown** list names it |
+| `2` | Nothing was queued: an input is missing, live runs are off, the deployment runs another release than the manifest, or the default pool has no runner online |
+
+The session never reaches the command line, the output or the report. Under **Notes**, add who
+ran it and — when the stack does not run a stack release — the deployed commit and image tags.
+Commit the report.
 
 ## What can go wrong
 

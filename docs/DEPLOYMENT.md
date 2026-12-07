@@ -126,6 +126,11 @@ planned build failure, a runner stopped mid-job, and a draft pull request. The p
 is `scripts/live-slice-acceptance.sh --rc1` ([`docs/acceptance/README.md`](acceptance/README.md)).
 The release it records is the checkpoint the next upgrade (§ 6) starts from.
 
+A deployment that develops this repository itself has one more acceptance: the three skill
+workflows run as a chain on a self-build pool. The procedure is
+[Developing Ouroboros with Ouroboros](../ouroboros-docs/docs/administration/deploy/overview.mdx#developing-ouroboros-with-ouroboros);
+the script is `scripts/skill-chain-acceptance.sh` ([`docs/acceptance/README.md`](acceptance/README.md)).
+
 ## 8. Troubleshooting
 
 [Operations § Troubleshooting](../ouroboros-docs/docs/administration/operations.mdx#troubleshooting)

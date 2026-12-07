@@ -100,8 +100,10 @@ ll_runs_of() {
 }
 
 # ll_queue_confirm ISSUE_ID ISSUE_NUMBER [WORKFLOW] — queue the issue (an issue already queued is
-# fine) and confirm its queue item for a live run. Sets $ll_item to the queue item's id.
+# fine) and confirm its queue item for a live run. Sets $ll_item to the queue item's id, and
+# $ll_confirmed to 1 when this call did the confirming (0 when the item already was).
 ll_queue_confirm() {
+  ll_confirmed=0
   if [ -n "${3:-}" ]; then
     printf '{"issueIds":["%s"],"workflow":"%s"}\n' "$1" "$3" > "$LL_WORK/queue.json"
   else
@@ -122,6 +124,7 @@ ll_queue_confirm() {
     printf '{}\n' > "$LL_WORK/empty.json"
     api POST "/api/v1/queue/$ll_item/confirm" "$LL_WORK/empty.json"
     expect_ok 'confirming the queue item for a live run'
+    ll_confirmed=1
     say 'confirmed the queue item for a live run'
   fi
 }
