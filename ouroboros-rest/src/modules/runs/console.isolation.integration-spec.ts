@@ -80,6 +80,9 @@ const ROUTES: Readonly<Record<string, Isolation>> = {
   "POST /internal/runs/:id/push": "fleet",
   "POST /internal/runs/:id/push/result": "fleet",
   "POST /internal/runs/:id/pull-request": "fleet",
+  "POST /internal/runs/:id/review": "fleet",
+  "POST /internal/runs/:id/feedback": "fleet",
+  "POST /internal/runs/:id/fix-report": "fleet",
 };
 
 describe("org isolation across every run route", () => {
@@ -348,6 +351,20 @@ describe("org isolation across every run route", () => {
         pushed_sha: "a".repeat(40),
       },
       "POST /internal/runs/:id/pull-request": { idempotency_key: "k" },
+      "POST /internal/runs/:id/review": {
+        idempotency_key: "k",
+        head_sha: "a".repeat(40),
+        model: "claude-fable-5",
+        findings: [],
+        dropped: 0,
+      },
+      "POST /internal/runs/:id/feedback": { idempotency_key: "k" },
+      "POST /internal/runs/:id/fix-report": {
+        idempotency_key: "k",
+        model: "claude-fable-5",
+        resolutions: [],
+        omitted: 0,
+      },
     };
 
     const fleet = Object.entries(ROUTES)
