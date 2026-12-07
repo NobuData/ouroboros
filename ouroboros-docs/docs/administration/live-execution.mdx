@@ -274,8 +274,11 @@ A live run writes to your repository in one way only: it pushes **one branch**,
 branch, and never pushes to the default branch or to a branch your host protects.
 
 **A run started on a pull request is the one exception to the branch name.** It checks out that
-pull request's head commit and pushes to the pull request's **head branch** — that branch and
-no other, fast-forward only — and opens no pull request of its own. The branch a run may push
+pull request's head commit and pushes to the pull request's **head branch**, fast-forward only,
+and opens no pull request of its own. The only other branch it may push is a **temporary** one
+of its own, `ouro/run-<run id>-<pull request number>`, so the farm can build its commits before
+they reach the pull request; Ouroboros
+[deletes it when the run ends](#the-temporary-branch). The head branch a run may push
 is read from the pull request as your host reports it, never from the run's own word. A pull
 request from a **fork** is read-only: its head branch lives in another repository, so a run
 may review it and every push is refused. See
@@ -295,9 +298,9 @@ about a pull request too: give its trigger the **pull request** subject. A typic
 stage, a build and a test stage behind a gate that returns to the fix stage, and the terminal
 with `chain: code-review`. What it writes to your host:
 
-- **One branch of its own**, `ouro/run-<run id>-<pull request number>`, which its build and
-  test stages push to and the farm builds. It is not deleted afterwards; remove it with your
-  host's branch clean-up if you do not want it kept.
+- **One temporary branch of its own**, `ouro/run-<run id>-<pull request number>`, which its
+  build and test stages push to and the farm builds. It is
+  [deleted when the run ends](#the-temporary-branch).
 - **One push to the pull request's head branch**, at the terminal, of the commits that passed
   — fast-forward only, never forced. A pull request from a fork is refused.
 - **One comment per run** listing every feedback item as fixed, declined, needing a person or
@@ -341,7 +344,8 @@ a credential, and refuses:
 
 - a force push;
 - a branch that is not the run's own, or one outside `ouro/run-*` — for a run started on a pull
-  request, any branch but that pull request's head branch;
+  request, any branch but that pull request's head branch and the run's
+  [temporary branch](#the-temporary-branch);
 - any push to a pull request that comes from a fork;
 - the repository's default branch;
 - a branch your host reports as protected;
@@ -351,7 +355,8 @@ a credential, and refuses:
 
 The engine refuses, on its side, a push of more than one ref, a forced ref, or any ref outside
 `refs/heads/ouro/run-` — or, for a run started on a pull request, any ref but that pull
-request's head branch, and every push when the pull request comes from a fork.
+request's head branch and the run's own temporary branch, and every push when the pull request
+comes from a fork.
 
 **The credential.** The workspace's GitHub token is handed to the engine for that one push and
 used in memory. It is never written to the run's working tree, its git configuration, the
@@ -363,7 +368,25 @@ retried.
 
 **The audit trail.** Two events are recorded for every push, both naming the run and the person
 who started it: `run.push_granted` when the credential is handed over, and `run.branch_pushed`
-with the outcome.
+with the outcome. Removing a [temporary branch](#the-temporary-branch) records
+`run.branch_deleted` with the outcome.
+
+### The temporary branch
+
+A run started on a pull request that pushes `ouro/run-<run id>-<pull request number>` leaves
+nothing behind: Ouroboros deletes that branch once the run is no longer coding or building,
+however it ended — finished, failed, handed to a person or cancelled. It can hold commits that
+failed the build, so it is not kept. The delete is made with the workspace's GitHub token,
+whether or not the repository is in dry-run, and normally within seconds.
+
+- **A build of that branch cannot be run again afterwards**; start the workflow again instead.
+- **If your host is unreachable or rate limiting**, the delete is tried again until it answers.
+- **If your host refuses** — a token without the permission, a repository rule that forbids
+  deleting, no credential — it is not tried again. The audit trail records `run.branch_deleted`
+  with the outcome `failed`; remove the branch on your host.
+
+This applies only to that branch. The pull request's head branch, and the branch of a run
+started on an issue, are never deleted this way.
 
 ## Recovery after an engine restart
 

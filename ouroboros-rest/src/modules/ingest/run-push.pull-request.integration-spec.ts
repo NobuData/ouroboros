@@ -11,6 +11,7 @@ import {
   type IngestBench,
 } from "./ingest.fixture";
 import type { RunOpenedResource } from "./ingest.resources";
+import { RunBranchCleanupRepository } from "./run-branch-cleanup.repository";
 import { RUN_PUSH_ERRORS } from "./run-push.errors";
 
 /**
@@ -77,11 +78,13 @@ describe("a run about a pull request pushes that pull request's branch only (#21
    * @param bench - The bench.
    * @param headRepository - Where the head branch lives; the bench's own repository unless a
    *   case makes it a fork, or `null` for one the host no longer names.
+   * @param started - Whether to give the run an epoch; a case that asks for no push needs none.
    * @returns The run's id, as opened, and the mirror row's id.
    */
   async function openOnPullRequest(
     bench: IngestBench,
     headRepository?: string | null,
+    started = true,
   ): Promise<{ run: RunOpenedResource; pullRequestId: string }> {
     const head = headRepository === undefined ? await repositorySlug(bench) : headRepository;
     const { rows: mirrored } = await api.sql.query<{ id: string }>(
@@ -128,7 +131,9 @@ describe("a run about a pull request pushes that pull request's branch only (#21
 
     // The start's epoch, set directly: starting a run opens the repository's credential, which
     // this suite has none of and the push rules under test never reach.
-    await api.sql.query(`update ${SCHEMA_NAME}.runs set exec_epoch = 1 where id = $1`, [run.id]);
+    if (started) {
+      await api.sql.query(`update ${SCHEMA_NAME}.runs set exec_epoch = 1 where id = $1`, [run.id]);
+    }
 
     return { run, pullRequestId };
   }
@@ -316,5 +321,39 @@ describe("a run about a pull request pushes that pull request's branch only (#21
     const refused = bodyOf<ErrorEnvelope>(await push(opened.id, HEAD_BRANCH).expect(409));
 
     expect(refused.code).toBe(RUN_PUSH_ERRORS.notARunBranch);
+  });
+
+  it("lists an ended run's verification branch as pending until it is recorded deleted (#2149)", async () => {
+    const bench = await seedIngestBench(api, await api.signUp());
+    const { run } = await openOnPullRequest(bench, undefined, false);
+    const branches = api.nest.get(RunBranchCleanupRepository);
+    const record = (action: string, branch: string, at: string) =>
+      api.sql.query(
+        `insert into ${SCHEMA_NAME}.audit_events
+           (organization_id, actor_kind, action, subject_type, subject_id, detail, occurred_at)
+         values ($1, 'system', $2, 'run', $3, jsonb_build_object('branch', $4::text), $5)`,
+        [bench.workspace.id, action, run.id, branch, at],
+      );
+    const pending = async () => (await branches.pending(10)).map((row) => row.id);
+    const own = `ouro/run-${run.id}-${String(PR_NUMBER)}`;
+
+    // The head branch is not the run's to delete.
+    await record("run.push_granted", HEAD_BRANCH, "2026-12-07T10:00:00Z");
+    await record("run.push_granted", own, "2026-12-07T10:00:01Z");
+    // Still executing: the farm may be building it.
+    await expect(pending()).resolves.toEqual([]);
+
+    await api.sql.query(
+      `update ${SCHEMA_NAME}.runs set status = 'canceled', finished_at = now() where id = $1`,
+      [run.id],
+    );
+    await expect(pending()).resolves.toEqual([run.id]);
+
+    await record("run.branch_deleted", own, "2026-12-07T10:00:02Z");
+    await expect(pending()).resolves.toEqual([]);
+
+    // A push in flight at the cancel, reported after the delete.
+    await record("run.branch_pushed", own, "2026-12-07T10:00:03Z");
+    await expect(pending()).resolves.toEqual([run.id]);
   });
 });

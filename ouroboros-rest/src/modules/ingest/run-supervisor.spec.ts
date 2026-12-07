@@ -5,6 +5,7 @@ import type { AppConfigService } from "../config/config.service";
 import type { EngineClient } from "../engine/engine.client";
 import { JITTER_SPREAD } from "../scheduling/cadence";
 import type { RunExecutionRepository } from "./run-execution.repository";
+import type { RunBranchCleanupService } from "./run-branch-cleanup.service";
 import { RUN_SUPERVISOR_TIMEOUT, RunSupervisor } from "./run-supervisor";
 
 /**
@@ -43,6 +44,7 @@ describe("the run supervisor (#160)", () => {
       execute?: jest.Mock;
       claim?: jest.Mock;
       tick?: number;
+      sweep?: jest.Mock;
     } = {},
   ) {
     const runs = {
@@ -62,14 +64,16 @@ describe("the run supervisor (#160)", () => {
       runHeartbeatStaleSeconds: 30,
       liveExecutionEnabled: options.live ?? false,
     } as AppConfigService;
+    const branches = { sweep: options.sweep ?? jest.fn().mockResolvedValue(0) };
     const supervisor = new RunSupervisor(
       runs as unknown as RunExecutionRepository,
       engine as unknown as EngineClient,
       config,
       registry,
+      branches as unknown as RunBranchCleanupService,
     );
 
-    return { supervisor, runs, engine };
+    return { supervisor, runs, engine, branches };
   }
 
   it("asks for runs whose heartbeat is older than the staleness, and resubmits each once", async () => {
@@ -188,5 +192,29 @@ describe("the run supervisor (#160)", () => {
 
     await supervisor.tick();
     expect(registry.doesExist("timeout", RUN_SUPERVISOR_TIMEOUT)).toBe(false);
+  });
+
+  it("cleans up verification branches every tick, and says how many went", async () => {
+    const log = jest.spyOn(Logger.prototype, "log");
+    const { supervisor, branches } = rig({ sweep: jest.fn().mockResolvedValue(2) });
+
+    await supervisor.tick();
+
+    expect(branches.sweep).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith("Run supervisor: 2 verification branch(es) deleted.");
+    supervisor.onApplicationShutdown();
+  });
+
+  it("cleans up even when supervising failed, and survives a failed clean-up", async () => {
+    const { supervisor, branches } = rig({
+      stale: jest.fn().mockRejectedValue(new Error("refused")),
+      sweep: jest.fn().mockRejectedValue(new Error("refused")),
+    });
+
+    await expect(supervisor.tick()).resolves.toBeUndefined();
+
+    expect(branches.sweep).toHaveBeenCalledTimes(1);
+    expect(registry.doesExist("timeout", RUN_SUPERVISOR_TIMEOUT)).toBe(true);
+    supervisor.onApplicationShutdown();
   });
 });

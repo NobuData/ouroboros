@@ -276,6 +276,21 @@ describe("composing the audit card's lines", () => {
   it("names the draft pull request a run opened (#1311)", () => {
     expect(
       eventSentence({
+        action: "run.branch_deleted",
+        detail: { branch: "ouro/run-1-482", outcome: "deleted" },
+      }),
+    ).toBe("deleted ouro/run-1-482");
+    expect(
+      eventSentence({
+        action: "run.branch_deleted",
+        detail: { branch: "ouro/run-1-482", outcome: "failed" },
+      }),
+    ).toBe("could not delete ouro/run-1-482");
+    expect(eventSentence({ action: "run.branch_deleted", detail: {} })).toBe(
+      "deleted a run's branch",
+    );
+    expect(
+      eventSentence({
         action: "run.pull_request_opened",
         detail: { number: 7, url: "https://github.com/acme/helios-greeter/pull/7", draft: true },
       }),
