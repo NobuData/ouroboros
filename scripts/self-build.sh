@@ -39,9 +39,13 @@
 # shellcheck, and — for `test db` — PostgreSQL 17's own programs (initdb, pg_ctl, psql) and
 # Flyway, or Docker in their place. scripts/self-build.Dockerfile is an image with all of them.
 #
+# A red run ends with a summary block: an excerpt of each failed step — the lines around its first
+# error and its last lines — and then the list of failures. The farm hands the agent only a log's
+# last lines, so the block is sized to fit them for one or two failed steps (lib/self-build-excerpt.awk).
+#
 # Exit status:
 #   0  every command passed
-#   1  a command failed; the modules after it still ran, and the last lines name each failure
+#   1  a command failed; the modules after it still ran, and the summary block names each failure
 #   2  bad usage, or a tool the phase needs is missing
 
 set -eu
@@ -132,6 +136,47 @@ done
 
 failed=''
 
+# Where each step's output is kept until the run ends, for the summary block.
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+trap 'exit 130' HUP INT TERM
+excerpts=0
+
+# The summary block's size. The engine keeps a job log's last 60 lines and 6000 characters
+# (ouroboros-engine execution/checks.py), so the block stays under both with room for the list of
+# failures: SUMMARY_LINES and SUMMARY_CHARS are shared between the failed steps, and one step takes
+# at most SUMMARY_STEP_LINES.
+SUMMARY_LINES=46
+SUMMARY_CHARS=5000
+SUMMARY_STEP_LINES=30
+
+# keep_excerpt LABEL FILE — remember a failed step's output for the summary block.
+keep_excerpt() {
+  excerpts=$((excerpts + 1))
+  printf '%s\n' "$1" > "$logs/$excerpts.label"
+  cp "$2" "$logs/$excerpts.log"
+}
+
+# print_summary — an excerpt of every failed step that left output. Each gets an equal share, one
+# line of which is its heading.
+print_summary() {
+  [ "$excerpts" -gt 0 ] || return 0
+  share=$((SUMMARY_LINES / excerpts))
+  [ "$share" -le "$SUMMARY_STEP_LINES" ] || share=$SUMMARY_STEP_LINES
+  [ "$share" -ge 4 ] || share=4
+  width=$((SUMMARY_CHARS / (excerpts * share)))
+  [ "$width" -le 200 ] || width=200
+  [ "$width" -ge 80 ] || width=80
+  say 'failure excerpts:'
+  n=1
+  while [ "$n" -le "$excerpts" ]; do
+    printf -- '--- %s ---\n' "$(cat "$logs/$n.label")" >&2
+    awk -v lines=$((share - 1)) -v width="$width" -f "$SCRIPT_DIR/lib/self-build-excerpt.awk" \
+      "$logs/$n.log" >&2
+    n=$((n + 1))
+  done
+}
+
 # step MODULE DIR COMMAND... — run one command from DIR (relative to the root), niced, and record
 # a failure under MODULE without stopping: one run reports every module, not only the first.
 step() {
@@ -140,8 +185,15 @@ step() {
   shift 2
   say "[$step_module] (cd $step_dir && $*)"
   [ "$dry" = 0 ] || return 0
-  if ! (cd "$ROOT/$step_dir" && nice -n 10 "$@"); then
+  # The output is shown as it arrives and kept as well; a pipe hides the command's status, so
+  # the status goes to a file.
+  { step_status=0
+    (cd "$ROOT/$step_dir" && nice -n 10 "$@") 2>&1 || step_status=$?
+    echo "$step_status" > "$logs/status"
+  } | tee "$logs/step.log"
+  if [ "$(cat "$logs/status")" != 0 ]; then
     say "[$step_module] FAILED: $*"
+    keep_excerpt "$step_module: $*" "$logs/step.log"
     failed="$failed
   $step_module: $*"
     return 1
@@ -189,6 +241,7 @@ if selects rest ui db; then step install . yarn install --immutable || installed
 if selects docs; then step install ouroboros-docs yarn install --immutable || installed=0; fi
 if selects engine; then step install ouroboros-engine uv sync --frozen || installed=0; fi
 if [ "$installed" = 0 ]; then
+  print_summary
   say "dependencies could not be installed:$failed"
   exit 1
 fi
@@ -252,19 +305,20 @@ db_tests() {
       sleep 1
     done
   fi
-  trap 'db_stop; rm -rf "$db_work"' EXIT HUP INT TERM
+  trap 'db_stop; rm -rf "$db_work" "$logs"' EXIT
   # Never migrate unless the throwaway server is the one that answered on this port.
   [ "$db_ok" = 0 ] || step db . ouroboros-db/scripts/migrate || db_ok=0
   if [ "$db_ok" = 1 ]; then
     say '[db] psql -v ON_ERROR_STOP=1 -f ouroboros-db/tests/constraints.sql'
     if ! db_psql -v ON_ERROR_STOP=1 -f "$db_tests_dir/constraints.sql" > "$db_work/constraints.log" 2>&1; then
       tail -n 40 "$db_work/constraints.log" >&2
+      keep_excerpt 'db: tests/constraints.sql' "$db_work/constraints.log"
       db_ok=0
     fi
   fi
   db_stop
   rm -rf "$db_work"
-  trap - EXIT HUP INT TERM
+  trap 'rm -rf "$logs"' EXIT
   # The tooling tests assert the module's own defaults, so the throwaway server's settings go.
   unset OURO_DB_HOST OURO_DB_PORT OURO_DB_NAME OURO_DB_USER OURO_DB_PASSWORD OURO_DB_SCHEMA PGPASSWORD
   if [ "$db_ok" = 0 ]; then
@@ -318,6 +372,7 @@ for module in $selected; do
 done
 
 if [ -n "$failed" ]; then
+  print_summary
   say "$phase failed:$failed"
   exit 1
 fi

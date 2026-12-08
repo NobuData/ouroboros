@@ -171,6 +171,10 @@ command at a time:
 | `ouroboros-runner` | `make lint`, `make typecheck` | `make test`, capped |
 | `ouroboros-docs` | `yarn lint`, `yarn typecheck` | `yarn test`, capped |
 
+A red run keeps going through the other modules and ends with a summary block that reprints, for
+each failed step, the lines around its first error and its last lines, so the error reaches the
+agent's next attempt even though the agent is given only the end of the job log.
+
 **Every test run is capped at half the machine**: half its CPU threads and half its RAM, shared
 between the test workers. The cap is the skill's own
 [`budget.sh`](https://github.com/NobuData/ouroboros/blob/main/.claude/skills/implement/budget.sh),
