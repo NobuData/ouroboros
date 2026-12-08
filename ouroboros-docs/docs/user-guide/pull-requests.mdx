@@ -423,6 +423,22 @@ re-check.
 
 The merge is made with your workspace's configured token, not a bot account.
 
+### Merging or closing on your host
+
+You can also merge or close the pull request on your host, for example while dry-run keeps
+Ouroboros from merging. You don't need to do anything in Ouroboros afterwards. It checks every
+open pull request of an active source on the same schedule as its
+[source syncs](../administration/sources.mdx#how-sources-sync): about every five minutes, unless your
+deployment administrator changed it.
+
+- **Merged on the host:** within one sync interval the pull request shows as merged, and the run
+  that opened it finishes as merged, just as if it had merged from here.
+- **Closed without merging:** the pull request shows as closed, and the run is left as it was.
+- **A review left on the host** is not copied into Ouroboros. A `fix-code` run still reads it
+  from the host when it starts (see [Fixing review comments](#fixing-review-comments)).
+
+A paused source's pull requests are not checked until it is resumed.
+
 ## What can go wrong
 
 - **Run workflow is greyed out.** **This workspace has no published workflow to run.** means

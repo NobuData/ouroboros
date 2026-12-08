@@ -41,6 +41,8 @@ SESSION='session-value-that-must-not-leak'
 #   no-findings   r2 finds only nits            wrong-pool  r3's build ran on another pool
 #   no-merge      nobody merges                 control     a person paused r3
 #   decision      a decision on r3 was answered by a person
+#   merged-later  the pull request reads open for as many reads as the file's number, then merged:
+#                 a person merged it on the host and the pull-request sweep mirrored it (#2159)
 cat > "$work/bin/curl" << 'STUB'
 #!/usr/bin/env sh
 method=GET out='' url='' data=''
@@ -121,6 +123,13 @@ case "$method $path" in
   "GET /api/v1/pull-requests/$pr")
     merged='"2026-12-21T10:30:00.000Z"' state=merged by='"kay"'
     if has no-merge; then merged=null state=open by=null; fi
+    if has merged-later; then
+      left=$(cat "$STUB_DIR/merged-later")
+      if [ "${left:-0}" -gt 0 ]; then
+        printf '%s' $((left - 1)) > "$STUB_DIR/merged-later"
+        merged=null state=open by=null
+      fi
+    fi
     review='{"id":"r2","workflowTag":"code-review","kind":"review","findings":{"critical":1,"suggestion":1,"nit":0},"fixes":null,"pushed":null,"finishedAt":"2026-12-21T10:02:00.000Z"}'
     rest=',{"id":"r3","workflowTag":"fix-code","kind":"fix","findings":null,"fixes":{"fixed":2,"declined":0,"needsPerson":0,"untrusted":0},"pushed":true,"finishedAt":"2026-12-21T10:03:00.000Z"},{"id":"r4","workflowTag":"code-review","kind":"review","findings":{"critical":0,"suggestion":0,"nit":0},"fixes":null,"pushed":null,"finishedAt":"2026-12-21T10:04:00.000Z"}'
     if has no-findings; then
@@ -264,6 +273,18 @@ check_equals 1 "$status" 'a pull request nobody merges exits one'
 check_contains "$report" 'the script stopped waiting for the pull request to be merged' 'the wait is named'
 check_contains "$report" 'the pull request was not merged' 'and so is the missing merge'
 check_contains "$report" '^2 actions: 2 required by policy' 'only queueing and confirming are counted'
+
+# --- a merge made on the host, mirrored by the pull-request sweep (#2159) -------------------------
+# Three reads come before the merge wait; the fourth, the wait's first, still sees it open. The
+# sweep then mirrors the host's merge, and the wait's next poll sees mergedAt.
+reset_stub merged-later
+printf '4' > "$work/stub/merged-later"
+run_chain --merge-timeout 10
+check_equals 0 "$status" 'a host-side merge mirrored while the script waits exits zero'
+check_matches "$out" 'the pull request is merged' 'the wait ends on the merge'
+check_equals 5 "$(grep -c "pull-requests/aaaaaaaa" "$work/stub/calls")" \
+  'the wait polled again after the pull request still read open'
+check_contains "$report" 'Merged \| 2026-12-21T10:30:00.000Z by kay' 'and the merge is recorded'
 
 # --- a person's actions: found, classed, counted --------------------------------------------------
 reset_stub control decision

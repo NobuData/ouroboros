@@ -130,7 +130,9 @@ removes it.
 Every active source is synced on a schedule, every
 <EnvVar name="OURO_BACKLOG_SYNC_INTERVAL_SECONDS" /> seconds (five minutes unless your
 deployment administrator changed it), give or take a quarter so that sources do not all call
-GitHub at the same moment. The **Issues** backlog uses the same interval.
+GitHub at the same moment. The **Issues** backlog uses the same interval, and so does the check of
+open pull requests that notices a merge or close made on the host (see
+[Merging or closing on your host](../user-guide/pull-requests.mdx#merging-or-closing-on-your-host)).
 
 - The first sync of a source imports its open issues. Later syncs fetch only what changed.
 - **Sync now** syncs one source straight away. It is refused while that source is already

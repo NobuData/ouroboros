@@ -28,8 +28,12 @@
  *
  * **The merge executor (AX.4, #360) reaches the host only through here** — {@link PrSyncService.get}
  * for its re-check, {@link PrSyncService.merge}, {@link PrSyncService.comment} for the evidence
- * summary, and {@link PrSyncService.sync} to mirror the merge once it has committed. Nothing calls
- * `sync` on a schedule yet; a `prEvents` poll loop joins the executor there.
+ * summary, and {@link PrSyncService.sync} to mirror the merge once it has committed.
+ *
+ * **The pull-request sweep calls `sync` on a schedule** (FS.3, #2159): `pr-sweep.service.ts` syncs
+ * every open mirrored PR of an active source on the backlog sync's cadence, so a merge or close a
+ * person makes on the host is mirrored, and the sync that first sees a merge finalises the run
+ * (`pr-sync.repository.ts`).
  *
  * **Opening a PR is dry-run's first enforcement point** (BA.3, #382): {@link PrSyncService.create}
  * is the plane's only way to the SPI's `createPR`, and it forces `draft` while the workspace's

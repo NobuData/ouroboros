@@ -25,6 +25,7 @@
  */
 
 import { Module } from "@nestjs/common";
+import { ScheduleModule } from "@nestjs/schedule";
 
 import { AuditModule } from "../audit/audit.module";
 import { ControlsModule } from "../controls/controls.module";
@@ -53,6 +54,9 @@ import { PageService } from "./page/page.service";
 import { ThreadActionsService } from "./page/page.thread";
 import { PrMirrorRepository } from "./pr-sync.repository";
 import { PrSyncService } from "./pr-sync.service";
+import { PrSweepRepository } from "./pr-sweep.repository";
+import { PrSweepScheduler } from "./pr-sweep.scheduler";
+import { PrSweepService } from "./pr-sweep.service";
 
 @Module({
   imports: [
@@ -67,11 +71,16 @@ import { PrSyncService } from "./pr-sync.service";
     InsightsModule,
     FarmConfigModule,
     DecisionsModule,
+    // FS.3 (#2159): `SchedulerRegistry` for the pull-request sweep's timer; idempotent.
+    ScheduleModule.forRoot(),
   ],
   controllers: [CriteriaController, MergeController, PageController],
   providers: [
     PrSyncService,
     PrMirrorRepository,
+    PrSweepRepository,
+    PrSweepService,
+    PrSweepScheduler,
     CriteriaService,
     CriteriaRepository,
     GuardrailsRepository,

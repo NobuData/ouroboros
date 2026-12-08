@@ -91,6 +91,7 @@ class RecordedStore implements PrMirrorStore {
       newlyMerged:
         write.snapshot.state === "merged" &&
         !this.writes.slice(0, -1).some((earlier) => earlier.snapshot.state === "merged"),
+      runMerged: false,
     });
   }
 }
