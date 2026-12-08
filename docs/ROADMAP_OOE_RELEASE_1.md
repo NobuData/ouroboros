@@ -205,7 +205,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 20 | ✅ [#2147](https://github.com/NobuData/ouroboros/issues/2147) | M* | bug · `ouroboros-rest` | Makes the 18 integration tests red since Epic FQ pass again, including the 14 that prove #2114's push refusal. |
 | 21 | ⬜ [#2156](https://github.com/NobuData/ouroboros/issues/2156) | M | FS.5 · `ouroboros-rest` | Make `ouroboros-rest · integration` able to go green at all. **Needs you:** someone with CI access confirms the three green runs. |
 | 22 | ✅ [#2157](https://github.com/NobuData/ouroboros/issues/2157) | M | FS.1 · `ouroboros-engine` | Puts an engine preamble before every skill-mode stage's skill: the five file tools, what the engine publishes, what the farm checks, what cannot be produced, and an `OPEN QUESTION:` line that ends the run `needs_human`. V164 drops CHANGELOG from the seeded `implement` prompt. |
-| 23 | ⬜ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | S | FS.2 · `scripts` | Give the agent the error, not the last sixty lines of a six-module log. |
+| 23 | ✅ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | S | FS.2 · `scripts` | Gives the agent the error, not the last sixty lines of a six-module log: a red `scripts/self-build.sh` ends with an excerpt of each failed step that fits the engine's tail for one or two failures. |
 | 24 | ⬜ [#2159](https://github.com/NobuData/ouroboros/issues/2159) | M | FS.3 · `ouroboros-rest` | A pull request merged on GitHub is seen as merged by Ouroboros without anyone pressing anything. |
 | 25 | ⬜ [#2160](https://github.com/NobuData/ouroboros/issues/2160) | S | FS.4 · `ouroboros-rest` | Connecting the backlog before the model route no longer leaves every issue unsized. |
 | 26 | ⬜ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | XS | FS.10 · `ouroboros-ui` | The page the public signs in on says two things that are not true. |
@@ -489,7 +489,7 @@ All are on the `RC1` or `RC2` milestone and on the matching project board.
 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | FR.V | Validation |
 | ⬜ [#2155](https://github.com/NobuData/ouroboros/issues/2155) | Epic FS | Release 1 Order Corrections — the tickets the 2026-12-07 audit found missing (`RC2`) |
 | ✅ [#2157](https://github.com/NobuData/ouroboros/issues/2157) | FS.1 | Skill-mode stages: tell the agent what the engine does for it |
-| ⬜ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | FS.2 | A failed self-build ends with each failure's own error lines |
+| ✅ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | FS.2 | A failed self-build ends with each failure's own error lines |
 | ⬜ [#2159](https://github.com/NobuData/ouroboros/issues/2159) | FS.3 | Poll open pull requests so a merge or close on the host is mirrored |
 | ⬜ [#2160](https://github.com/NobuData/ouroboros/issues/2160) | FS.4 | Issues left unsized for want of a route are sized when the route appears |
 | ⬜ [#2156](https://github.com/NobuData/ouroboros/issues/2156) | FS.5 | Integration suite: inside its time limit, with the failing suites #2147 does not list |

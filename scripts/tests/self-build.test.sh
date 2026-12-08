@@ -92,9 +92,10 @@ check_matches "$out" 'scripts/self-build.sh build' 'and prints the usage'
 
 # --- --changed, and failures: a throwaway repository with a copy of the script ---------------------
 repo="$work/repo"
-mkdir -p "$repo/scripts" "$repo/.claude/skills/implement" "$repo/ouroboros-ui" "$repo/ouroboros-engine" \
+mkdir -p "$repo/scripts/lib" "$repo/.claude/skills/implement" "$repo/ouroboros-ui" "$repo/ouroboros-engine" \
   "$repo/ouroboros-rest" "$repo/docs" "$work/bin"
 cp "$BUILD" "$repo/scripts/self-build.sh"
+cp "$SCRIPTS_DIR/lib/self-build-excerpt.awk" "$repo/scripts/lib/self-build-excerpt.awk"
 cp "$ROOT/.claude/skills/implement/budget.sh" "$repo/.claude/skills/implement/budget.sh"
 : > "$repo/ouroboros-ui/a" && : > "$repo/ouroboros-engine/a" && : > "$repo/ouroboros-rest/a" && : > "$repo/docs/a"
 git_in() { git -C "$repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@" > /dev/null 2>&1; }
@@ -139,5 +140,92 @@ if command -v uv > /dev/null 2>&1 && [ "$(dirname "$(command -v uv)")" = /usr/bi
 else
   check_matches "$out" 'uv is required for: build engine' 'a missing tool is named before anything runs'
 fi
+
+# --- the summary block (FS.2, #2158) ---------------------------------------------------------------
+# What the engine keeps of a job log: its last 60 lines, and at most 6000 characters of them.
+tail_of() { printf '%s\n' "$1" | tail -n 60; }
+
+# check_fits OUTPUT LABEL — the summary block, from its first line to the end, fits the engine's tail.
+check_fits() {
+  block=$(printf '%s\n' "$1" | sed -n '/^self-build: failure excerpts:$/,$p')
+  block_lines=$(printf '%s\n' "$block" | wc -l)
+  block_chars=$(printf '%s' "$block" | tr -d '\n' | wc -c)
+  if [ -n "$block" ] && [ "$block_lines" -le 60 ] && [ "$block_chars" -le 6000 ]; then
+    pass "$2"
+  else
+    fail "$2 ($block_lines lines, $block_chars characters)"
+  fi
+}
+
+# A green run adds nothing: the stubs' own output, the step lines and the one closing line.
+cat > "$work/bin/yarn" << 'STUB'
+#!/usr/bin/env sh
+echo "yarn $* said"
+STUB
+out=$(PATH="$work/bin:$PATH" STUB_LOG="$work/log" "$COPY" build ui 2>&1)
+check_equals 0 "$?" 'a green run exits zero'
+check_not_matches "$out" 'failure excerpts|^---' 'and prints no summary block'
+check_matches "$out" '^yarn lint said$' "a step's output is still shown as it ran"
+check_equals 'self-build: build passed: ui' "$(printf '%s\n' "$out" | tail -n 1)" 'and ends as it did'
+
+# Lint prints one error and then 5000 further lines; typecheck passes.
+cat > "$work/bin/yarn" << 'STUB'
+#!/usr/bin/env sh
+[ "$1" = lint ] || exit 0
+echo 'before the error'
+printf '\033[31m  12:3  error  Unexpected any  no-explicit-any\033[0m\n' >&2
+seq 1 5000 | sed 's/^/later line /'
+exit 1
+STUB
+out=$(PATH="$work/bin:$PATH" STUB_LOG="$work/log" "$COPY" build ui 2>&1)
+check_equals 1 "$?" 'a step that fails far from its end exits one'
+check_matches "$(tail_of "$out")" '^  12:3  error  Unexpected any  no-explicit-any$' \
+  "the last 60 lines contain the error, without its colour codes"
+check_matches "$(tail_of "$out")" '^later line 5000$' "and the step's own last lines"
+check_matches "$(tail_of "$out")" '^--- ui: yarn lint ---$' 'under the name of the step'
+check_matches "$(tail_of "$out")" '^before the error$' 'with the lines around the error'
+check_fits "$out" 'one failed step fits the tail'
+
+# Two failed steps with long lines: both errors survive the engine's line and character limits.
+cat > "$work/bin/yarn" << 'STUB'
+#!/usr/bin/env sh
+case $1 in
+  lint) echo 'src/a.ts(1,1): error TS1: LINT-BROKE' ;;
+  typecheck) echo 'src/b.ts(2,2): error TS2: TYPES-BROKE' ;;
+  *) exit 0 ;;
+esac
+long=$(printf '%0400d' 0)
+n=0
+while [ "$n" -lt 200 ]; do echo "$long"; n=$((n + 1)); done
+exit 1
+STUB
+out=$(PATH="$work/bin:$PATH" STUB_LOG="$work/log" "$COPY" build ui 2>&1)
+check_matches "$(tail_of "$out")" 'LINT-BROKE' "the first failed step's error is in the tail"
+check_matches "$(tail_of "$out")" 'TYPES-BROKE' "and so is the second's"
+check_fits "$out" 'two failed steps fit the tail'
+check_matches "$(tail_of "$out")" '^  ui: yarn typecheck$' 'the list of failures still closes the log'
+
+# A failed install stops the run, and still says why.
+cat > "$work/bin/yarn" << 'STUB'
+#!/usr/bin/env sh
+echo 'YN0028: Error: the lockfile would have been modified'
+seq 1 200
+exit 1
+STUB
+out=$(PATH="$work/bin:$PATH" STUB_LOG="$work/log" "$COPY" build ui 2>&1)
+check_equals 1 "$?" 'a failed install exits one'
+check_matches "$(tail_of "$out")" 'lockfile would have been modified' 'its error is in the tail'
+check_matches "$out" 'dependencies could not be installed' 'and the run says it stopped there'
+
+# The excerpt itself: all of a short log, the end of a log that names no error, and an error that
+# a passing line merely mentions.
+excerpt() { awk -v lines="$1" -v width=80 -f "$SCRIPTS_DIR/lib/self-build-excerpt.awk"; }
+check_equals "$(printf 'a\nb')" "$(printf 'a\nb\n' | excerpt 5)" 'a short log is printed whole'
+check_equals "$(printf '...\n18\n19\n20')" "$(seq 1 20 | excerpt 4)" 'a log with no error keeps its end'
+out=$({ echo 'ok  reports an error politely'; seq 1 20; echo 'it failed here'; seq 21 60; } | excerpt 9)
+check_matches "$out" '^it failed here$' 'a passing line that mentions an error is not the first error'
+out=$({ seq 1 40; echo 'FAIL late'; echo end; } | excerpt 6)
+check_matches "$out" '^FAIL late$' 'an error near the end is kept'
+check_equals 6 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" 'within the line share'
 
 check_summary
