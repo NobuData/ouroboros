@@ -28,6 +28,35 @@ commands a skill lists run as the `build` and `test` stages on the workspace's d
 pool, and **Checks green?** sends a failure back to the agent stage. Give the default pool a
 build command that runs your repository's checks — see [Build farm](./build-farm.mdx).
 
+## What a skill's agent stage can and cannot do
+
+A `SKILL.md` is written for a person running it in a CLI: it may say to run `gh`, create a
+branch, run lint and tests, commit, push, open the pull request, or stop and ask. The agent stage
+cannot do any of that. So before the skill, Ouroboros puts a short note of its own that tells the
+agent:
+
+- **Tools.** It can only read, search, edit and write files in the checked-out working tree:
+  `Read`, `Glob`, `Grep`, `Edit` and `Write`. It has no shell, no `git` or `gh`, no network, no
+  plan mode and no sub-agents. A call to any other tool ends the attempt.
+- **Publishing.** Ouroboros names and checks out the branch, commits the agent's edits, pushes
+  them, and opens or updates the pull request with its own description.
+- **Checks.** Lint, build and tests run as the farm's `build` and `test` stages after the agent
+  finishes, and a failure comes back to its next attempt.
+- **What it cannot produce.** Generated files, lockfiles, screenshots and other binary files
+  need a command to regenerate. The agent leaves them unchanged and names each one in its final
+  message.
+- **Questions.** Nobody answers during the stage. When the agent cannot go on without a
+  person's decision, it makes no edits and ends its final message with a line starting
+  `OPEN QUESTION:`. The run then stops **needing a human**. The question goes in the run's
+  transcript and on its [Needs You](../user-guide/inbox.mdx) card, for example
+  *Stage `implement` asks, and changed nothing: Should `retries` default to 3 or 5?*. The run
+  does not go on to build a branch with nothing on it. If the agent has already edited files,
+  the run goes on to its checks as usual.
+
+You do not need to change your skills for this: the note is added at run time, and a
+`SKILL.md` still works unchanged for a person running it in a CLI. A stage in prompt mode gets
+no note.
+
 ## Getting the pack into a workspace
 
 In the Get Started wizard, **Implement** is one of the

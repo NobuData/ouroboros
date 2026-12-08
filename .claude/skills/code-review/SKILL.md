@@ -111,7 +111,7 @@ Prefix each comment with a severity tag:
 
 - **🔴 Critical** — Must fix before merge (bugs, security, data loss)
 - **🟡 Suggestion** — Should fix; improves quality or maintainability
-- **🟢 Nit** — Optional polish; style, naming, minor simplification
+- **🟢 Nit** — Optional, but worth the author's time: a misleading name, or a simplification that removes real complexity — never style or formatting
 
 ### Submitting the review
 

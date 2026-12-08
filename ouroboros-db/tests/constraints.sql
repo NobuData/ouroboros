@@ -23658,7 +23658,8 @@ select pg_temp.must_hold(
   (select count(*) = 4
           and bool_and(not jsonb_path_exists(definition,
                 '$.nodes[*] ? (@.type == "infra" && !(@.config.runner_pool == "$default"))'))
-     from ouroboros.workflow_templates where organization_id is null and version = 2),
+     from ouroboros.workflow_templates where organization_id is null and version = 2
+      and slug not in ('implement', 'code-review', 'fix-code')),
   'each shipped template has a v2 whose build and test stages run on the "$default" pool');
 
 select pg_temp.must_hold(
@@ -23868,7 +23869,7 @@ select pg_temp.must_hold(
   (select array_agg(slug || '@' || version || ':' || coalesce(organization_id, 'global'))
      from ouroboros.workflow_templates_for('org-v068'))
   = array['quick-fixes@1:org-v068', 'feature-builder@2:global', 'docs-chores@3:global',
-          'deep-refactor@2:global', 'implement@1:global', 'code-review@1:global',
+          'deep-refactor@2:global', 'implement@2:global', 'code-review@1:global',
           'fix-code@1:global'],
   'an organization''s row shadows the global of the same slug, in tile order');
 
@@ -23876,7 +23877,7 @@ select pg_temp.must_hold(
   (select array_agg(slug || '@' || version || ':' || coalesce(organization_id, 'global'))
      from ouroboros.workflow_templates_for('org-v068-other'))
   = array['quick-fixes@4:global', 'feature-builder@2:global', 'docs-chores@3:global',
-          'deep-refactor@2:global', 'implement@1:global', 'code-review@1:global',
+          'deep-refactor@2:global', 'implement@2:global', 'code-review@1:global',
           'fix-code@1:global'],
   'another organization sees the latest global versions, not the override');
 
@@ -23945,7 +23946,7 @@ delete from ouroboros.organization where "id" in ('org-v068', 'org-v068-other');
 
 select pg_temp.must_hold(
   (select count(*) = 0 from ouroboros.workflow_templates where organization_id like 'org-v068%')
-  and (select count(*) = 14 from ouroboros.workflow_templates where organization_id is null),
+  and (select count(*) = 15 from ouroboros.workflow_templates where organization_id is null),
   'a deleted workspace takes its template overrides, and the global rows stay');
 
 -- ===========================================================================
@@ -45759,7 +45760,8 @@ select pg_temp.must_hold(
   (select array_agg(slug || '|' || (definition #>> '{trigger,subject}') || '|' || tier
                     order by sort_order)
      from ouroboros.workflow_templates
-    where organization_id is null and slug in ('implement', 'code-review', 'fix-code'))
+    where organization_id is null and version = 1
+      and slug in ('implement', 'code-review', 'fix-code'))
   = array['implement|issue|starter', 'code-review|pull_request|starter',
           'fix-code|pull_request|starter'],
   'the pack ships implement on issues and code-review and fix-code on pull requests');
@@ -45779,7 +45781,8 @@ select pg_temp.must_hold(
             '$.nodes[*] ? (@.type == "term").config.options.chain') #>> '{}')
                     order by sort_order)
      from ouroboros.workflow_templates
-    where organization_id is null and slug in ('implement', 'code-review', 'fix-code'))
+    where organization_id is null and version = 1
+      and slug in ('implement', 'code-review', 'fix-code'))
   = array['implement→code-review', 'code-review→fix-code', 'fix-code→code-review'],
   'the pack is chained: implement → code-review → fix-code → code-review');
 
@@ -45803,6 +45806,42 @@ select pg_temp.must_hold(
   and not ouroboros.skill_frontmatter_typed('{"argument-hint": 3}')
   and not ouroboros.skill_frontmatter_typed('{"model": "opus"}'),
   'and they are typed: a boolean, two non-blank strings, and the key set is still closed');
+
+-- ===========================================================================
+-- V164 — the shipped implement stage stops asking for a CHANGELOG (#2157, FS.1)
+-- ===========================================================================
+select pg_temp.must_hold(
+  (select array_agg(slug || ' v' || version order by slug, version)
+     from ouroboros.workflow_templates
+    where organization_id is null and slug in ('implement', 'code-review', 'fix-code'))
+  = array['code-review v1', 'fix-code v1', 'implement v1', 'implement v2'],
+  'implement has a v2, and code-review and fix-code are unchanged');
+
+select pg_temp.must_hold(
+  (select position('CHANGELOG' in
+            jsonb_path_query_first(definition,
+              '$.nodes[*] ? (@.id == "implement").config.prompt_template') #>> '{}') = 0
+     from ouroboros.workflow_templates
+    where organization_id is null and slug = 'implement' and version = 2),
+  'the seeded implement prompt does not ask for a CHANGELOG');
+
+select pg_temp.must_hold(
+  (select (select jsonb_agg(node #- '{config,prompt_template}')
+             from jsonb_array_elements(v2.definition->'nodes') node)
+          = (select jsonb_agg(node #- '{config,prompt_template}')
+               from jsonb_array_elements(v1.definition->'nodes') node)
+          and v2.definition - 'nodes' = v1.definition - 'nodes'
+          and (v2.name, v2.description, v2.stage_dots, v2.effort_range, v2.caption, v2.tier,
+               v2.sort_order)
+              is not distinct from
+              (v1.name, v1.description, v1.stage_dots, v1.effort_range, v1.caption, v1.tier,
+               v1.sort_order)
+          and position('CHANGELOG' in v1.definition::text) > 0
+     from ouroboros.workflow_templates v1
+     join ouroboros.workflow_templates v2
+       on v2.slug = v1.slug and v2.organization_id is null and v2.version = 2
+    where v1.organization_id is null and v1.slug = 'implement' and v1.version = 1),
+  'and v2 changes nothing but that prompt: v1 is untouched, so a stored version still loads');
 
 -- ---------------------------------------------------------------------------
 -- Nothing is kept. The database is exactly as it was found.

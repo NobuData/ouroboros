@@ -35,6 +35,7 @@ from dulwich.repo import Repo
 
 from ouroboros_engine.control_plane.execution import StartedSkill
 from ouroboros_engine.control_plane.ingest import StageSkill
+from ouroboros_engine.execution.skill_preamble import skill_preamble
 
 #: Where a repository keeps its skills, in the order they win.
 SKILL_ROOTS: tuple[str, ...] = (".claude/skills", ".github/skills")
@@ -84,17 +85,21 @@ class ResolvedSkill:
         return StageSkill(slug=self.slug, source="registry", version=self.version)
 
     def apply(self, prompt: str) -> str:
-        """Put the skill before the stage's prompt.
+        """Put the engine's preamble and the skill before the stage's prompt.
 
         Args:
             prompt: The rendered prompt — the stage's template and its untrusted data.
 
         Returns:
-            The skill, delimited, then the prompt. The skill is the workspace's or the
-            repository's own instruction, so it precedes the untrusted block rather than
-            sitting inside it.
+            The engine's preamble (:func:`~.skill_preamble.skill_preamble`, #2157), the skill,
+            delimited, then the prompt. The preamble comes first so the skill is read knowing
+            what the stage can do; the skill is the workspace's or the repository's own
+            instruction, so it precedes the untrusted block rather than sitting inside it.
         """
-        return f'<skill name="{self.slug}">\n{self.body.strip()}\n</skill>\n\n{prompt}'
+        return (
+            f"{skill_preamble()}\n\n"
+            f'<skill name="{self.slug}">\n{self.body.strip()}\n</skill>\n\n{prompt}'
+        )
 
 
 def strip_frontmatter(text: str) -> str:
