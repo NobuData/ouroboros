@@ -301,6 +301,76 @@ describe("the estimation pipeline, against a migrated database", () => {
     return rows;
   }
 
+  describe("a route that appears after the sync (#2160)", () => {
+    /**
+     * The `implement` route, saved through the API the routing page uses.
+     *
+     * @param bench - The workspace.
+     * @param alias - The alias to route to.
+     */
+    async function saveImplementRoute(bench: RoutingBench, alias: string): Promise<void> {
+      await api
+        .as(bench.owner)("put", "/api/v1/routing/routes/implement")
+        .set(TENANT_HEADER, bench.slug)
+        .send({
+          hops: [{ alias }],
+          allowLocalFallback: true,
+          floorHopIndex: null,
+          maxCostCentsPerRun: null,
+        })
+        .expect(200);
+    }
+
+    /**
+     * Wait for a status the save's listener brings about, after it has returned.
+     *
+     * @param issueId - The issue.
+     * @param status - The status to wait for.
+     */
+    async function reaches(issueId: string, status: string): Promise<void> {
+      for (let attempt = 0; attempt < 100 && (await statusOf(issueId)) !== status; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await orchestrator.settled();
+      }
+
+      expect(await statusOf(issueId)).toBe(status);
+    }
+
+    it("sizes the issues left unsized for want of one, with no manual action", async () => {
+      const { bench, issueId } = await mirroredIssue();
+      const second = await addIssue(bench, 486);
+
+      await api.sql.query(`delete from ${SCHEMA_NAME}.routes where organization_id = $1`, [
+        bench.id,
+      ]);
+
+      // What the sync does with no route: asks, and leaves the issue as it was.
+      orchestrator.enqueue(issueId);
+      await orchestrator.settled();
+      expect(await statusOf(issueId)).toBe("unsized");
+
+      await saveImplementRoute(bench, "coder-max");
+
+      await reaches(issueId, "sized");
+      await reaches(second, "sized");
+      expect(await estimatesOf(issueId)).toHaveLength(1);
+    });
+
+    it("leaves an issue already sized as it is", async () => {
+      const { bench, issueId } = await mirroredIssue();
+
+      orchestrator.enqueue(issueId);
+      await orchestrator.settled();
+
+      const second = await addIssue(bench, 486);
+
+      await saveImplementRoute(bench, "second-opinion");
+      await reaches(second, "sized");
+
+      expect(await estimatesOf(issueId)).toHaveLength(1);
+    });
+  });
+
   describe("an issue reaching `sized`", () => {
     it("stores the estimate the engine answered and flips the status", async () => {
       const { issueId } = await mirroredIssue();

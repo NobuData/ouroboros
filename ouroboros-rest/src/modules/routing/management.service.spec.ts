@@ -15,6 +15,7 @@ import {
 } from "./management.service";
 import { SAVE_MESSAGES } from "./management.validation";
 import { HOPS_KEY } from "./management.diff";
+import type { RouteSaveListeners } from "./route.listeners";
 import {
   CHECK_VIOLATION,
   RULE_SORT_ORDER_CONSTRAINT,
@@ -363,6 +364,42 @@ describe("the routing management service", () => {
       const result = await service.save(WORKSPACE, ACTOR, [body()]);
 
       expect(result.routes.map((route) => route.taskKind)).toEqual(["implement"]);
+    });
+  });
+
+  describe("telling who waits on a route (#2160)", () => {
+    let emit: jest.Mock;
+
+    beforeEach(() => {
+      emit = jest.fn();
+      service = new RoutingManagementService(database, routing, management, stats, {
+        emit,
+      } as unknown as RouteSaveListeners);
+    });
+
+    it("announces the workspace once its save has committed", async () => {
+      management.recordRevision.mockImplementation(() => {
+        expect(emit).not.toHaveBeenCalled();
+        return Promise.resolve("a1000000-0000-4000-8000-000000000001");
+      });
+
+      await service.save(WORKSPACE, ACTOR, [body({ taskKind: "docs" })]);
+
+      expect(emit.mock.calls).toEqual([[WORKSPACE]]);
+    });
+
+    it("says nothing for a batch that changes nothing", async () => {
+      await service.save(WORKSPACE, ACTOR, [body()]);
+
+      expect(emit).not.toHaveBeenCalled();
+    });
+
+    it("says nothing for a batch that was refused", async () => {
+      await expect(
+        service.save(WORKSPACE, ACTOR, [body({ taskKind: "no-such-kind" })]),
+      ).rejects.toThrow();
+
+      expect(emit).not.toHaveBeenCalled();
     });
   });
 

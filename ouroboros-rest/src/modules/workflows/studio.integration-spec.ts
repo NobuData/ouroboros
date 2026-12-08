@@ -881,7 +881,9 @@ describe("the studio across services, against a migrated database", () => {
       for (const [index, name] of names.entries()) {
         await api.sql.query(
           `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-           values ($1, $2, $3, $4)`,
+           values ($1, $2, $3, $4)
+           on conflict (organization_id, name)
+           do update set description = excluded.description, sort_order = excluded.sort_order`,
           [organizationId, name, `The ${name} kind of work.`, index + 1],
         );
       }
@@ -962,8 +964,13 @@ describe("the studio across services, against a migrated database", () => {
           await as(ours)("get", `${WORKFLOWS}/catalog`).expect(200),
         );
 
-        // Ours, then the `estimate` kind V144 gives every workspace — never theirs.
-        expect(catalog.suggestions.taskRoutes).toEqual(["ours-only", "estimate"]);
+        // Ours, then the kinds every workspace is given (V144, V165) — never theirs.
+        expect(catalog.suggestions.taskRoutes).toEqual([
+          "ours-only",
+          "estimate",
+          "implement",
+          "docs",
+        ]);
       },
       [`GET ${WORKFLOWS}/code-symbols`]: async ({ ours }) => {
         const table = bodyOf<CodeSymbolTable>(
@@ -974,7 +981,7 @@ describe("the studio across services, against a migrated database", () => {
           table.scopes
             .find((entry) => entry.scope === "route.task")
             ?.completions.map((completion) => completion.label),
-        ).toEqual(["ours-only", "estimate"]);
+        ).toEqual(["ours-only", "estimate", "implement", "docs"]);
       },
       [`GET ${WORKFLOWS}/:id`]: async ({ ours, theirId }) => {
         await notFound(as(ours)("get", `${WORKFLOWS}/${theirId}`));

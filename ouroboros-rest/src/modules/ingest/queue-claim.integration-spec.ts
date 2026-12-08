@@ -93,7 +93,9 @@ describe("consuming the queue (#91)", () => {
       for (const [order, kind] of ["implement", "split"].entries()) {
         const { rows: kinds } = await client.query<{ id: string }>(
           `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-           values ($1, $2, $3, $4) returning id`,
+           values ($1, $2, $3, $4)
+           on conflict (organization_id, name)
+           do update set description = excluded.description, sort_order = excluded.sort_order returning id`,
           [workspaceId, kind, `Everything ${kind} needs`, order + 1],
         );
         const { rows: routes } = await client.query<{ id: string }>(

@@ -76,6 +76,11 @@ begin;
 -- plpgsql's `assert`.
 \ir lib/assert.sql
 
+-- V165 (#2160) gives every new workspace `implement` and `docs`. The sections below build their
+-- own matrices under those names, so the trigger is off while they run and on again for V165's
+-- own section. Undone with everything else by the rollback at the end.
+alter table ouroboros.organization disable trigger organization_seed_routable_task_kinds;
+
 -- ---------------------------------------------------------------------------
 -- A known-empty schema to build the fixtures in.
 --
@@ -4305,6 +4310,48 @@ select pg_temp.must_hold(
                         join ouroboros.task_kinds kind on kind.id = route.task_kind_id
                        where kind.organization_id = 'org-matrix' and kind.name = 'estimate')),
   'the estimate kind comes with no route — no route means the Ollama default');
+
+-- --- V165: every workspace has the implement and docs task kinds (#2160) -------------------
+--
+-- The two kinds the estimator reads routes for. Model routing can only route a kind that exists,
+-- so a new workspace is given both, after the copilot's and the estimator's, with no route.
+alter table ouroboros.organization enable trigger organization_seed_routable_task_kinds;
+
+insert into ouroboros.organization ("id", "name", "slug", "createdAt")
+  values ('org-routable', 'Routable', 'routable', now());
+
+select pg_temp.must_hold(
+  (select array_agg(name || ':' || sort_order order by sort_order)
+          = array['copilot-workflow:1000', 'estimate:1001', 'implement:1002', 'docs:1003']
+     from ouroboros.task_kinds where organization_id = 'org-routable'),
+  'a new workspace is given implement and docs after the copilot''s and estimator''s kinds');
+
+select ouroboros.routable_task_kinds_seed('org-routable');
+
+select pg_temp.must_hold(
+  (select count(*) = 4 from ouroboros.task_kinds where organization_id = 'org-routable'),
+  'seeding the implement and docs kinds again leaves the ones it has');
+
+select pg_temp.must_hold(
+  (select not exists (select 1 from ouroboros.routes where organization_id = 'org-routable')),
+  'the implement and docs kinds come with no route');
+
+delete from ouroboros.task_kinds where organization_id = 'org-routable' and name = 'docs';
+update ouroboros.task_kinds set sort_order = 3, description = 'Our own words'
+ where organization_id = 'org-routable' and name = 'implement';
+
+select ouroboros.routable_task_kinds_seed('org-routable');
+
+select pg_temp.must_hold(
+  (select count(*) = 1 from ouroboros.task_kinds
+    where organization_id = 'org-routable' and name = 'implement'
+      and sort_order = 3 and description = 'Our own words')
+  and (select count(*) = 1 from ouroboros.task_kinds
+        where organization_id = 'org-routable' and name = 'docs' and sort_order = 1003),
+  'a kind a workspace already has is kept as it is, and only the missing one is added');
+
+delete from ouroboros.organization where "id" = 'org-routable';
+alter table ouroboros.organization disable trigger organization_seed_routable_task_kinds;
 
 update ouroboros.task_kinds
    set sort_order = case sort_order when 5 then 7 when 7 then 5 end

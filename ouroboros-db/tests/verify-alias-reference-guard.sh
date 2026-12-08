@@ -166,6 +166,9 @@ values ('c0000000-0000-4000-8000-000000000001', '$ORG', 'anchor',    null, 'anch
        ('$ALIAS_GUARDED',                       '$ORG', 'guarded',   null, 'guarded-model',   false),
        ('$ALIAS_NEIGHBOUR',                     '$ORG', 'neighbour', null, 'neighbour-model', false);
 
+-- V165 (#2160) already gave the workspace an \`implement\`; this fixture's own takes its place.
+delete from ouroboros.task_kinds where organization_id = '$ORG' and name = 'implement';
+
 insert into ouroboros.task_kinds (id, organization_id, name, description, sort_order)
 values ('c0000000-0000-4000-8000-000000000011', '$ORG', 'implement', 'writes the code', 1);
 

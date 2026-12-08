@@ -6,6 +6,7 @@ import { RoutingManagementRepository } from "./management.repository";
 import { RoutingManagementService } from "./management.service";
 import { ResolutionService } from "./resolution.service";
 import { RoutingController } from "./routing.controller";
+import { RouteSaveListeners } from "./route.listeners";
 import { RoutingModule } from "./routing.module";
 import { RoutingRepository } from "./routing.repository";
 import { RoutingStatsCache } from "./stats.cache";
@@ -51,10 +52,11 @@ describe("the routing module", () => {
     // service writes, so it is exported for one caller: `/ouro route` (#537), which saves
     // through the method `PUT /routing/routes/{taskKind}` does. The stats service stays
     // private too: AB.4 (#210) is a UI surface and reads `GET /routing/spend` like any other
-    // client, so exporting it would only create a second way into the same numbers.
+    // client, so exporting it would only create a second way into the same numbers. The listener
+    // registry is a way to hear of a save, not to make one: estimation registers with it (#2160).
     const exports = Reflect.getMetadata("exports", RoutingModule) as unknown[] | undefined;
 
-    expect(exports).toEqual([ResolutionService, RoutingManagementService]);
+    expect(exports).toEqual([ResolutionService, RoutingManagementService, RouteSaveListeners]);
   });
 
   it("declares the editor's controller and the engine's, and only those two", () => {

@@ -68,6 +68,7 @@ import { EstimationOrchestrator } from "./estimation.orchestrator";
 import { EstimationRepository } from "./estimation.repository";
 import { EstimationSweeper } from "./estimation.sweeper";
 import { EstimationTriggerService } from "./estimation.trigger.service";
+import { UnsizedBacklogEstimator } from "./estimation.unsized";
 import { ResizeReviewEmitter } from "./resize-review.emitter";
 
 @Module({
@@ -89,6 +90,8 @@ import { ResizeReviewEmitter } from "./resize-review.emitter";
     EstimationKnowledge,
     EstimationSweeper,
     EstimationTriggerService,
+    // FS.4 (#2160): sizes the issues a route save has made it possible to size.
+    UnsizedBacklogEstimator,
     // One limiter per process, for the reason `GithubRateLimiter` is one: a second instance
     // would be a second counter, and a limit of thirty enforced twice is a limit of sixty.
     EstimationLimiter,

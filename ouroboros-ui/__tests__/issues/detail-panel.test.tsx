@@ -3,6 +3,11 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { IssueDetail } from "@/app/api/backlog";
+import {
+  MODEL_ROUTING_LABEL,
+  NO_ROUTE_PANEL_NOTE,
+  NO_ROUTE_PANEL_TITLE,
+} from "@/app/issues/estimation-route";
 import { QUEUE_ISSUE_CODES, type QueueOutcome, queuedToast } from "@/app/issues/bar";
 import { UNREACHABLE_ISSUE } from "@/app/issues/detail-poll";
 import {
@@ -358,6 +363,21 @@ describe("the seeded #485 — the sized state, and the mockup's panel", () => {
 });
 
 describe("the other three states", () => {
+  it("unsized with no model route: names it and links to Model routing (#2160)", async () => {
+    answers = [fresh(estimatingDetail("unsized"))];
+
+    await opened(483, { routeMissing: true });
+
+    const drawn = within(region());
+    expect(drawn.getByText(NO_ROUTE_PANEL_TITLE)).toBeInTheDocument();
+    expect(drawn.getByText(NO_ROUTE_PANEL_NOTE)).toBeInTheDocument();
+    expect(drawn.getByRole("link", { name: MODEL_ROUTING_LABEL })).toHaveAttribute(
+      "href",
+      "/models",
+    );
+    expect(drawn.queryByText(FIRST_ESTIMATE_PENDING)).not.toBeInTheDocument();
+  });
+
   it("unsized: the issue's content and the pending note, a live re-estimate, no trace", async () => {
     answers = [fresh(estimatingDetail("unsized"))];
     await opened(483);

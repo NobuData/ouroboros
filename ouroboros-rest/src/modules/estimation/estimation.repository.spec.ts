@@ -166,6 +166,22 @@ describe("EstimationRepository", () => {
     });
   });
 
+  describe("reading what has no estimate (#2160)", () => {
+    it("reads the workspace's unsized issues, oldest first", async () => {
+      database.answers({ rows: [{ id: FIXTURE_ISSUE_ID }] });
+
+      await expect(repository.unsizedIssues(FIXTURE_WORKSPACE)).resolves.toEqual([
+        FIXTURE_ISSUE_ID,
+      ]);
+
+      expect(database.statements[0]?.sql).toBe(
+        'select "id" from "ouroboros"."github_issues" ' +
+          'where "organization_id" = $1 and "sizing_status" = $2 order by "number" asc',
+      );
+      expect(database.statements[0]?.parameters).toEqual([FIXTURE_WORKSPACE, "unsized"]);
+    });
+  });
+
   describe("claiming a whole backlog", () => {
     it("scopes and claims in one statement, and returns what it took", async () => {
       // The whole of L.4's *touches only non-`estimating` rows*: with the scope and the write

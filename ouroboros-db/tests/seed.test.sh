@@ -485,7 +485,9 @@ for seed_file in "$SEED" "$AUDIT_SEED" "$DASHBOARD_SEED" "$FARM_SEED" "$INTAKE_S
   # call — is a statement too, and needs the guard like any other. R__dev_seed_workspace_metrics.sql
   # grades its merges through #435's record_estimate_outcome() this way rather than restating it.
   fills=$(count_lines '^select count\([a-z_.]+\) as [a-z_]+$' "$body")
-  statements=$((inserts + updates + fills))
+  # A delete clears a trigger-given row the seed's own takes the place of (V165, #2160).
+  deletes=$(count_lines '^delete from ouroboros\.' "$body")
+  statements=$((inserts + updates + fills + deletes))
   guards=$(count_lines '^ *(where|and) \$\{ouro_dev_seed\};?$' "$body")
   conflicts=$(count_lines '^on conflict( \([a-z_]+\))? do nothing;$' "$body")
 

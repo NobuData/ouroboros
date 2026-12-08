@@ -264,8 +264,13 @@ async function insertKind(
   sortOrder: number,
 ): Promise<string> {
   const { rows } = await api.sql.query<{ id: string }>(
+    // `implement` and `docs` are already the workspace's (V165, #2160): the bench's own place
+    // and description take over.
     `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-     values ($1, $2, $3, $4) returning id`,
+     values ($1, $2, $3, $4)
+     on conflict (organization_id, name)
+     do update set description = excluded.description, sort_order = excluded.sort_order
+     returning id`,
     [organizationId, name, `Everything ${name} needs`, sortOrder],
   );
 

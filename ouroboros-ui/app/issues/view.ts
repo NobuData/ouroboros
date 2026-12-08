@@ -76,6 +76,11 @@ export interface IssuesReadings {
    */
   readonly sync: Reading<SyncStatus>;
   /**
+   * Whether no model route lets an issue be sized (#2160), for the notice over the table and the
+   * panel's unsized state. `false` when the routing could not be read.
+   */
+  readonly routeMissing: boolean;
+  /**
    * When the page was read, in milliseconds since the epoch — one reading for the whole
    * render, taken beside the reads themselves, so the freshness tag's *synced 40s ago* is
    * measured from the same instant on the server and on the hydration pass that must match it

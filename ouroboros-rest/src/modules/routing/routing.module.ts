@@ -84,6 +84,7 @@ import { ProviderHealthModule } from "../provider-health/provider-health.module"
 import { RoutingManagementRepository } from "./management.repository";
 import { RoutingManagementService } from "./management.service";
 import { ResolutionService } from "./resolution.service";
+import { RouteSaveListeners } from "./route.listeners";
 import { RoutingController } from "./routing.controller";
 import { RoutingRepository } from "./routing.repository";
 import { RoutingStatsCache } from "./stats.cache";
@@ -97,6 +98,7 @@ import { SimulateController } from "./simulate.controller";
   controllers: [RoutingController, SimulateController],
   providers: [
     ResolutionService,
+    RouteSaveListeners,
     RoutingRepository,
     RoutingManagementService,
     RoutingManagementRepository,
@@ -116,6 +118,7 @@ import { SimulateController } from "./simulate.controller";
   // so exporting it would only create a second way into the same numbers. `RoutingStatsCache`
   // is a provider rather than a global for the same reason `PricingCache` is — the bound is
   // one map per process, and a module that could inject it could drop another surface's.
-  exports: [ResolutionService, RoutingManagementService],
+  // `RouteSaveListeners` is exported for estimation to register with (FS.4, #2160).
+  exports: [ResolutionService, RoutingManagementService, RouteSaveListeners],
 })
 export class RoutingModule {}

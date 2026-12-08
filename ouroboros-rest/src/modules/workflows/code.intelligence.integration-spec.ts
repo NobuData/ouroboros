@@ -126,7 +126,9 @@ describe("the code view's intelligence, against a migrated database", () => {
     for (const [index, name] of SUGGESTIONS.taskRoutes.entries()) {
       await api.sql.query(
         `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-         values ($1, $2, $3, $4)`,
+         values ($1, $2, $3, $4)
+         on conflict (organization_id, name)
+         do update set description = excluded.description, sort_order = excluded.sort_order`,
         [workspace.id, name, `The ${name} kind of work.`, index + 1],
       );
     }

@@ -9,6 +9,7 @@ import { QueueSelectedButton } from "./queue-selected";
 import { ReestimateAllButton } from "./reestimate-all";
 import { IssueSelectionProvider } from "./selection";
 import { SelectionBar } from "./selection-bar";
+import { RouteNotice } from "./route-notice";
 import { ISSUES_EYEBROW, ISSUES_SUBLINE, type IssuesReadings, headline } from "./view";
 
 import "./issues.css";
@@ -107,7 +108,7 @@ export function IssuesScreen({
   mayAdminister: boolean;
   mayContribute: boolean;
 }>) {
-  const { counts, facets, repos, listing, sync, readAt } = readings;
+  const { counts, facets, repos, listing, sync, routeMissing, readAt } = readings;
 
   return (
     <IssueSelectionProvider>
@@ -131,6 +132,7 @@ export function IssuesScreen({
         <FilterBar facets={facets} filter={filter} organizationId={organizationId} repos={repos} />
         <div className="issues__grid">
           <div className="issues__main">
+            {routeMissing && <RouteNotice />}
             <BacklogTable
               filter={filter}
               listing={listing}
@@ -144,7 +146,11 @@ export function IssuesScreen({
             <SelectionBar mayContribute={mayContribute} />
           </div>
           <div className="issues__aside">
-            <DetailPanel mayContribute={mayContribute} readAt={readAt} />
+            <DetailPanel
+              mayContribute={mayContribute}
+              readAt={readAt}
+              routeMissing={routeMissing}
+            />
           </div>
         </div>
       </main>

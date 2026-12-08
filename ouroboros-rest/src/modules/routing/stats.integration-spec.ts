@@ -465,6 +465,8 @@ describe("routing stats and spend aggregation", () => {
     const { rows: kinds } = await api.sql.query<{ id: string }>(
       `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
        values ($1, $2, 'Write the change, run tests, iterate to green', 1)
+       on conflict (organization_id, name)
+       do update set description = excluded.description, sort_order = excluded.sort_order
        returning id`,
       [organizationId, name],
     );

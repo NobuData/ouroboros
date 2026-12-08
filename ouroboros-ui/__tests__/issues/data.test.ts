@@ -32,6 +32,11 @@ const status = vi.fn();
 /** What the enablement read answers with. */
 const readEnablement = vi.fn();
 
+/** What the routing matrix read answers with. */
+const matrix = vi.fn();
+
+vi.mock("@/app/api/routing", () => ({ routing: { matrix: () => matrix() } }));
+
 vi.mock("@/app/api/backlog", () => ({
   backlog: { list: (query: unknown) => list(query), status: () => status() },
 }));
@@ -85,6 +90,23 @@ beforeEach(() => {
   list.mockReset().mockResolvedValue(backlogListing());
   status.mockReset().mockResolvedValue(SYNCED.ok ? SYNCED.value : undefined);
   readEnablement.mockReset().mockResolvedValue(ENABLEMENT);
+  matrix.mockReset().mockResolvedValue({ taskKinds: [{ name: "implement", route: {} }] });
+});
+
+describe("the route sizing needs (#2160)", () => {
+  it("is reported missing when neither implement nor docs has one", async () => {
+    matrix.mockResolvedValue({ taskKinds: [{ name: "implement", route: null }] });
+
+    await expect(readIssues(ACCESS, DEFAULT_FILTER)).resolves.toMatchObject({ routeMissing: true });
+  });
+
+  it("is not reported missing when one does, or when the routing could not be read", async () => {
+    await expect(readIssues(ACCESS, DEFAULT_FILTER)).resolves.toMatchObject({ routeMissing: false });
+
+    matrix.mockRejectedValue(new ApiError(503, "unavailable", "Not now."));
+
+    await expect(readIssues(ACCESS, DEFAULT_FILTER)).resolves.toMatchObject({ routeMissing: false });
+  });
 });
 
 describe("what is asked", () => {
@@ -141,6 +163,7 @@ describe("reading the seeded workspace", () => {
       repos: { ok: true, value: [HELIOS, ATLAS] },
       listing: { ok: true, value: backlogListing() },
       sync: SYNCED,
+      routeMissing: false,
       readAt: READ_AT,
     });
   });
