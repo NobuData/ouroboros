@@ -203,6 +203,9 @@ describe("the /ouro command matrix, on both surfaces", () => {
    *
    * @param invoked - What the invocation left.
    * @param expected - The command, the surface, how it ended, what it said and who typed it.
+   *   `auditOutcome` is how the invocation ended, which the audit event keeps; it defaults to
+   *   `outcome`. They differ for an async command: its event always says `async_pending`, while
+   *   its row may already have settled to `ok` when it is read (#2156).
    * @returns The row, for a cell with more to say about it.
    */
   async function expectRecorded(
@@ -212,6 +215,7 @@ describe("the /ouro command matrix, on both surfaces", () => {
       surface: Surface;
       text: string;
       outcome: string;
+      auditOutcome?: string;
       detail: string | null;
       userId: string | null;
     },
@@ -252,7 +256,11 @@ describe("the /ouro command matrix, on both surfaces", () => {
       id: row.audit_event_id,
       action: CHAT_COMMAND_INVOKED_EVENT,
       actor_id: expected.userId,
-      detail: { surface: expected.surface, command: expected.command, outcome: expected.outcome },
+      detail: {
+        surface: expected.surface,
+        command: expected.command,
+        outcome: expected.auditOutcome ?? expected.outcome,
+      },
     });
 
     return row;
@@ -499,6 +507,7 @@ describe("the /ouro command matrix, on both surfaces", () => {
           // Read before the result can have settled only when nothing else is awaited first —
           // so an async cell is held to whichever of the two honest states the row is in.
           outcome: cell.settles === undefined ? "ok" : (invoked.row?.outcome ?? ""),
+          auditOutcome: cell.settles === undefined ? "ok" : "async_pending",
           detail: null,
           userId: await userIdOf(surface, "owner"),
         });

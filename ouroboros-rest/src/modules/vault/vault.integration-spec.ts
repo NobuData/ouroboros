@@ -1,4 +1,7 @@
+import { Client } from "pg";
+
 import { ApiHarness } from "../../testing/harness.fixture";
+import { integrationDatabaseUrl } from "../../testing/integration.fixture";
 import { MASTER_WRAPPER_ID } from "./master.key.wrapper";
 import { VaultRotation } from "./vault.rotation";
 import { VaultService } from "./vault.service";
@@ -79,6 +82,30 @@ describe("the credential vault, against a migrated database", () => {
    * @param organizationId - The workspace.
    * @returns Its rows, oldest version first.
    */
+  /**
+   * Wait until this many backends are blocked on a lock — the staged rotations, queued behind
+   * the row lock the test holds.
+   *
+   * @param count - How many waiting backends to wait for.
+   * @throws {Error} When fewer are waiting after five seconds, which would mean the race was
+   *   never run.
+   */
+  async function waitForLockWaits(count: number): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const { rows } = await api.sql.query<{ count: string }>(
+        `select count(*) from pg_stat_activity where wait_event_type = 'Lock'`,
+      );
+
+      if (Number(rows[0].count) >= count) {
+        return;
+      }
+
+      await new Promise((settle) => setTimeout(settle, 50));
+    }
+
+    throw new Error(`Fewer than ${count} rotations ever waited on the active key's lock.`);
+  }
+
   async function keyRows(organizationId: string): Promise<KeyRow[]> {
     const { rows } = await api.sql.query<KeyRow>(
       `select version, sealed_dek, wrapper, status, rotated_at, updated_at
@@ -202,13 +229,37 @@ describe("the credential vault, against a migrated database", () => {
       // two active versions would split the workspace's ciphertext across two keys with
       // nothing recording which. A rotation that lost the race did not happen, and its caller
       // is told so.
+      //
+      // The race is staged, not hoped for (#2156): fired side by side, the two calls sometimes
+      // ran one after the other — and two rotations in a row both rightly succeed. A third
+      // connection holds the active row's lock until both rotations are queued behind it, so
+      // they really overlap.
       const organizationId = await workspace();
       await vault.encryptText(organizationId, RECORD, SECRET);
+      const holder = new Client({ connectionString: integrationDatabaseUrl() });
+      await holder.connect();
 
-      const outcomes = await Promise.allSettled([
-        vault.rotate(organizationId),
-        vault.rotate(organizationId),
-      ]);
+      let outcomes: PromiseSettledResult<number>[];
+
+      try {
+        await holder.query("begin");
+        await holder.query(
+          `select version from ouroboros.tenant_keys
+            where organization_id = $1 and status = 'active' for update`,
+          [organizationId],
+        );
+
+        const racing = Promise.allSettled([
+          vault.rotate(organizationId),
+          vault.rotate(organizationId),
+        ]);
+
+        await waitForLockWaits(2);
+        await holder.query("commit");
+        outcomes = await racing;
+      } finally {
+        await holder.end();
+      }
 
       expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
 

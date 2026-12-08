@@ -46,6 +46,10 @@ describe("template instantiation, against a migrated database", () => {
   beforeAll(async () => {
     engine = await startEngineStub();
     api = await ApiHarness.start({ OURO_ENGINE_URL: engine.url });
+    // Start from what `shipTemplates` puts back, whichever suite ran before this one (#2156). A
+    // freshly migrated database also holds V156/V157's later template versions, so this suite
+    // went red when it ran first on a new container — as it may in any shard.
+    await api.truncate();
   });
 
   // The last truncate emptied `workflow_templates`; later suites read V068's rows as shipped.

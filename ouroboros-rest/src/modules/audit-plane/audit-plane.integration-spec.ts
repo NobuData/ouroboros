@@ -128,22 +128,41 @@ describe("the audit plane", () => {
     return rows[0].id;
   }
 
-  /** Today in UTC at a wall-clock time. */
-  function todayAt(hours: number, minutes: number): Date {
+  /**
+   * A UTC wall-clock time, today or some days from it.
+   *
+   * @param hours - The UTC hour.
+   * @param minutes - The minute.
+   * @param dayOffset - Days from today: 0 is today, -1 yesterday.
+   * @returns That instant.
+   */
+  function todayAt(hours: number, minutes: number, dayOffset = 0): Date {
     const now = new Date();
     return new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hours, minutes),
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() + dayOffset,
+        hours,
+        minutes,
+      ),
     );
   }
 
-  /** Mockup 17's five events, planted as their writers store them. */
-  async function plantMockup(): Promise<void> {
+  /**
+   * Mockup 17's five events, planted as their writers store them.
+   *
+   * @param dayOffset - The day they happened on, from today. A suite that needs them all in the
+   *   past whatever the hour plants them yesterday (-1): today's 14:31 is still ahead before
+   *   then, and the export clamps its range to the request's instant (#2156).
+   */
+  async function plantMockup(dayOffset = 0): Promise<void> {
     await plant({
       actorService: "ouroboros-app",
       action: "pr_revision.pushed",
       subjectType: "pr_revision",
       detail: { pr_number: 514, revision: 2, head_sha: "b7e41d0" },
-      at: todayAt(14, 31),
+      at: todayAt(14, 31, dayOffset),
     });
     await plant({
       actorId: ken.id,
@@ -151,7 +170,7 @@ describe("the audit plane", () => {
       subjectType: "provider_connection",
       subjectId: "5eed000c-0000-4000-8000-000000000001",
       detail: { kind: "anthropic", outcome: "success" },
-      at: todayAt(14, 12),
+      at: todayAt(14, 12, dayOffset),
     });
     await plant({
       actorId: ken.id,
@@ -159,7 +178,7 @@ describe("the audit plane", () => {
       subjectType: "org_policy",
       subjectId: workspace.id,
       detail: { version: 7, changes: "auto_merge:enabled" },
-      at: todayAt(13, 48),
+      at: todayAt(13, 48, dayOffset),
     });
     await plant({
       actorId: maya.id,
@@ -167,14 +186,14 @@ describe("the audit plane", () => {
       subjectType: "run",
       subjectId: "5eed0010-0000-4000-8000-000000000471",
       detail: { pr_number: 509, run_id: "5eed0010-0000-4000-8000-000000000471" },
-      at: todayAt(13, 22),
+      at: todayAt(13, 22, dayOffset),
     });
     await plant({
       action: "runner.marked_offline",
       subjectType: "runner",
       subjectId: "5eed0025-0000-4000-8000-000000000003",
       detail: { runner: "forge-03" },
-      at: todayAt(12, 4),
+      at: todayAt(12, 4, dayOffset),
     });
   }
 
@@ -341,7 +360,7 @@ describe("the audit plane", () => {
   });
 
   describe("export", () => {
-    beforeEach(plantMockup);
+    beforeEach(() => plantMockup(-1));
 
     it("streams the filtered view as CSV, row for row, and audits the export with its count", async () => {
       const from = new Date(Date.now() - 2 * DAY_MS).toISOString();

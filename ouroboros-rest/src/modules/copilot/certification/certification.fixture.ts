@@ -25,6 +25,7 @@ import {
   type Workspace,
 } from "../../../testing/harness.fixture";
 import { memberOf, SEEDED_WORKSPACE_SLUG } from "../../../testing/registry.seed.fixture";
+import { MAX_RUN_SUPERVISOR_TICK_SECONDS } from "../../config/configuration";
 import { SCHEMA_NAME } from "../../db/schema";
 import { PinnedCommitReader, type PinnedCommit } from "../../dry-runs/dry-runs.commit";
 import { DryRunRunner } from "../../dry-runs/dry-runs.runner";
@@ -172,9 +173,17 @@ export function ofKind<K extends CopilotStreamEvent["kind"]>(
  */
 export async function startCopilotStage(): Promise<CopilotStage> {
   const engine = await startScriptedEngine(ENGINE_STUB_SECRET);
-  const api = await ApiHarness.start({ OURO_ENGINE_URL: engine.url }, [
-    { provide: PinnedCommitReader, useValue: { pin: () => Promise.resolve(PINNED) } },
-  ]);
+  const api = await ApiHarness.start(
+    {
+      OURO_ENGINE_URL: engine.url,
+      // The run supervisor's longest tick, so it stays quiet for a suite's length (#2156). The
+      // seeded workspace holds live runs that never started; at the default five seconds the
+      // supervisor resubmitted them to this engine mid-suite — `POST /v0/runs/:id/execute`, a
+      // stray to every suite that asserts the copilot called nothing else.
+      OURO_RUN_SUPERVISOR_TICK_SECONDS: String(MAX_RUN_SUPERVISOR_TICK_SECONDS),
+    },
+    [{ provide: PinnedCommitReader, useValue: { pin: () => Promise.resolve(PINNED) } }],
+  );
 
   try {
     return await stageOver(api, engine);
