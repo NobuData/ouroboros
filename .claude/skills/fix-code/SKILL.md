@@ -59,27 +59,11 @@ Work through each fix request from the consolidated list:
 
 ## Phase 4: Build and test
 
-From the **repository root**, run the project's standard checks:
-
-### Build
-
-```bash
-yarn build
-```
-
-Run any package-specific builds required by workspace rules.
-
-### Test
-
-```bash
-yarn test
-```
-
-Run any package-specific tests that the changes touch.
+Build and test **each module the fixes touched**, from that module's directory, with the commands **AGENTS.md** and the `implement` skill's Phase 5 name for it (including its resource budget). Never run the root `yarn build` or `yarn test`: the root run builds and tests every module at once and exhausts the machine.
 
 - If builds or tests fail, **fix the failures** before proceeding.
 - Re-run build and test until both pass cleanly.
-- Test all code, not just changes, so regressions are caught.
+- Test the whole of each touched module, not just the changes, so regressions are caught.
 
 ## Phase 5: Commit and push
 

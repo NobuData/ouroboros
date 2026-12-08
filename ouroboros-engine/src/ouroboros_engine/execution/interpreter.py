@@ -116,6 +116,7 @@ from ouroboros_engine.execution.review import (
     pull_request_diff,
     review_data,
 )
+from ouroboros_engine.execution.skill_preamble import open_question
 from ouroboros_engine.execution.skills import (
     ResolvedSkill,
     SkillUnavailableError,
@@ -684,6 +685,10 @@ class Interpreter:
                 if change_set.needs_human:
                     await self._halt(run, node, attempt, change_set)
                     return None
+                question = self._question(run, config, outcome, bool(files))
+                if question is not None:
+                    await self._ask(run, node, attempt, question)
+                    return None
             if run.reviewing and outcome.status == "completed":
                 outcome = await self._collect_review(run, node, config, attempt)
             if run.fixing and outcome.status == "completed":
@@ -722,6 +727,65 @@ class Interpreter:
         """
         await run.reporter.transition(node.id, "failed", attempt, tolerate_invalid=True)
         await self._end(run, "needs_human", halt_reason(change_set), node.id)
+
+    @staticmethod
+    def _question(
+        run: _Run, config: LlmConfig, outcome: StageOutcome, changed: bool
+    ) -> str | None:
+        """The open question a skill-mode stage handed to a person instead of a change (#2157).
+
+        The engine's preamble (:mod:`~ouroboros_engine.execution.skill_preamble`) tells a
+        skill-mode stage to make no edits and end with an ``OPEN QUESTION:`` line when it
+        cannot go on without a person. A review run is left out: it never edits, and its
+        answer is read by its own output contract.
+
+        Args:
+            run: The execution, with the attempt's model turns.
+            config: The stage's config.
+            outcome: How the attempt ended.
+            changed: Whether the working tree differs from the run's base commit.
+
+        Returns:
+            The question, or ``None`` when the stage is not in skill mode, did not complete,
+            changed something, or asked nothing.
+        """
+        if (
+            config.mode != "skill"
+            or outcome.status != "completed"
+            or changed
+            or run.reviewing
+        ):
+            return None
+        return open_question(run.turns)
+
+    async def _ask(
+        self, run: _Run, node: WorkflowNode, attempt: int, question: str
+    ) -> None:
+        """Stop the run for a person: the stage asked a question and changed nothing (#2157).
+
+        The question is written to the transcript whole and leads the finish reason, which
+        becomes the Needs-you card's — so the run ends ``needs_human`` with it rather than
+        building a branch with nothing pushed (``build_branch_unpublished``).
+
+        Args:
+            run: The execution.
+            node: The stage.
+            attempt: The attempt that asked.
+            question: What it asked.
+        """
+        await run.reporter.note(
+            node.id,
+            attempt,
+            f"Open question for a person: {question}",
+            payload={"openQuestion": question},
+        )
+        await run.reporter.transition(node.id, "failed", attempt, tolerate_invalid=True)
+        await self._end(
+            run,
+            "needs_human",
+            f"Stage `{node.id}` asks, and changed nothing: {question}",
+            node.id,
+        )
 
     async def _attempt(
         self,

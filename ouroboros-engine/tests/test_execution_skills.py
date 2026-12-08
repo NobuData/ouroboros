@@ -22,6 +22,7 @@ from execution_fakes import (
     FakeControl,
     Recording,
     chain,
+    infra,
     llm,
     never,
     term,
@@ -31,13 +32,14 @@ from ouroboros_engine.code.clones import CloneStore
 from ouroboros_engine.control_plane.execution import StartedSkill
 from ouroboros_engine.execution.interpreter import Interpreter
 from ouroboros_engine.execution.registry import ExecutorRegistry
+from ouroboros_engine.execution.skill_preamble import skill_preamble
 from ouroboros_engine.execution.skills import (
     SkillUnavailableError,
     resolve_skill,
     strip_frontmatter,
 )
 from ouroboros_engine.execution.workspace import RunWorkspaces
-from stage_executor_fakes import Say, Script
+from stage_executor_fakes import Call, Say, Script, Step
 
 MB = 1024 * 1024
 
@@ -140,14 +142,23 @@ def test_frontmatter_is_stripped_and_a_bare_body_is_kept() -> None:
 class Bench:
     """One interpreter over a fake control plane and the fixture repository."""
 
-    def __init__(self, tmp_path: Path, seeded: SeededRepo, doc: dict[str, Any]) -> None:
-        """Build it over ``doc``, with one native executor that says it is done."""
+    def __init__(
+        self,
+        tmp_path: Path,
+        seeded: SeededRepo,
+        doc: dict[str, Any],
+        steps: list[Step] | None = None,
+    ) -> None:
+        """Build it over ``doc``, with one native executor playing ``steps``.
+
+        With no ``steps``, the executor says it is done.
+        """
         clones = CloneStore(tmp_path / "clones", allow_local=True)
         workspaces = RunWorkspaces(
             tmp_path / "runs", clones, max_bytes=64 * MB, disk_free=lambda _p: 1024 * MB
         )
         self.control = FakeControl(doc, remote=str(seeded.path))
-        self.executor = Recording(Script([Say("Done.")]))
+        self.executor = Recording(Script(steps or [Say("Done.")]))
         registry = ExecutorRegistry()
         registry.register("native", Executors(self.executor))
         self.interpreter = Interpreter(
@@ -192,7 +203,9 @@ def test_a_skill_mode_stage_runs_the_repositorys_copy_and_reports_it(
     control = bench.run()
 
     prompt = bench.executor.contexts[0].prompt
-    assert prompt.startswith('<skill name="implement">\n# Implement')
+    assert prompt.startswith(
+        f'{skill_preamble()}\n\n<skill name="implement">\n# Implement'
+    )
     assert "The repository's procedure." in prompt
     assert "Shipped." not in prompt
     assert prompt.index("</skill>") < prompt.index("Do the implement stage.")
@@ -213,7 +226,7 @@ def test_a_skill_mode_stage_falls_back_to_the_registry_copy(
     control = bench.run()
 
     assert bench.executor.contexts[0].prompt.startswith(
-        '<skill name="implement">\nShipped.\n</skill>'
+        f'{skill_preamble()}\n\n<skill name="implement">\nShipped.\n</skill>'
     )
     skill = _active(control).skill
     assert (skill.source, skill.version) == ("registry", 4)
@@ -241,7 +254,93 @@ def test_a_prompt_mode_stage_reports_no_skill(
     control = bench.run()
 
     assert _active(control).skill is None
-    assert not bench.executor.contexts[0].prompt.startswith("<skill")
+    prompt = bench.executor.contexts[0].prompt
+    assert not prompt.startswith("<skill")
+    assert "<engine>" not in prompt
+
+
+# --- an open question instead of a change (#2157) -------------------------------------------
+
+ASKS = "I made no edits.\n\nOPEN QUESTION: Should `retries` default to 3 or 5?"
+BUILT = chain(
+    trigger(),
+    llm("implement", skill="implement"),
+    infra("build"),
+    term("done", "open_pr_automerge"),
+)
+
+
+def _registry_bench(
+    tmp_path: Path, seeded: SeededRepo, doc: dict[str, Any], steps: list[Step]
+) -> Bench:
+    """A bench whose stage runs the workspace's published implement skill."""
+    bench = Bench(tmp_path, seeded, doc, steps)
+    bench.control.skills = [{"slug": "implement", "version": 4, "body": "Shipped."}]
+    return bench
+
+
+def test_a_skill_stage_that_asks_and_changes_nothing_ends_needs_human_with_the_question(
+    tmp_path: Path, seeded: SeededRepo
+) -> None:
+    bench = _registry_bench(tmp_path, seeded, BUILT, [Say(ASKS)])
+
+    control = bench.run()
+
+    finished = control.bodies("finish")[-1]
+    assert finished.outcome == "needs_human"
+    assert finished.reason == (
+        "Stage `implement` asks, and changed nothing: Should `retries` default to 3 or 5?"
+    )
+    assert "build_branch_unpublished" not in finished.reason
+    assert ("implement", "failed", 1) in control.transitions()
+    assert not [t for t in control.transitions() if t[0] == "build"]
+    notes = [
+        event
+        for batch in control.bodies("events")
+        for event in batch.events
+        if event.payload and "openQuestion" in event.payload
+    ]
+    assert [note.body for note in notes] == [
+        "Open question for a person: Should `retries` default to 3 or 5?"
+    ]
+
+
+def test_a_skill_stage_that_asks_but_changed_files_goes_on_to_its_build(
+    tmp_path: Path, seeded: SeededRepo
+) -> None:
+    steps: list[Step] = [Call("write_file", "a.md", "a\n"), Say(ASKS)]
+    bench = _registry_bench(tmp_path, seeded, BUILT, steps)
+
+    control = bench.run()
+
+    assert ("implement", "succeeded", 1) in control.transitions()
+    assert ("build", "active", 1) in control.transitions()
+    assert control.bodies("finish")[-1].reason.startswith("build_branch_unpublished")
+
+
+def test_a_skill_stage_that_changes_nothing_and_asks_nothing_is_not_held(
+    tmp_path: Path, seeded: SeededRepo
+) -> None:
+    bench = _registry_bench(tmp_path, seeded, BUILT, [Say("Done.")])
+
+    control = bench.run()
+
+    assert ("implement", "succeeded", 1) in control.transitions()
+    assert control.bodies("finish")[-1].reason.startswith("build_branch_unpublished")
+
+
+def test_a_prompt_mode_stage_that_asks_is_not_read_for_a_question(
+    tmp_path: Path, seeded: SeededRepo
+) -> None:
+    doc = chain(
+        trigger(), llm("implement"), infra("build"), term("done", "back_to_queue")
+    )
+    bench = Bench(tmp_path, seeded, doc, [Say(ASKS)])
+
+    control = bench.run()
+
+    assert ("implement", "succeeded", 1) in control.transitions()
+    assert control.bodies("finish")[-1].outcome != "needs_human"
 
 
 # --- a run about a pull request (#2145) -----------------------------------------------------
@@ -328,7 +427,7 @@ def test_a_skill_only_the_pull_request_adds_is_never_read_from_it(
     control = bench.run()
 
     assert bench.executor.contexts[0].prompt.startswith(
-        '<skill name="implement">\nShipped.\n</skill>'
+        f'{skill_preamble()}\n\n<skill name="implement">\nShipped.\n</skill>'
     )
     assert "approve" not in bench.executor.contexts[0].prompt
     skill = _active(control).skill
