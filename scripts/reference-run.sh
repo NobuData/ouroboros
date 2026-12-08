@@ -6,7 +6,7 @@
 # would — through the REST API — and runs the loop once on one issue of a repository you name:
 #
 #   compose up (no seed) ─▶ owner + workspace ─▶ GitHub token · source · repository · sync
-#   ─▶ provider key ─▶ routes ─▶ runner in pool-a ─▶ publish live-slice ─▶ dry-run on
+#   ─▶ provider key ─▶ routes ─▶ issue sized ─▶ runner in pool-a ─▶ publish live-slice ─▶ dry-run on
 #   ─▶ readiness ─▶ "cap: $2.00 — continue? [y/N]" ─▶ queue + confirm ─▶ wait ─▶ export
 #
 # and writes what happened to an export directory:
@@ -277,27 +277,9 @@ api POST "/api/v1/sources/$SOURCE_ID/sync" "$work/empty.json"
 expect_ok 'syncing the source'
 say "connected $REPO"
 
-# The backlog mirror, then the issue, sized: the queue pins only a sized issue.
+# The backlog mirror. Its issues stay unsized until the routes below exist.
 api POST /api/v1/backlog/sync "$work/empty.json"
 case $code in 2?? | 409) ;; *) expect_ok 'syncing the backlog' ;; esac
-deadline=$(($(date +%s) + 300))
-ISSUE_ID=''
-asked=0
-while :; do
-  api GET "/api/v1/backlog?repo=$REPO&limit=100"
-  if [ "$code" = 200 ]; then
-    ISSUE_ID=$(js "(d.items.find((i) => i.number === $ISSUE) || {}).id" "$work/body")
-    sizing=$(js "(d.items.find((i) => i.number === $ISSUE) || {}).sizingStatus" "$work/body")
-    [ "$sizing" = sized ] && break
-    if [ -n "$ISSUE_ID" ] && [ "$asked" = 0 ] && [ "$sizing" = unsized ]; then
-      api POST "/api/v1/backlog/$ISSUE_ID/estimate" "$work/empty.json"
-      asked=1
-    fi
-  fi
-  [ "$(date +%s)" -lt "$deadline" ] || die "issue #$ISSUE of $REPO was not mirrored and sized within 5 minutes"
-  sleep 5
-done
-say "issue #$ISSUE is mirrored and sized"
 
 # --- 4. the provider key ---------------------------------------------------------------------------
 if [ "$FIXTURE" = 1 ]; then
@@ -327,12 +309,13 @@ expect_ok 'testing the provider connection'
 say 'connected the provider'
 
 # --- 5. routes: the two task kinds, their aliases and routes, with the cap -----------------------
-# A new workspace has no `plan` or `implement` task kind, and no route creates one.
+# A new workspace has `implement` (V165) but no `plan` task kind, and no route creates one. The
+# conflict names its arbiter: the table's sort-order key is deferrable and cannot be one.
 psql_q "
   insert into ouroboros.task_kinds (organization_id, name, description, sort_order)
     values ('$ORG_ID', 'plan', 'The live slice''s plan stage.', 1),
            ('$ORG_ID', 'implement', 'The live slice''s implement stage.', 2)
-    on conflict do nothing;" > /dev/null
+    on conflict (organization_id, name) do nothing;" > /dev/null
 for pair in "slice-planner:$PLANNER_MODEL" "slice-coder:$CODER_MODEL"; do
   printf '{"alias":"%s","connectionId":"%s","modelId":"%s"}\n' "${pair%%:*}" "$CONNECTION_ID" "${pair#*:}" > "$work/alias.json"
   api POST /api/v1/registry/aliases "$work/alias.json"
@@ -345,6 +328,27 @@ for pair in plan:slice-planner implement:slice-coder; do
   expect_ok "routing ${pair%%:*}"
 done
 say 'routed plan and implement'
+
+# The issue, sized: the queue pins only a sized issue, and sizing needs the routes above — saving
+# them sizes the waiting issues (#2160).
+deadline=$(($(date +%s) + 300))
+ISSUE_ID=''
+asked=0
+while :; do
+  api GET "/api/v1/backlog?repo=$REPO&limit=100"
+  if [ "$code" = 200 ]; then
+    ISSUE_ID=$(js "(d.items.find((i) => i.number === $ISSUE) || {}).id" "$work/body")
+    sizing=$(js "(d.items.find((i) => i.number === $ISSUE) || {}).sizingStatus" "$work/body")
+    [ "$sizing" = sized ] && break
+    if [ -n "$ISSUE_ID" ] && [ "$asked" = 0 ] && [ "$sizing" = unsized ]; then
+      api POST "/api/v1/backlog/$ISSUE_ID/estimate" "$work/empty.json"
+      asked=1
+    fi
+  fi
+  [ "$(date +%s)" -lt "$deadline" ] || die "issue #$ISSUE of $REPO was not mirrored and sized within 5 minutes"
+  sleep 5
+done
+say "issue #$ISSUE is mirrored and sized"
 
 # --- 6. the build machine --------------------------------------------------------------------------
 printf '{"name":"%s","executor":"shell"}\n' "$POOL" > "$work/pool.json"

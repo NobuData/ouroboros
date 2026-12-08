@@ -69,7 +69,7 @@ Each row shows the issue, its labels and four columns:
 
 | Status | Meaning |
 | --- | --- |
-| **unsized** | Mirrored, but not picked up by the estimator yet |
+| **unsized** | Mirrored, but not sized yet — either waiting for the estimator, or [sizing has no model route](#sizing-needs-a-model-route) |
 | **estimating…** | Being sized right now; the row fills in when it is done |
 | **sized** | Sized with enough confidence to queue |
 | **needs human** | The estimator was not confident enough, or produced no estimate |
@@ -93,6 +93,21 @@ The panel shows the issue's description and an **AI Work Breakdown**:
 The **Estimation trace** at the bottom says which estimator sized the issue and when (for
 example **sized by llama3.1:8b · 2m ago**), and which signals it used. Each re-estimate is
 kept as a new version beside the last, shown as **v2**, **v3** and so on.
+
+### Sizing needs a model route
+
+An estimate names the model the issue would run on, so the workspace needs a route for the
+`implement` or `docs` task kind under [Model routing](./models.mdx#routing-a-task-kind-that-has-no-route).
+Every workspace has both task kinds; neither has a route until you add one, and adding one needs a
+[connected provider](../administration/providers.mdx).
+
+While neither has a route, every issue stays **unsized**, and the **Issues** screen says so above
+the backlog — *No model route for implement or docs, so issues stay unsized.* — with
+**Open Model routing →**. The detail panel of an unsized issue reads
+**Not sized: no model route**.
+
+You don't need to press anything afterwards: saving a route sizes the issues that were waiting.
+Setting up the route before you connect the source avoids the wait altogether.
 
 ### Which model sizes your issues
 

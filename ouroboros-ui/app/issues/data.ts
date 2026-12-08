@@ -57,7 +57,9 @@ import type { Workspace } from "@/app/api/access";
 import { type BacklogListing, type BacklogQuery, backlog } from "@/app/api/backlog";
 import { enabledRepos, readEnablement } from "@/app/api/enablement";
 import { type Reading, attempt } from "@/app/api/reading";
+import { routing } from "@/app/api/routing";
 
+import { estimationRouteMissing } from "./estimation-route";
 import type { BacklogFilter } from "./filter";
 import { FIRST_PAGE, pageQuery } from "./paging";
 import { type BacklogCounts, type IssuesReadings, backlogCounts } from "./view";
@@ -106,11 +108,12 @@ export async function readIssues(
   now: () => number = Date.now,
 ): Promise<IssuesReadings> {
   const readAt = now();
-  const [view, scope, repos, sync] = await Promise.all([
+  const [view, scope, repos, sync, matrix] = await Promise.all([
     attempt(() => backlog.list(pageQuery(filter, page))),
     attempt(() => backlog.list(SCOPE_QUERY)),
     attempt(async () => enabledRepos(await readEnablement(access.membership.id))),
     attempt(() => backlog.status()),
+    attempt(() => routing.matrix()),
   ]);
 
   return {
@@ -119,6 +122,7 @@ export async function readIssues(
     repos,
     listing: view,
     sync,
+    routeMissing: estimationRouteMissing(matrix),
     readAt,
   };
 }

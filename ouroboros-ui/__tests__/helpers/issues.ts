@@ -346,6 +346,7 @@ export function issuesReadings(over: Partial<IssuesReadings> = {}): IssuesReadin
     repos: LISTED,
     listing: paged(),
     sync: SYNCED,
+    routeMissing: false,
     readAt: READ_AT,
     ...over,
   };

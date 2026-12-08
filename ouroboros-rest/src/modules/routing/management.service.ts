@@ -42,7 +42,7 @@
  * audit trail must not permit.
  */
 
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 
 import { DatabaseService } from "../db/db.service";
 import type { EscalationThen, EscalationWhen } from "../db/schema";
@@ -82,6 +82,7 @@ import {
   isRuleTargetMissing,
   routeSaveInvalid,
 } from "./routing.errors";
+import { RouteSaveListeners } from "./route.listeners";
 import { RoutingRepository } from "./routing.repository";
 import { RoutingStatsService } from "./stats.service";
 import { targetAlias, targetTaskKind } from "./rules";
@@ -126,12 +127,15 @@ export class RoutingManagementService {
    *   over `token_usage`. The matrix's two numeric columns and the spend card are measured
    *   there and only there, so this service composes them rather than computing them: a second
    *   opinion about what a kind of work costs is a page whose columns disagree with its card.
+   * @param listeners - Told after a save that changed something commits (FS.4, #2160). Absent in
+   *   a context without it, where nothing is told.
    */
   constructor(
     private readonly database: DatabaseService,
     private readonly routing: RoutingRepository,
     private readonly management: RoutingManagementRepository,
     private readonly stats: RoutingStatsService,
+    @Optional() private readonly listeners?: RouteSaveListeners,
   ) {}
 
   /**
@@ -300,6 +304,11 @@ export class RoutingManagementService {
 
             return this.management.recordRevision(trx, organizationId, actorId, diff);
           });
+
+    // After the commit, and only when something changed (FS.4, #2160).
+    if (revisionId !== null) {
+      this.listeners?.emit(organizationId);
+    }
 
     return {
       revisionId,

@@ -1432,6 +1432,18 @@ select pg_temp.must_hold(
    ) as per_workspace),
   'every workspace has the estimate task kind (V144)');
 
+-- …and one each of `implement` and `docs` (V165, #2160): the kinds the estimator reads routes
+-- for, so every workspace can create them on Model routing.
+select pg_temp.must_hold(
+  (select bool_and(implement_kinds = 1 and docs_kinds = 1) from (
+     select count(kind.id) filter (where kind.name = 'implement') as implement_kinds,
+            count(kind.id) filter (where kind.name = 'docs') as docs_kinds
+       from ouroboros.organization org
+       left join ouroboros.task_kinds kind on kind.organization_id = org."id"
+      group by org."id"
+   ) as per_workspace),
+  'every workspace has the implement and docs task kinds (V165)');
+
 select pg_temp.must_hold(
   (select sort_order = 2 and description = 'Size effort XS–XL before queueing'
      from ouroboros.task_kinds kind
@@ -1635,9 +1647,9 @@ select pg_temp.must_hold(
      select 1 from ouroboros.task_kinds k
        join ouroboros.organization o on o."id" = k.organization_id
       where o."slug" in ('kensuenobu', 'acme-labs')
-        -- V142's copilot kind and V144's estimate kind are every workspace's; neither has a
-        -- route here (#1748, #123).
-        and k.name not in ('copilot-workflow', 'estimate')
+        -- V142's copilot kind, V144's estimate kind and V165's implement and docs kinds are
+        -- every workspace's; none has a route here (#1748, #123, #2160).
+        and k.name not in ('copilot-workflow', 'estimate', 'implement', 'docs')
      union all
      select 1 from ouroboros.routes r
        join ouroboros.organization o on o."id" = r.organization_id
@@ -5678,10 +5690,10 @@ select pg_temp.must_hold(
 
 select pg_temp.must_hold(
   (select array_agg(k.name order by k.sort_order)
-          = array['plan', 'implement', 'copilot-workflow', 'estimate']
+          = array['plan', 'implement', 'copilot-workflow', 'estimate', 'docs']
      from ouroboros.task_kinds k
     where k.organization_id = '5eed009e-0000-4000-8000-000000000001'),
-  'the workspace''s kinds are the seed''s plan and implement, then V142''s and V144''s two');
+  'the workspace''s kinds are the seed''s plan and implement, then V142''s, V144''s and V165''s');
 
 select pg_temp.must_hold(
   (select array_agg(r.tag || ':' || k.name || ':' || a.alias order by r.id)

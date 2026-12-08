@@ -196,7 +196,9 @@ describe("the research estimate endpoint", () => {
   async function kind(organizationId: string, name: string, sortOrder: number): Promise<void> {
     await api.sql.query(
       `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-       values ($1, $2, $3, $4)`,
+       values ($1, $2, $3, $4)
+       on conflict (organization_id, name)
+       do update set description = excluded.description, sort_order = excluded.sort_order`,
       [organizationId, name, `Everything ${name} needs`, sortOrder],
     );
   }

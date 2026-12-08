@@ -160,7 +160,9 @@ describe("the routing management endpoints", () => {
   async function kind(organizationId: string, name: string, sortOrder: number): Promise<string> {
     const { rows } = await api.sql.query<{ id: string }>(
       `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-       values ($1, $2, $3, $4) returning id`,
+       values ($1, $2, $3, $4)
+       on conflict (organization_id, name)
+       do update set description = excluded.description, sort_order = excluded.sort_order returning id`,
       [organizationId, name, `Everything ${name} needs`, sortOrder],
     );
 
@@ -438,11 +440,13 @@ describe("the routing management endpoints", () => {
       // The spend card is present and in its zero-state rather than absent: a workspace with no
       // foundations still has a card to draw, and `localTokenShare: null` is what it says —
       // *nothing ran*, not *nothing ran locally*.
-      // Bare but for V142's copilot kind and V144's estimate kind, which every workspace has,
-      // unrouted (#1748, #123).
+      // Bare but for the kinds every workspace has, unrouted: V142's copilot kind, V144's
+      // estimate kind and V165's implement and docs (#1748, #123, #2160).
       expect(matrix.taskKinds.map((row) => [row.name, row.route])).toEqual([
         ["copilot-workflow", null],
         ["estimate", null],
+        ["implement", null],
+        ["docs", null],
       ]);
       expect(matrix.rules).toEqual([]);
       expect(matrix.spend).toMatchObject({

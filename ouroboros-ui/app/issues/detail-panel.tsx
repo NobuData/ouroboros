@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import type { BacklogIssueDetail, IssueDetail } from "@/app/api/backlog";
@@ -10,6 +11,12 @@ import { Button, Card, CardHead, Chip, EmptyState, Tag } from "@/app/ui";
 
 import { offenderLine, queuedToast } from "./bar";
 import type { DetailPollOptions } from "./detail-poll";
+import {
+  MODEL_ROUTING_HREF,
+  MODEL_ROUTING_LABEL,
+  NO_ROUTE_PANEL_NOTE,
+  NO_ROUTE_PANEL_TITLE,
+} from "./estimation-route";
 import { confirmForLive, queueUnder, reestimateIssue } from "./head-actions";
 import { HeadOutcomeLine } from "./head-outcome";
 import {
@@ -92,13 +99,21 @@ import { NOTHING_QUEUED } from "./view";
  * @param props.mayContribute Whether this reader's role may queue and re-estimate — every role
  *   but `viewer`, whose two actions are inert with the reason.
  * @param props.poll Test seams for the poll; production passes none.
+ * @param props.routeMissing Whether no model route lets an issue be sized (#2160): the unsized
+ *   state then says so and links to Model routing.
  * @returns The card.
  */
 export function DetailPanel({
   readAt,
   mayContribute,
   poll,
-}: Readonly<{ readAt: number; mayContribute: boolean; poll?: DetailPollOptions }>) {
+  routeMissing = false,
+}: Readonly<{
+  readAt: number;
+  mayContribute: boolean;
+  poll?: DetailPollOptions;
+  routeMissing?: boolean;
+}>) {
   const { detail: id, inspect } = useIssueSelection();
   const seen = useSeenRows();
   const { snapshot } = useDetailPoll(id, poll);
@@ -147,6 +162,7 @@ export function DetailPanel({
           id={id}
           mayContribute={mayContribute}
           now={now}
+          routeMissing={routeMissing}
           row={row}
           seen={seen}
         />
@@ -169,6 +185,7 @@ const TITLE_ID = "issue-panel-title";
  * @param props.seen Every row the table has drawn — what names a refusal's issue.
  * @param props.now The reader's clock, in whole seconds.
  * @param props.mayContribute Whether this reader's role may queue and re-estimate.
+ * @param props.routeMissing Whether no model route lets an issue be sized.
  * @returns The body.
  */
 function OpenIssue({
@@ -179,7 +196,9 @@ function OpenIssue({
   seen,
   now,
   mayContribute,
+  routeMissing,
 }: Readonly<{
+  routeMissing: boolean;
   id: string;
   detail: IssueDetail | null;
   error: string | null;
@@ -218,9 +237,17 @@ function OpenIssue({
       <PanelExcerpt body={issue.body} />
       <hr className="issues-panel__divider" />
 
-      {state === "unsized" && (
-        <EmptyState note={FIRST_ESTIMATE_NOTE} title={FIRST_ESTIMATE_PENDING} variant="flush" />
-      )}
+      {state === "unsized" &&
+        (routeMissing ? (
+          <>
+            <EmptyState note={NO_ROUTE_PANEL_NOTE} title={NO_ROUTE_PANEL_TITLE} variant="flush" />
+            <p className="issues-panel__note">
+              <Link href={MODEL_ROUTING_HREF}>{MODEL_ROUTING_LABEL}</Link>
+            </p>
+          </>
+        ) : (
+          <EmptyState note={FIRST_ESTIMATE_NOTE} title={FIRST_ESTIMATE_PENDING} variant="flush" />
+        ))}
       {state === "estimating" && (
         <div className="issues-panel__sizing" role="status">
           <EmptyState note={SIZING_NOW_NOTE} title={SIZING_NOW} variant="flush" />

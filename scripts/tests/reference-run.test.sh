@@ -151,7 +151,7 @@ check_equals 0 "$status" 'a run that opens its draft pull request exits zero'
 check_equals 'GET /repos/me/sample' "$(head -n 1 "$work/stub/calls")" \
   'GitHub is asked about the repository before anything else'
 check_matches "$calls" \
-  'organization/create .*settings/github-token .*api/v1/sources .*backlog/sync .*api/v1/providers .*registry/aliases .*routing/routes/plan .*farm/pools .*api/v1/workflows .*policies/dry-run .*loop/readiness.*backlog/queue .*queue/q1/confirm' \
+  'organization/create .*settings/github-token .*api/v1/sources .*backlog/sync .*api/v1/providers .*registry/aliases .*routing/routes/plan .*routing/routes/implement .*GET /api/v1/backlog\?repo=me/sample.*farm/pools .*api/v1/workflows .*policies/dry-run .*loop/readiness.*backlog/queue .*queue/q1/confirm' \
   'it sets the workspace up in order, checks readiness, then queues and confirms'
 check_contains "$work/stub/bodies" '"maxCostCentsPerRun":200' 'the routes carry the default cap'
 check_contains "$work/stub/bodies" '"workflow":"live-slice"' 'the issue is queued under live-slice'

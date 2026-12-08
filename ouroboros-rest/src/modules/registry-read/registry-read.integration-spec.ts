@@ -494,7 +494,9 @@ describe("the registry's composed read, against a migrated database", () => {
     for (const [offset, plan] of ROUTES.entries()) {
       await api.sql.query(
         `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-         values ($1, $2, $3, $4)`,
+         values ($1, $2, $3, $4)
+         on conflict (organization_id, name)
+         do update set description = excluded.description, sort_order = excluded.sort_order`,
         [workspace.id, plan.kind, `Everything ${plan.kind} needs`, offset + 1],
       );
       await route(

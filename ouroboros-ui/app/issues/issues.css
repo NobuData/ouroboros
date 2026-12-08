@@ -897,6 +897,13 @@
   font-size: var(--t-sm);
 }
 
+.issues-route {
+  margin: 0 0 var(--sp-6);
+  color: var(--ink-mut);
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
+}
+
 .issues-sync__progress {
   margin: 0 0 var(--sp-6);
   color: var(--ink-mut);

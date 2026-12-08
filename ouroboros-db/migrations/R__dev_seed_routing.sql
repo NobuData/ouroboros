@@ -352,6 +352,16 @@ on conflict do nothing;
 -- tests deletes that row, and a team with a `triage` step adds one. Nothing here is a
 -- vocabulary — V016 constrains the shape of a name, never the set of them.
 -- ---------------------------------------------------------------------------
+-- V165 gives every workspace `implement` and `docs` by trigger (#2160). The seed's own rows,
+-- with the ids its routes are written against, take their place.
+delete from ouroboros.task_kinds kind
+ using ouroboros.organization org
+ where org."slug" = 'acme-robotics' and kind.organization_id = org."id"
+   and kind.name in ('implement', 'docs')
+   and kind.id::text not like '5eed%'
+   and kind.id not in (select route.task_kind_id from ouroboros.routes route)
+   and ${ouro_dev_seed};
+
 insert into ouroboros.task_kinds (id, organization_id, name, description, sort_order)
 select ('5eed0010-0000-4000-8000-' || lpad(seed.sort_order::text, 12, '0'))::uuid,
        org."id", seed.name, seed.description, seed.sort_order

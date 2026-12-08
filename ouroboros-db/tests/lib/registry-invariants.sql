@@ -96,6 +96,9 @@ insert into ouroboros.model_aliases
   ('c5100000-0000-0000-0000-000000000002', 'org-cg5', 'gpt5-experiments',
    null, 'gpt-5.2-preview', false);
 
+-- V165 (#2160) already gave the workspace an `implement`; this fixture's own takes its place.
+delete from ouroboros.task_kinds where organization_id = 'org-cg5' and name = 'implement';
+
 insert into ouroboros.task_kinds (id, organization_id, name, description, sort_order) values
   ('c5200000-0000-0000-0000-000000000001', 'org-cg5', 'implement', 'Writes the code', 1);
 

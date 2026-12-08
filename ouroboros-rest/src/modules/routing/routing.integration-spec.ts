@@ -157,7 +157,9 @@ describe("route resolution, against a migrated database", () => {
 
       const { rows: kinds } = await client.query<{ id: string }>(
         `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-         values ($1, $2, $3, 1) returning id`,
+         values ($1, $2, $3, 1)
+         on conflict (organization_id, name)
+         do update set description = excluded.description, sort_order = excluded.sort_order returning id`,
         [organizationId, name, `Everything ${name} needs`],
       );
 

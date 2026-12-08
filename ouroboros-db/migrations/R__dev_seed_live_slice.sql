@@ -314,6 +314,16 @@ on conflict do nothing;
 
 -- The two kinds the workflow's stages inherit. `estimate` and `copilot-workflow` are V144's and
 -- V142's, given to the workspace by trigger at sort orders of 1000 and above.
+-- V165 gives every workspace `implement` and `docs` by trigger (#2160). The seed's own `implement`,
+-- with the id its route is written against, takes its place.
+delete from ouroboros.task_kinds kind
+ using ouroboros.organization org
+ where org."slug" = 'acme-live-slice' and kind.organization_id = org."id"
+   and kind.name = 'implement'
+   and kind.id::text not like '5eed%'
+   and kind.id not in (select route.task_kind_id from ouroboros.routes route)
+   and ${ouro_dev_seed};
+
 insert into ouroboros.task_kinds (id, organization_id, name, description, sort_order)
 select ('5eed00a8-0000-4000-8000-' || lpad(seed.sort_order::text, 12, '0'))::uuid,
        org."id", seed.name, seed.description, seed.sort_order

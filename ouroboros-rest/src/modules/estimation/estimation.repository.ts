@@ -263,6 +263,24 @@ export class EstimationRepository {
   }
 
   /**
+   * Every issue of a workspace that has no estimate and none in flight (FS.4, #2160).
+   *
+   * @param organizationId - The workspace.
+   * @returns Their ids, oldest first. Empty when nothing is `unsized`.
+   */
+  async unsizedIssues(organizationId: string): Promise<string[]> {
+    const rows = await this.database.db
+      .selectFrom("github_issues")
+      .select("id")
+      .where("organization_id", "=", organizationId)
+      .where("sizing_status", "=", "unsized")
+      .orderBy("number", "asc")
+      .execute();
+
+    return rows.map((row) => row.id);
+  }
+
+  /**
    * The issue read every estimation request is built from, without a `where` yet.
    *
    * The shared half of {@link issue} and {@link issueIn}, so *what an estimate is built from*

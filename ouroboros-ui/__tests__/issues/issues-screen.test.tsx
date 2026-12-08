@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MODEL_ROUTING_LABEL, NO_ROUTE_NOTICE } from "@/app/issues/estimation-route";
 import { DEFAULT_FILTER, FILTER_BAR_LABEL, REPO_LABEL } from "@/app/issues/filter";
 import { CLOSE_PANEL_LABEL, NO_ISSUE_OPEN, PANEL_TITLE, READING_ISSUE } from "@/app/issues/panel";
 import {
@@ -101,6 +102,24 @@ beforeEach(() => {
 afterEach(() => {
   window.localStorage.clear();
   resetFocusRepos();
+});
+
+describe("the missing model route (#2160)", () => {
+  it("is named over the backlog, with the way to Model routing", () => {
+    render(screenFor({ readings: issuesReadings({ routeMissing: true }) }));
+
+    expect(screen.getByText(NO_ROUTE_NOTICE, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: MODEL_ROUTING_LABEL })).toHaveAttribute(
+      "href",
+      "/models",
+    );
+  });
+
+  it("is not mentioned while sizing has a route", () => {
+    render(screenFor());
+
+    expect(screen.queryByText(NO_ROUTE_NOTICE, { exact: false })).not.toBeInTheDocument();
+  });
 });
 
 describe("the page head, on seeded data", () => {

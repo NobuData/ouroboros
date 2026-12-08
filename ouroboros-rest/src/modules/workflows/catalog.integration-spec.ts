@@ -65,12 +65,23 @@ function standardFix(): { nodes: { id: string; type: string; config: Record<stri
 }
 
 /**
- * The task kind every workspace is created with: V144's trigger seeds `estimate`, the kind the
- * issue estimator routes through (O.2, #123), after every other kind (`sort_order` 1001 or
- * later). So the matrix of a workspace this suite has seeded nothing into is not empty, and a
- * kind a case seeds is drawn before it.
+ * The task kinds every workspace is created with, as the suggestions list them: `estimate` (V144,
+ * #123), then `implement` and `docs` (V165, #2160), all after every other kind (`sort_order` 1001
+ * or later). So the matrix of a workspace this suite has seeded nothing into is not empty, and a
+ * kind a case seeds is drawn before them.
  */
-const SEEDED_KIND = "estimate";
+const CREATED_KINDS = ["estimate", "implement", "docs"];
+
+/**
+ * A workspace's task routes: the kinds a case seeded, in their order, then the created kinds the
+ * case did not seed itself (a seeded one takes the case's place).
+ *
+ * @param seeded - The kinds the case seeded.
+ * @returns What the suggestions should list.
+ */
+function routesAfter(...seeded: string[]): string[] {
+  return [...seeded, ...CREATED_KINDS.filter((kind) => !seeded.includes(kind))];
+}
 
 /**
  * The task kinds a definition's stages inherit their routing from, each once, in order.
@@ -166,7 +177,9 @@ describe("the stage catalog, against a migrated database", () => {
     for (const [index, name] of names.entries()) {
       await api.sql.query(
         `insert into ${SCHEMA_NAME}.task_kinds (organization_id, name, description, sort_order)
-         values ($1, $2, $3, $4)`,
+         values ($1, $2, $3, $4)
+         on conflict (organization_id, name)
+         do update set description = excluded.description, sort_order = excluded.sort_order`,
         [organizationId, name, `The ${name} kind of work.`, from + index],
       );
     }
@@ -286,14 +299,14 @@ describe("the stage catalog, against a migrated database", () => {
 
       expect((await catalog(place.owner, place)).suggestions).toEqual({
         skills: SKILLS,
-        taskRoutes: ["implement", "analyze", "review", SEEDED_KIND],
+        taskRoutes: routesAfter("implement", "analyze", "review"),
       });
     });
 
-    it("suggest only the kind every workspace is created with, before routing is seeded", async () => {
+    it("suggest only the kinds every workspace is created with, before routing is seeded", async () => {
       const place = await bench();
 
-      expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual([SEEDED_KIND]);
+      expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual(CREATED_KINDS);
     });
 
     it("never carry another workspace's task kinds", async () => {
@@ -302,15 +315,12 @@ describe("the stage catalog, against a migrated database", () => {
       await seedTaskKinds(first.id, ["analyze"]);
       await seedTaskKinds(second.id, ["docs", "commit-msg"]);
 
-      expect((await catalog(first.owner, first)).suggestions.taskRoutes).toEqual([
-        "analyze",
-        SEEDED_KIND,
-      ]);
-      expect((await catalog(second.owner, second)).suggestions.taskRoutes).toEqual([
-        "docs",
-        "commit-msg",
-        SEEDED_KIND,
-      ]);
+      expect((await catalog(first.owner, first)).suggestions.taskRoutes).toEqual(
+        routesAfter("analyze"),
+      );
+      expect((await catalog(second.owner, second)).suggestions.taskRoutes).toEqual(
+        routesAfter("docs", "commit-msg"),
+      );
     });
 
     it("never carry a draft skill, nor one with nothing published (#410)", async () => {
@@ -332,11 +342,9 @@ describe("the stage catalog, against a migrated database", () => {
 
       await seedTaskKinds(place.id, ["docs"], 2);
 
-      expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual([
-        "analyze",
-        "docs",
-        SEEDED_KIND,
-      ]);
+      expect((await catalog(place.owner, place)).suggestions.taskRoutes).toEqual(
+        routesAfter("analyze", "docs"),
+      );
     });
   });
 
@@ -526,12 +534,11 @@ describe("the stage catalog, against a migrated database", () => {
 
       const table = await codeSymbols(first.owner, first);
 
-      expect(offered(table, "route.task")).toEqual(["implement", "analyze", SEEDED_KIND]);
+      expect(offered(table, "route.task")).toEqual(routesAfter("implement", "analyze"));
       expect(offered(table, "stage.llm.skill")).toEqual(SKILLS);
-      expect(offered(await codeSymbols(second.owner, second), "route.task")).toEqual([
-        "docs",
-        SEEDED_KIND,
-      ]);
+      expect(offered(await codeSymbols(second.owner, second), "route.task")).toEqual(
+        routesAfter("docs"),
+      );
       // By slug, as the registry lists them.
       expect(offered(await codeSymbols(second.owner, second), "stage.llm.skill")).toEqual([
         "repo-map",

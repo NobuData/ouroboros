@@ -68,8 +68,10 @@ are defined.
 ### Routing a task kind that has no route
 
 A task kind can be in the matrix with no route yet — its **Primary model** cell is empty. Every
-workspace has two from the start:
+workspace has four from the start:
 
+- `implement` and `docs`, the task kinds your loops and the estimator use. Until one of them has a
+  route, [issues stay unsized](./issues.mdx#sizing-needs-a-model-route).
 - `copilot-workflow`, the task kind the [Workflow Copilot](./workflows/copilot.mdx) replies
   through. Until it has a route, the Copilot cannot reply.
 - `estimate`, the task kind your [issues are sized](./issues.mdx#which-model-sizes-your-issues)
