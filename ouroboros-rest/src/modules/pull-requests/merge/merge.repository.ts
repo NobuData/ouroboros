@@ -33,7 +33,6 @@
 import { Injectable } from "@nestjs/common";
 import { sql, type Transaction } from "kysely";
 
-import { enqueueLoopFinished } from "../../chat/chat.outbox";
 import { DatabaseService } from "../../db/db.service";
 import type {
   Database,
@@ -50,7 +49,7 @@ import { rolesFrom } from "../../tenancy/organization.repository";
 import { readSpendTotals, type SpendTotals } from "../../runs/run.spend";
 import type { MergePlanChanges } from "./merge.edit";
 import type { SummaryGate } from "./merge.evidence";
-import { RUN_EVENT_COLUMNS, enqueueRunEvent } from "../../webhooks/webhook.run-events";
+import { finalizeMergedRun } from "../run-merged";
 import type { RecheckGates, RecheckRevision } from "./merge.recheck";
 
 /** A PR as the executor reads it. */
@@ -752,26 +751,8 @@ class PgMergeTransaction implements MergeTransaction {
   }
 
   /** @inheritdoc */
-  async finalizeRun(organizationId: string, runId: string, prNumber: number): Promise<boolean> {
-    const merged = await this.trx
-      .updateTable("runs")
-      .set({ status: "merged", finished_at: sql<Date>`now()`, pr_number: prNumber })
-      .where("id", "=", runId)
-      .where("organization_id", "=", organizationId)
-      // A run that already finished keeps its outcome.
-      .where("finished_at", "is", null)
-      .returning(RUN_EVENT_COLUMNS)
-      .executeTakeFirst();
-
-    if (merged === undefined) return false;
-
-    // `run.merged` and `pr.merged` for the webhook pipeline (#487), in the merge's transaction.
-    await enqueueRunEvent(this.trx, "merged", merged);
-    // And the *loop finished* card, wherever the workspace routes it (#536) — the same
-    // transaction, so the card is intended exactly when the run is merged.
-    await enqueueLoopFinished(this.trx, organizationId, runId);
-
-    return true;
+  finalizeRun(organizationId: string, runId: string, prNumber: number): Promise<boolean> {
+    return finalizeMergedRun(this.trx, organizationId, runId, prNumber);
   }
 
   /** @inheritdoc */

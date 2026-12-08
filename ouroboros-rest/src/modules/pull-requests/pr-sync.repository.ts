@@ -26,6 +26,14 @@
  * changed, and V066's `pull_requests_touch_updated_at` does not fire for the stamp alone, so
  * `updated_at` keeps meaning *something changed*. The stamp is the database's `now()`, the clock
  * `created_at` and `updated_at` are read from, so the three are comparable.
+ *
+ * ## A merge seen first here finalises its run
+ *
+ * The sync that first mirrors a PR as `merged` also moves the run that opened it to `merged`,
+ * through `run-merged.ts` (the merge executor's own statement), in the same transaction (FS.3,
+ * [#2159](https://github.com/NobuData/ouroboros/issues/2159)). That is what makes a merge a person
+ * made on the host end the run, and a later sync, which no longer sees it as newly merged, changes
+ * nothing. `run_id` is only read here, never written.
  */
 
 import { Injectable } from "@nestjs/common";
@@ -36,6 +44,7 @@ import type { PullRequestState } from "../db/schema";
 import type { PrRevisionSnapshot, PullRequestSnapshot } from "../ticket-sources/ticket-source.pr";
 import type { SyncSource } from "../ticket-sources/ticket-sources.repository";
 import { mirroredPath, mirroredState } from "./pr-sync.state";
+import { finalizeMergedRun } from "./run-merged";
 
 /** The mirror's view of one PR — what a sync needs to know before asking the host. */
 export interface MirroredPr {
@@ -74,6 +83,12 @@ export interface PrSyncOutcome {
    * merged before it. The fact staleness sweep's commit awareness (BF.2, #411).
    */
   readonly newlyMerged: boolean;
+  /**
+   * Whether this sync finalised the run that opened the PR as `merged` (FS.3, #2159): true only
+   * on the sync that first saw the merge, for a PR a run opened that had not yet finished. The
+   * merge executor's own post-merge sync finds the run already finished, so this is false there.
+   */
+  readonly runMerged: boolean;
 }
 
 /** The statements the PR sync needs — what its unit suite stands in for. */
@@ -251,6 +266,13 @@ export class PrMirrorRepository implements PrMirrorStore {
         .executeTakeFirst();
       const latestSeq = latest?.seq ?? null;
       const newlyMerged = state === "merged" && existing?.state !== "merged";
+      // A merge seen here first (a person merged on the host) finalises the run exactly as the
+      // merge executor does, in this same transaction (FS.3, #2159). A close leaves the run.
+      const runId = existing?.run_id ?? null;
+      const runMerged =
+        newlyMerged && runId !== null
+          ? await finalizeMergedRun(trx, source.organizationId, runId, snapshot.number)
+          : false;
 
       if (revision === null) {
         return {
@@ -260,6 +282,7 @@ export class PrMirrorRepository implements PrMirrorStore {
           newRevision: false,
           created: existing === undefined,
           newlyMerged,
+          runMerged,
         };
       }
 
@@ -290,6 +313,7 @@ export class PrMirrorRepository implements PrMirrorStore {
         newRevision: recorded !== undefined,
         created: existing === undefined,
         newlyMerged,
+        runMerged,
       };
     });
   }
