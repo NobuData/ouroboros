@@ -2,9 +2,15 @@
 
 *As of 2026-11-02 · Kenji Suenobu*
 
+> **Superseded in part (2026-12-08).** This overview predates the decision of 2026-12-05 that RC1 and RC2 ship as
+> **one** hosted release, with no separate RC1 cut. What remains before that release, and why, is in
+> [`ROADMAP_OOE_RELEASE_1.md`](ROADMAP_OOE_RELEASE_1.md) and its
+> [audit](ROADMAP_OOE_RELEASE_1_AUDIT.md). The validation of 2026-12-07 found that parts of the table below were
+> closed without evidence; read it with the audit.
+
 Ouroboros is an autonomous software delivery loop: issues go in, verified pull requests
 come out. With Release Candidate 1 complete (all 44 issues in
-[`ROADMAP_OOE_RC1.md`](ROADMAP_OOE_RC1.md) closed), it runs a real loop end to end. A
+[`finished/ROADMAP_OOE_RC1.md`](finished/ROADMAP_OOE_RC1.md) closed), it runs a real loop end to end. A
 GitHub issue is picked up, a published workflow drives a model through planning and
 implementation, a build runs on your own hardware, and a draft pull request opens.
 
