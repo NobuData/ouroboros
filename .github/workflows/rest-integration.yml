@@ -12,8 +12,26 @@ name: ouroboros-rest · integration
 #     gh workflow run rest-integration.yml --ref <branch>
 #
 # It has no `pull_request` trigger, deliberately, so it is no status check and gates nothing —
-# neither a merge nor `publish/rest`. The suite takes about half an hour, which would sit on
-# every pull request that touches this module; a red run on `main` is a ticket, not a block.
+# neither a merge nor `publish/rest`. The suite takes about fifty minutes of test time, which
+# would sit on every pull request that touches this module; a red run on `main` is a ticket, not
+# a block.
+#
+# **Sharded, by a recorded decision (#2156).** Run as one job, the suite outgrew the job's
+# 60-minute limit: the green run of 2026-12-06 took 48 minutes of suite time, and the runs after
+# it were cancelled with 140–169 of 184 suites finished. Raising the limit would only move the
+# cliff. Four shards (`jest --shard`), each with its own runner and its own Testcontainers
+# database, run about 12 minutes of suites apiece; each has a 30-minute limit, more than twice
+# that. Add a shard, rather than raise the limit, when the slowest shard's summary passes 20
+# minutes.
+#
+# **Every suite's duration is in the run summary** (`scripts/integration-durations.cjs`): one
+# table per shard, slowest first, written as suites finish — so a shard that is cancelled still
+# shows what it ran and how long it took, and the next overrun is visible before it happens.
+#
+# **Quarantine.** A suite is skipped only through `OURO_QUARANTINED_SUITES` below, one
+# `<path pattern> #<open issue>` per line. An entry without an issue fails the run before
+# anything is skipped, and every entry is listed in each shard's summary. Remove the entry when
+# its issue closes.
 
 on:
   push:
@@ -50,12 +68,23 @@ concurrency:
   group: integration-rest-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Suites skipped on purpose: `<path pattern> #<open issue>` per line. None (#2156).
+  OURO_QUARANTINED_SUITES: ""
+
 jobs:
   integration:
-    name: integration/rest
+    name: integration/rest (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    # The suite takes about half an hour; twice that is a hang, not a slow run.
-    timeout-minutes: 60
+    # About twelve minutes of suites per shard, plus the install and the container; more than
+    # twice that is a hang, not a slow run. See the header.
+    timeout-minutes: 30
+    strategy:
+      # A red shard must not cancel the others: each one's summary is what says which suites
+      # passed, failed or were slow.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     # No service container and no migration step (#37). The harness starts
     # `postgres:17-alpine` through Testcontainers and migrates it with the pinned
@@ -88,6 +117,28 @@ jobs:
       #
       # OURO_DATABASE_URL is deliberately unset: with it, the harness would use whatever it
       # named and start nothing. Reproduce this step by running the same command.
-      - name: Integration suite
+      #
+      # One shard of four; `OURO_SUITE_DURATIONS` is where the reporter writes each suite's
+      # duration as it finishes. The step's own limit is below the job's, so a hung shard still
+      # leaves time for the summary step after it.
+      - name: Integration suite (shard ${{ matrix.shard }}/4)
         working-directory: ouroboros-rest
-        run: yarn test:integration
+        timeout-minutes: 25
+        env:
+          OURO_SUITE_DURATIONS: ${{ runner.temp }}/suite-durations.jsonl
+        run: |
+          ignored=()
+          patterns=$(node scripts/integration-durations.cjs --patterns)
+          while IFS= read -r pattern; do
+            [ -n "$pattern" ] && ignored+=(--testPathIgnorePatterns "$pattern")
+          done <<< "$patterns"
+          yarn test:integration --shard=${{ matrix.shard }}/4 \
+            --reporters=default --reporters=./scripts/integration-durations.cjs \
+            "${ignored[@]}"
+
+      - name: Suite durations
+        if: always()
+        working-directory: ouroboros-rest
+        run: |
+          node scripts/integration-durations.cjs "$RUNNER_TEMP/suite-durations.jsonl" \
+            "Integration shard ${{ matrix.shard }}/4" >> "$GITHUB_STEP_SUMMARY"

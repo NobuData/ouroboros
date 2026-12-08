@@ -594,7 +594,10 @@ project to it with the pinned `flyway/flyway:13-alpine`, boots the application o
 port, and throws the container away when it ends. `ci/rest` does not run it: the suite is its
 own workflow, `integration/rest` (`.github/workflows/rest-integration.yml`), dispatched by hand
 with `gh workflow run rest-integration.yml` or from the Actions tab. It runs the same command
-with no setup around it, so what a dispatch proves is what you just ran.
+with no setup around it, split into four shards
+([#2156](https://github.com/NobuData/ouroboros/issues/2156)) — run one locally with
+`yarn test:integration --shard=2/4`. Each shard's run summary lists its slowest suites and every
+quarantined one (`scripts/integration-durations.cjs`).
 
 There is no default and no skip: a suite that passed when it was given no database would be
 reporting "the schema matches" having compared nothing.
