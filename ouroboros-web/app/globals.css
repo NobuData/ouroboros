@@ -636,6 +636,9 @@ footer { border-top: 1px solid var(--border); background: var(--bg0); }
 .matrix-note { display: block; margin-top: 2px; font-weight: 400; font-size: 12.5px; color: var(--faint); }
 .matrix .ours { background: var(--glow-soft); }
 .matrix thead th.ours { color: var(--accent); }
+/* A competitor's column heading links to the documentation it was read from. */
+.matrix .matrix-source { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.matrix .matrix-source:hover, .matrix .matrix-source:focus-visible { color: var(--accent); }
 .matrix .mark { font-size: 16px; line-height: 1; }
 .matrix .mark.yes { color: var(--ok); }
 .matrix .mark.partial { color: var(--warn); }

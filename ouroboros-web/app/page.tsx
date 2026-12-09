@@ -78,7 +78,7 @@ const FEATURES: Feature[] = [
   {
     idx: "07",
     title: "Insights",
-    copy: "Merge rate, cost and cycle time by stage, and where people still step in — computed from run events, with every number labelled live or demo.",
+    copy: "Merge rate, cost and cycle time by stage, and where people still step in — computed from run events: live by default, with demo and simulated data labelled as such.",
     tags: ["cycle time", "cost", "interventions"],
     href: "#more",
     span: "",
@@ -138,10 +138,10 @@ const DIVES = [
     title: "Built and tested on machines you own.",
     copy: "A runner is a small agent you install on your own machines. It dials out to the farm — no inbound ports — and does the building.",
     points: [
-      { b: "Outbound-only runners", t: "— on Linux and Apple-silicon macOS, natively or as a container." },
+      { b: "Outbound-only runners", t: "— native on Linux and Apple-silicon macOS, or as a Linux container." },
       { b: "Real builds", t: "— the run's branch is checked out and built on your runner; the exit code decides the gate." },
       { b: "Failures go back", t: "— a failed build returns the run to an earlier stage with the failing output." },
-      { b: "Fleet health", t: "— an alert when a runner goes offline or no runner can take a job." },
+      { b: "Fleet health", t: "— an inbox alert when a pool with queued builds has no runner online, or a build waits too long for one." },
     ],
     shot: "/shots/11-test-results.png",
     alt: "Ouroboros test results",
@@ -155,6 +155,7 @@ const DIVES = [
       { b: "Evidence, not vibes", t: "— each acceptance criterion is matched to the evidence that supports it." },
       { b: "Gates", t: "— the verification page says which gates are green and which are not." },
       { b: "A person decides", t: "— approval is a gate of its own, and the merge is yours." },
+      { b: "Code review", t: "— the shipped Implement workflow follows its pull request with a comment-only review, and a fix round when the review finds something." },
       { b: "Drafts by default", t: "— a new workspace starts in dry-run, so every pull request the loop opens is a draft." },
     ],
     shot: "/shots/12-pr-verification.png",
@@ -169,7 +170,6 @@ const DIVES = [
     points: [
       { b: "Change points", t: "— where build duration or reliability shifted, and when." },
       { b: "Suggestions with evidence", t: "— what to change, and the builds that say so." },
-      { b: "Where people step in", t: "— the stages where loops still wait on a person." },
     ],
     shot: "/shots/18-build-analyzer.png",
     alt: "The Ouroboros build analyzer",
@@ -182,7 +182,7 @@ const DIVES = [
     points: [
       { b: "Needs You inbox", t: "— every question a loop is waiting on, in one place." },
       { b: "Slack", t: "— answer the loop's question in the channel instead of watching it." },
-      { b: "Run console", t: "— pause, steer or abort a run, or take it over in your IDE." },
+      { b: "Run console", t: "— pause, steer or abort a run, or pause it and carry on its branch by hand." },
     ],
     shot: "/shots/19-chatops.png",
     alt: "Ouroboros asking a question in a Slack channel",
@@ -465,7 +465,7 @@ export default function Home() {
               <h2>Autonomy that stays inside your walls.</h2>
               <p>
                 You run the whole stack from published Docker images: the application, the
-                gateway, the engine, the database and the runners. Nothing is held anywhere else.
+                gateway, the engine, the database schema on standard Postgres, and the runners. Nothing is held anywhere else.
               </p>
             </div>
             <div className="ent-grid">

@@ -19,6 +19,27 @@ test("the landing page makes none of the withdrawn or not-yet-true claims", () =
   for (const claim of withdrawn) assert.doesNotMatch(LANDING, claim, `the landing page still says ${claim}`);
 });
 
+// Claims FR.5 (#2126) found untrue against the code on 8 December 2026, each with the reason.
+test("the landing page makes none of the claims FR.5 could not trace", () => {
+  const untraced = [
+    // One runner going offline raises no alert; only a pool with queued builds and no runner does.
+    /when a runner goes offline/i,
+    // The runner image is Linux only; macOS runners are native.
+    /natively or as a container/i,
+    // IDE take-over is #316, still open; today the run pauses and you check out its branch.
+    /in your IDE/i,
+    // Live figures carry no label; only demo and simulated data are badged.
+    /labelled live or demo/i,
+    // "Where people step in" is on Insights, not the Build Analyzer.
+    /Where people step in/,
+  ];
+  for (const claim of untraced) assert.doesNotMatch(LANDING, claim, `the landing page still says ${claim}`);
+  // Best-of-n and coordinator runs have no tracking issue; #1857 covers concurrent runs only.
+  for (const claim of [/best-of-n/i, /coordinator runs/i]) {
+    assert.doesNotMatch(read("app/coming-soon.ts"), claim, `Coming soon still says ${claim}`);
+  }
+});
+
 test("the landing page states no price", () => {
   assert.doesNotMatch(LANDING, /[$€£]\s?\d/);
   assert.match(read("app/page.tsx"), /href="\/coming-soon#pricing">Pricing — coming soon</);
@@ -37,6 +58,25 @@ test("the comparison matrix is well formed and claims only yes or soon for Ourob
     for (const m of row.others) assert.ok(["yes", "partial", "none", "unknown"].includes(m));
   }
   assert.match(read("app/compare-section.tsx"), /COMPARE_AS_OF/);
+  assert.match(read("app/compare-section.tsx"), /COMPARE_SOURCES\[c\]/);
+  assert.match(read("app/page.tsx"), /<CompareSection \/>/);
+});
+
+test("every competitor column names the documentation it was read from", async () => {
+  const { COMPARE_SOURCES, COMPETITORS } = await import("../app/compare.ts");
+  assert.deepEqual(Object.keys(COMPARE_SOURCES).sort(), [...COMPETITORS].sort());
+  for (const c of COMPETITORS) assert.match(COMPARE_SOURCES[c], /^https:\/\/\S+$/, `${c} has no source`);
+});
+
+test("a shipped feature is not listed as coming soon", async () => {
+  const { SOON_GROUPS } = await import("../app/coming-soon.ts");
+  const { COMPARE_ROWS } = await import("../app/compare.ts");
+  // #2115 (code-review) and #2116 (fix-code) are closed and in the application.
+  const shipped = ["2115", "2116"];
+  for (const item of SOON_GROUPS.flatMap((g) => g.items)) {
+    assert.ok(!shipped.some((n) => item.href?.endsWith(`/issues/${n}`)), `${item.title} has shipped`);
+  }
+  assert.equal(COMPARE_ROWS.find((r) => r.capability === "AI code review on the pull request")?.ours, "yes");
   assert.match(read("app/page.tsx"), /<CompareSection \/>/);
 });
 

@@ -209,7 +209,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 24 | ✅ [#2159](https://github.com/NobuData/ouroboros/issues/2159) | M | FS.3 · `ouroboros-rest` | A pull request merged on GitHub is seen as merged by Ouroboros without anyone pressing anything: a sweep on the backlog sync's cadence syncs every open mirrored pull request of an active source, and the sync that first sees a merge finishes the run as `merged`. Host reviews are not stored yet. |
 | 25 | ✅ [#2160](https://github.com/NobuData/ouroboros/issues/2160) | S | FS.4 · `ouroboros-rest` | Connecting the backlog before the model route no longer leaves every issue unsized: saving a route sizes the waiting issues, the Issues tab names the missing `implement`/`docs` route, and V165 gives every workspace both task kinds so the route can be created. |
 | 26 | ✅ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | XS | FS.10 · `ouroboros-ui` | The sign-in page says the loop opens a draft pull request, not that it merges, and offers enterprise SSO only where a provider is configured — none can be before #722. |
-| 27 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | M | FR.5 · `ouroboros-web` | Traces every claim on the rewritten landing page to a closed issue and re-reads each competitor's documentation for the feature matrix, before the site image is deployed. **Moved up from 32.** The comparison it was meant to check before deployment is already public at `www.ouroboros.build`. **Needs you:** it reads seven vendors' documentation on the web; a loop run cannot. Also remove the two Coming-soon entries that shipped (#2115, #2116). |
+| 27 | ✅ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | M | FR.5 · `ouroboros-web` | Traces every claim on the rewritten landing page to a closed issue and re-reads each competitor's documentation for the feature matrix, before the site image is deployed. **Moved up from 32.** The comparison it was meant to check before deployment is already public at `www.ouroboros.build`. **Needs you:** it reads seven vendors' documentation on the web; a loop run cannot. Also remove the two Coming-soon entries that shipped (#2115, #2116). |
 
 #### ▶ You do this — Hook up the hosted team for testing the build
 
@@ -485,7 +485,7 @@ All are on the `RC1` or `RC2` milestone and on the matching project board.
 | ⬜ [#2123](https://github.com/NobuData/ouroboros/issues/2123) | FR.2 | Boards, milestones and labels disagree with the order; Priority and Effort fields have no options |
 | ✅ [#2124](https://github.com/NobuData/ouroboros/issues/2124) | FR.3 | Amendments not yet written onto their issues |
 | ⬜ [#2125](https://github.com/NobuData/ouroboros/issues/2125) | FR.4 | The two missing RC roadmap files |
-| ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | FR.5 | Unverified landing-page claims and two-month-old competitor data |
+| ✅ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | FR.5 | Unverified landing-page claims and two-month-old competitor data |
 | ⬜ [#2127](https://github.com/NobuData/ouroboros/issues/2127) | FR.V | Validation |
 | ⬜ [#2155](https://github.com/NobuData/ouroboros/issues/2155) | Epic FS | Release 1 Order Corrections — the tickets the 2026-12-07 audit found missing (`RC2`) |
 | ✅ [#2157](https://github.com/NobuData/ouroboros/issues/2157) | FS.1 | Skill-mode stages: tell the agent what the engine does for it |
