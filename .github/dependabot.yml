@@ -1,0 +1,27 @@
+# Dependabot configuration (Release 1 order, public service review of 2026-12-08; FT.2, #2192).
+#
+# Security updates only. `open-pull-requests-limit: 0` turns off version-update pull requests,
+# while Dependabot security updates — switched on in the repository's settings — still open a
+# pull request for each vulnerable dependency, using the directories and groups below.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: uv
+    directory: /ouroboros-engine
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: gomod
+    directory: /ouroboros-runner
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: docker
+    directories: ["/ouroboros-ui", "/ouroboros-rest", "/ouroboros-engine", "/ouroboros-web", "/ouroboros-docs", "/ouroboros-runner", "/ouroboros-db"]
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0

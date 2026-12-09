@@ -925,3 +925,42 @@ consistent with the code.
 | #1957 DH.V | MOVE | Not in the order. | Add after #1306. | — |
 | #1954 DI.V | FIX | Its other six tickets are closed; only #1323 and #1324 hold it open. | If #1323 and #1324 leave the release, re-parent them and run this now. | Owner decision. |
 | #1901 AZ.V | BLOCKED | Cannot close: needs #372, #373, #374, which are outside the order. | Re-parent #371 and #375, or accept that the epic stays open. | Owner decision. |
+
+## Public service review, 2026-12-08
+
+The audit above read each ticket against the code. This review read the order as the plan for
+a **public, multi-user hosted service** — `app.ouroboros.build` with sign-ups from people
+outside the team — and asked what such a service needs that a working loop does not give it.
+It checked the code on `main` at `829ca3d3`, the CI history, the repository's settings and
+every open issue's milestone. What it found is filed as Epic FT
+([#2190](https://github.com/NobuData/ouroboros/issues/2190)); existing tickets that already
+described a gap were pulled onto the `RC2` milestone instead of being duplicated.
+
+### What was checked and found
+
+| Area | Finding (2026-12-08) | Evidence | Handled by |
+|------|----------------------|----------|------------|
+| Repository rules | `main` has no branch protection and no ruleset | `GET /branches/main/protection` → 404; no rules apply to `main` | FT.1 [#2191](https://github.com/NobuData/ouroboros/issues/2191), decision D22 |
+| Repository security settings | Secret scanning, push protection and Dependabot security updates off; private vulnerability reporting on | `security_and_analysis` on the repository | Owner block after P2a; `.github/dependabot.yml` |
+| Supply chain | No CodeQL, image scan, or Go/Python audit in any of the ten workflows; #38's gate covers JavaScript only | `.github/workflows/*.yml` | FT.2 [#2192](https://github.com/NobuData/ouroboros/issues/2192), #38 |
+| Public perimeter | `ouroboros-ui` sends no CSP, HSTS or frame protection; HOSTING.md's "sends its own security headers" is about the docs image | `ouroboros-ui/next.config.ts`, `proxy.ts`; HOSTING.md § 7 | FT.3 [#2193](https://github.com/NobuData/ouroboros/issues/2193) |
+| Abuse | No throttling outside BetterAuth's default in-memory limiter on `/api/auth`; #725 and #38 had no milestone | `ouroboros-rest/src/auth/auth.options.ts` | #725, #38 |
+| Capacity | The live-run ceiling is per workspace; nothing counts across workspaces; the engine runs each run as a daemon thread in one process | `ingest/queue-claim.service.ts`; `execution/worker.py` | FT.4 [#2194](https://github.com/NobuData/ouroboros/issues/2194), decision D21, #1624 |
+| Email | `OURO_SMTP_URL` unset on the hosted server, so the held-account notice to administrators goes nowhere; invitations are rows that nobody is told about (#724 is v2) | Reference-deployment log; `auth/account.approval.ts`; `app/members/invite-dialog.tsx` | FT.5 [#2195](https://github.com/NobuData/ouroboros/issues/2195), #724 |
+| People's data | Workspace deletion exists (#489); deleting or exporting one person does not | `ouroboros-rest/src/modules` | FT.6 [#2196](https://github.com/NobuData/ouroboros/issues/2196) |
+| Data handling | No subprocessor list, no retention defaults on the hosted server, no acceptable-use rules | `docs/`, `ouroboros-web` | FT.9 [#2199](https://github.com/NobuData/ouroboros/issues/2199), decision D23 |
+| Operations | No metrics library or `/metrics` in REST or the engine, no alerting, no uptime check, no status page; #1626, #1624, #1429 were `v2`; #1340 and #1438 were outside the order with an advisory already open | Code search; milestones | #1626, #1429, #1340, #1438 (subsets in their comments) |
+| First run | The docs never mention `app.ouroboros.build`; a hosted user needs a model key, a token and their own runner, and is not told before signing in | `ouroboros-docs/docs` | FT.7 [#2197](https://github.com/NobuData/ouroboros/issues/2197), decision D20 |
+| Support | No support address, feedback route, or known-limitations page; no public changelog (#1439 was `v2`) | `ouroboros-web`, `ouroboros-ui` | FT.8 [#2198](https://github.com/NobuData/ouroboros/issues/2198), #1439 |
+
+### Corrections to the order made by this review
+
+- #2156 (FS.5) is closed; its row now says so. The header's done count was stale (it said 15; 23 rows were done before this review).
+- Private vulnerability reporting is on; the box under *Site and repository, now* is ticked and #1401's row no longer says it is off.
+- `docs/RC1_OVERVIEW.md` linked `ROADMAP_OOE_RC1.md`, which moved to `docs/finished/`; the link is fixed and the overview says it predates the single-release decision.
+- The documentation site's `releases/rc1` page presents RC1 as a release, which contradicts "one release and no separate RC1 cut". It is left as it is until FL.1 (#1859) writes the release's own page; the amendment is on #1859.
+
+### Not changed
+
+- **Schedule.** About 17 issues a week were closed between 2026-11-16 and 2026-12-08, with 170 rows open, 27 of them marked **Needs you**, and the 30-day evidence window (#1612) needing two release-to-release upgrades. At that rate the public release is not reachable before mid-February 2027; the order's targets beyond 2026-12-28 are not dated.
+- **The GitHub project boards.** The pulled-in tickets moved milestone; their board placement is #2123's.
