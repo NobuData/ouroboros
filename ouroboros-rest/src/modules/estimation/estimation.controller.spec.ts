@@ -40,6 +40,7 @@ describe("the estimation controller", () => {
     trigger = {
       estimate: jest.fn().mockResolvedValue({}),
       estimateAll: jest.fn().mockResolvedValue({}),
+      estimateSelected: jest.fn().mockResolvedValue({}),
     } as unknown as jest.Mocked<EstimationTriggerService>;
 
     controller = new EstimationController(trigger);
@@ -100,6 +101,37 @@ describe("the estimation controller", () => {
     // 1 is Nest's `RequestMethod.POST`; neither of these reads.
     expect(Reflect.getMetadata(METHOD_METADATA, controller.estimateAll)).toBe(1);
     expect(Reflect.getMetadata(METHOD_METADATA, controller.estimate)).toBe(1);
+  });
+
+  it("hands Size selected the workspace and the body's ids (#2204)", async () => {
+    await controller.estimateSelected(TENANT, { issueIds: [ISSUE] });
+
+    expect(trigger.estimateSelected).toHaveBeenCalledWith("acme-robotics-id", [ISSUE]);
+  });
+
+  it("lets a member size a selection, answers 202, and posts to estimate-selected", () => {
+    expect(reflector.get<string[]>(REQUIRED_ROLES, controller.estimateSelected)).toEqual([
+      ...CONTRIBUTORS,
+    ]);
+    expect(Reflect.getMetadata(HTTP_CODE_METADATA, controller.estimateSelected)).toBe(
+      HttpStatus.ACCEPTED,
+    );
+    expect(Reflect.getMetadata(PATH_METADATA, controller.estimateSelected)).toBe(
+      "estimate-selected",
+    );
+    expect(Reflect.getMetadata(METHOD_METADATA, controller.estimateSelected)).toBe(1);
+
+    const declared = Object.getOwnPropertyNames(EstimationController.prototype);
+    expect(declared.indexOf("estimateSelected")).toBeLessThan(declared.indexOf("estimate"));
+  });
+
+  it("publishes Size selected with its body and the 404 for a foreign id", () => {
+    const selected = document().paths["/api/v1/backlog/estimate-selected"];
+
+    expect(selected.post?.operationId).toBe("estimateSelectedIssues");
+    expect(Object.keys(selected.post?.responses ?? {})).toEqual(
+      expect.arrayContaining(["202", "403", "404", "422", "429"]),
+    );
   });
 
   it("declares the literal path before the parameterised one", () => {

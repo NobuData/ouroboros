@@ -19,6 +19,8 @@ import {
   syncTooSoon,
 } from "@/app/issues/table";
 
+import { SIZE_FAILED, SIZE_NOT_FOUND, SIZE_ROLE_REASON } from "@/app/issues/bar";
+
 import {
   CONFIRM_LIVE_DONE,
   CONFIRM_LIVE_FAILED,
@@ -60,6 +62,9 @@ const estimate = vi.fn();
 /** What the confirmation answers, per case. */
 const confirm = vi.fn();
 
+/** What Size selected answers, per case. */
+const estimateSelected = vi.fn();
+
 vi.mock("@/app/api/backlog", async () => {
   const actual = await vi.importActual<typeof import("@/app/api/backlog")>("@/app/api/backlog");
 
@@ -71,6 +76,7 @@ vi.mock("@/app/api/backlog", async () => {
       ...actual.backlog,
       estimate: (id: unknown) => estimate(id),
       estimateAll: () => estimateAll(),
+      estimateSelected: (ids: unknown) => estimateSelected(ids),
       queue: (selection: unknown) => queue(selection),
       sync: () => sync(),
       confirm: (id: unknown) => confirm(id),
@@ -84,8 +90,15 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: () => {} }));
 
-const { confirmForLive, queueSelected, queueUnder, reestimateAll, reestimateIssue, syncBacklog } =
-  await import("@/app/issues/head-actions");
+const {
+  confirmForLive,
+  queueSelected,
+  queueUnder,
+  reestimateAll,
+  reestimateIssue,
+  sizeSelected,
+  syncBacklog,
+} = await import("@/app/issues/head-actions");
 
 beforeEach(() => {
   estimateAll.mockReset().mockResolvedValue(fanout());
@@ -93,6 +106,7 @@ beforeEach(() => {
   sync.mockReset().mockResolvedValue(syncStatus());
   estimate.mockReset().mockResolvedValue(estimationAccepted());
   confirm.mockReset().mockResolvedValue({});
+  estimateSelected.mockReset().mockResolvedValue(fanout({ enqueued: 3, total: 3 }));
 });
 
 describe("reestimateIssue (#119)", () => {
@@ -470,5 +484,66 @@ describe("confirmForLive (#1312)", () => {
     confirm.mockRejectedValue(new ApiError(500, "internal", "The service is down."));
 
     expect(await confirmForLive(ITEM)).toEqual({ ok: false, reason: "The service is down." });
+  });
+});
+
+describe("sizeSelected (#2204)", () => {
+  it("sends exactly the selection, and says how many it started sizing", async () => {
+    expect(await sizeSelected(SELECTED_TRIO)).toEqual({ ok: true, message: "Sizing 3 issues." });
+    expect(estimateSelected).toHaveBeenCalledExactlyOnceWith(SELECTED_TRIO);
+  });
+
+  it("says what it left alone when some were already being estimated", async () => {
+    estimateSelected.mockResolvedValue(fanout({ enqueued: 2, skipped: 1, total: 3 }));
+
+    expect(await sizeSelected(SELECTED_TRIO)).toEqual({
+      ok: true,
+      message: "Sizing 2 issues. 1 issue already being estimated was left alone.",
+    });
+  });
+
+  it("says nothing new was sized when the whole selection was in flight", async () => {
+    estimateSelected.mockResolvedValue(fanout({ enqueued: 0, skipped: 3, total: 3 }));
+
+    expect(await sizeSelected(SELECTED_TRIO)).toEqual({
+      ok: true,
+      message: "Nothing new was sized. 3 issues already being estimated were left alone.",
+    });
+  });
+
+  it("sends nothing for an empty or forged selection", async () => {
+    expect(await sizeSelected([])).toEqual({ ok: false, reason: QUEUE_NOTHING_SELECTED });
+    expect(await sizeSelected("485" as unknown as string[])).toEqual({
+      ok: false,
+      reason: SIZE_FAILED,
+    });
+    expect(estimateSelected).not.toHaveBeenCalled();
+  });
+
+  it("answers a viewer, a foreign id and an empty refusal with its own sentences", async () => {
+    estimateSelected.mockRejectedValueOnce(new ApiError(403, "forbidden", "No."));
+    expect(await sizeSelected(SELECTED_TRIO)).toEqual({ ok: false, reason: SIZE_ROLE_REASON });
+
+    estimateSelected.mockRejectedValueOnce(new ApiError(404, "issue_not_found", "Gone."));
+    expect(await sizeSelected(SELECTED_TRIO)).toEqual({ ok: false, reason: SIZE_NOT_FOUND });
+
+    estimateSelected.mockRejectedValueOnce(new ApiError(502, "client_unreadable_error", ""));
+    expect(await sizeSelected(SELECTED_TRIO)).toEqual({ ok: false, reason: SIZE_FAILED });
+  });
+
+  it("gives a rate-limited reader the wait the service asked for", async () => {
+    estimateSelected.mockRejectedValue(
+      new ApiError(429, "estimation_rate_limited", "Too many.", { retryAfterSeconds: 24 }),
+    );
+
+    const outcome = await sizeSelected(SELECTED_TRIO);
+
+    expect(outcome.ok ? "" : outcome.reason).toMatch(/Try again in 24 seconds\.$/);
+  });
+
+  it("lets a redirect through", async () => {
+    estimateSelected.mockRejectedValue(new Error("NEXT_REDIRECT /login"));
+
+    await expect(sizeSelected(SELECTED_TRIO)).rejects.toThrow("NEXT_REDIRECT /login");
   });
 });

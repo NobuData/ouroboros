@@ -109,9 +109,26 @@ the backlog — *No model route for implement or docs, so issues stay unsized.* 
 You don't need to press anything afterwards: saving a route sizes the issues that were waiting.
 Setting up the route before you connect the source avoids the wait altogether.
 
+### A size the issue already declares
+
+If an issue's description already states its size, that size is used and no model is asked.
+The description must contain the words **Level of effort** followed by a T-shirt size — `XS`,
+`S`, `M`, `L` or `XL` — as issues filed by `create-issues` do:
+
+```markdown
+| **Level of effort** | M |
+```
+
+`Level of effort: L` works too; `Level of effort: Medium` does not, because Medium is not a
+T-shirt size. A declared size is **sized by declared** at 90% confidence, and the first signal
+in the trace quotes the line it was read from. This applies however the issue is sized: when it
+first syncs, on **Re-estimate**, **Size selected** or **Re-estimate all**. To have a model
+size it instead, remove the line from the issue on GitHub and re-estimate it.
+
 ### Which model sizes your issues
 
-Issues are sized by a model your workspace chooses, the same way it chooses every other model:
+Any other issue is sized by a model your workspace chooses, the same way it chooses every
+other model:
 
 1. **The `estimate` route.** If the `estimate` task kind has a route under
    [Model routing](./models.mdx#routing-a-task-kind-that-has-no-route), its models size your
@@ -141,6 +158,11 @@ than **sized**. The estimate is still shown, so you can see what the estimator t
 
 - **Re-estimate** in the detail panel sizes that one issue again. Use it after you improve
   the issue on GitHub — a clearer description or better labels.
+- **Size selected** in the selection bar sizes the issues you ticked, and only those. Tick
+  their rows and choose **Size selected**; the bar says how many it started, for example
+  **Sizing 3 issues.**, and how many were left alone because they were already being
+  estimated. The selection stays, so you can queue the issues once they are sized. Owners,
+  admins and members can use it; it counts as one request against the estimate rate limit.
 - **Re-estimate all** at the top of the screen sizes every issue the workspace mirrors, open
   or closed, whatever the filters show. It asks first — **Re-estimate the whole backlog?** —
   and leaves alone any issue already being estimated. Only owners and admins can use it.
@@ -160,7 +182,8 @@ appears along the bottom.
 <Screenshot id="user-guide.issues.queue-dialog" />
 
 1. The bar counts the selection and adds up its estimates: **3 issues selected · est. 3h 40m
-   combined autonomous work**.
+   combined autonomous work**. **Size selected** sizes them first, if they need it — see
+   [Re-estimating](#re-estimating).
 2. To pick the workflow, choose **Assign workflow ▾**. **Use suggested** (the default) runs
    each issue under the workflow its own estimate suggested. Choose a named workflow to run
    every selected issue under that one.
@@ -179,7 +202,7 @@ issue in it is refused, **Nothing was queued** opens and lists why, issue by iss
 
 | Reason shown | Why | What to do |
 | --- | --- | --- |
-| **has not been sized yet** | The estimator has not reached it | Choose **Re-estimate**, or wait |
+| **has not been sized yet** | The estimator has not reached it | Choose **Size selected** or **Re-estimate**, or wait |
 | **is still being sized** | Its estimate is running | Wait for the row to fill in |
 | **needs a human before it can be queued** | Its confidence is under the floor, or it has no estimate | Improve the issue on GitHub, then **Re-estimate** |
 | **has lost its estimate — re-estimate it first** | Its estimate is missing | Choose **Re-estimate** |
@@ -239,5 +262,8 @@ was turned on. Open the issue and choose **Confirm for live run**. If you do not
   sync tag to sync now.
 - **"This workspace has asked for too many estimates in the last minute."** Re-estimates are
   rate-limited; wait the seconds it names.
+- **"One of the selected issues is not in this workspace any more, so nothing was sized."** An
+  issue in your selection was removed from the workspace; deselect it and choose **Size
+  selected** again.
 - **"The backlog stopped refreshing."** The screen lost contact with the service; it keeps
   showing the last rows it had and recovers on its own.

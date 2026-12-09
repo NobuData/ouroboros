@@ -13,7 +13,7 @@
  * Every other addressable row in this API is addressed by its uuid, and this is that.
  */
 
-import { IsUUID } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsUUID } from "class-validator";
 
 /** The path of `POST /api/v1/backlog/{id}/estimate`. */
 export class EstimateParams {
@@ -26,4 +26,21 @@ export class EstimateParams {
    */
   @IsUUID()
   id!: string;
+}
+
+/** The most issues one **Size selected** may name — the same bound as queueing a selection. */
+export const MAX_SELECTED_ESTIMATES = 100;
+
+/** The body of `POST /api/v1/backlog/estimate-selected` (#2204). */
+export class EstimateSelectedBody {
+  /**
+   * `github_issues.id` of each selected issue. Unique, non-empty and bounded: an id sent twice is
+   * a selection that counted a row twice, and an empty list asks for nothing.
+   */
+  @IsUUID(undefined, { each: true })
+  @ArrayUnique()
+  @ArrayMaxSize(MAX_SELECTED_ESTIMATES)
+  @ArrayMinSize(1)
+  @IsArray()
+  issueIds!: string[];
 }

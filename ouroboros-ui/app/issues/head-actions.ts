@@ -60,7 +60,15 @@ import {
 } from "@/app/api/backlog";
 import { isApiError } from "@/app/api/errors";
 
-import { type QueueOutcome, isWorkflow, offendersOf } from "./bar";
+import {
+  type QueueOutcome,
+  SIZE_FAILED,
+  SIZE_NOT_FOUND,
+  SIZE_ROLE_REASON,
+  isWorkflow,
+  offendersOf,
+  sizedOutcome,
+} from "./bar";
 import {
   CONFIRM_LIVE_DONE,
   CONFIRM_LIVE_FAILED,
@@ -165,6 +173,37 @@ export async function queueUnder(
     }
 
     return { ok: false, reason: queueRefusal(error.message), offenders: offendersOf(error.details) };
+  }
+}
+
+/**
+ * Size the selected issues — the selection bar's **Size selected**
+ * ([#2204](https://github.com/NobuData/ouroboros/issues/2204)). An issue that declares its
+ * "Level of effort" keeps that size; the rest go to the workspace's `estimate` model.
+ *
+ * @param issueIds The issues' `github_issues.id`s.
+ * @returns How many issues it started sizing, as a sentence — or why it started none.
+ * @throws Whatever is not an `ApiError` — Next.js's redirect signal above all.
+ */
+export async function sizeSelected(issueIds: readonly string[]): Promise<HeadOutcome> {
+  if (!isIdList(issueIds)) return { ok: false, reason: SIZE_FAILED };
+  if (issueIds.length === 0) return { ok: false, reason: QUEUE_NOTHING_SELECTED };
+
+  try {
+    return { ok: true, message: sizedOutcome(await backlog.estimateSelected(issueIds)) };
+  } catch (error) {
+    if (!isApiError(error)) throw error;
+
+    switch (error.code) {
+      case FORBIDDEN_CODE:
+        return { ok: false, reason: SIZE_ROLE_REASON };
+      case ISSUE_NOT_FOUND_CODE:
+        return { ok: false, reason: SIZE_NOT_FOUND };
+      case ESTIMATION_RATE_LIMITED_CODE:
+        return { ok: false, reason: reestimateRateLimited(error.details.retryAfterSeconds) };
+      default:
+        return { ok: false, reason: error.message === "" ? SIZE_FAILED : error.message };
+    }
   }
 }
 

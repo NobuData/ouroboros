@@ -54,6 +54,7 @@ from ouroboros_engine.core.uptime import Uptime
 from ouroboros_engine.dryrun.estimates import HttpReplayEstimates
 from ouroboros_engine.dryrun.harness import DryRunHarness
 from ouroboros_engine.dryrun.model import GatewayStageCaller
+from ouroboros_engine.estimation.declared import DeclaredEstimator
 from ouroboros_engine.estimation.heuristic import HeuristicEstimator
 from ouroboros_engine.estimation.model import (
     ESTIMATE_GATEWAY_TIMEOUT_SECONDS,
@@ -203,12 +204,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # `estimate` route, or its Ollama connection and `llama3.1:8b` — through the invocation
     # gateway, with L.2's `HeuristicEstimator` (`heuristic-v0`) behind it whenever there is no
     # model or the model cannot answer. See `ouroboros_engine.estimation.model`.
-    app.state.estimator = ModelEstimator(
-        GatewaySizingCaller(
-            ControlPlaneClient(resolved.rest_url, resolved.shared_secret),
-            UrllibGateway(timeout=ESTIMATE_GATEWAY_TIMEOUT_SECONDS),
+    # `DeclaredEstimator` (#2204) goes first: an issue whose body declares its
+    # "Level of effort" keeps that size and no model is asked.
+    app.state.estimator = DeclaredEstimator(
+        ModelEstimator(
+            GatewaySizingCaller(
+                ControlPlaneClient(resolved.rest_url, resolved.shared_secret),
+                UrllibGateway(timeout=ESTIMATE_GATEWAY_TIMEOUT_SECONDS),
+            ),
+            HeuristicEstimator(),
         ),
-        HeuristicEstimator(),
     )
 
     # And which planner answers `POST /v0/plan`, for the same reason and by the same rule.

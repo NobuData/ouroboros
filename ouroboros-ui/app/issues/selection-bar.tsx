@@ -14,6 +14,7 @@ import {
   NOTHING_QUEUED_TITLE,
   type Offender,
   SEE_QUEUE_LABEL,
+  SIZE_SELECTED_LABEL,
   type WorkflowChoice,
   deselectLabel,
   estimateLabel,
@@ -22,9 +23,10 @@ import {
   queueUnderLabel,
   queuedToast,
   selectedLabel,
+  sizeReason,
   summarize,
 } from "./bar";
-import { queueUnder } from "./head-actions";
+import { queueUnder, sizeSelected } from "./head-actions";
 import { HeadOutcomeLine } from "./head-outcome";
 import type { SeenRowMap } from "./seen-rows";
 import { useIssueSelection, useSeenRows } from "./selection";
@@ -78,9 +80,10 @@ export function SelectionBar({ mayContribute }: Readonly<{ mayContribute: boolea
   const seen = useSeenRows();
   const [choice, setChoice] = useState<WorkflowChoice>(null);
   const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState<HeadOutcome | null>(null);
+  const [line, setLine] = useState<HeadOutcome | null>(null);
   const [named, setNamed] = useState<readonly Offender[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [sizing, setSizing] = useState(false);
 
   const summary = useMemo(() => summarize(ids, seen), [ids, seen]);
 
@@ -89,7 +92,7 @@ export function SelectionBar({ mayContribute }: Readonly<{ mayContribute: boolea
     if (pending) return;
 
     setPending(true);
-    setFailure(null);
+    setLine(null);
     setNamed(null);
     setToast(null);
 
@@ -103,10 +106,30 @@ export function SelectionBar({ mayContribute }: Readonly<{ mayContribute: boolea
       } else if (outcome.offenders.length > 0) {
         setNamed(outcome.offenders);
       } else {
-        setFailure({ ok: false, reason: outcome.reason });
+        setLine({ ok: false, reason: outcome.reason });
       }
     } finally {
       setPending(false);
+    }
+  }
+
+  /**
+   * Size the selection (#2204). The selection is kept, so the issues can be queued once they
+   * are sized; the table re-reads so their `estimating` pills follow.
+   */
+  async function size(): Promise<void> {
+    if (sizing) return;
+
+    setSizing(true);
+    setLine(null);
+
+    try {
+      const outcome = await sizeSelected(ids);
+
+      setLine(outcome);
+      if (outcome.ok) router.refresh();
+    } finally {
+      setSizing(false);
     }
   }
 
@@ -125,6 +148,15 @@ export function SelectionBar({ mayContribute }: Readonly<{ mayContribute: boolea
             <span className="issues-bar__estimate">{estimateLabel(summary)}</span>
           </p>
           <div className="issues-bar__actions">
+            <Button
+              aria-busy={sizing || undefined}
+              onClick={() => void size()}
+              reason={sizeReason(ids.length, mayContribute)}
+              size="sm"
+              tone="ghost"
+            >
+              {SIZE_SELECTED_LABEL}
+            </Button>
             <WorkflowMenu choice={choice} onChoose={setChoice} />
             <Button
               aria-busy={pending || undefined}
@@ -136,7 +168,7 @@ export function SelectionBar({ mayContribute }: Readonly<{ mayContribute: boolea
               {queueUnderLabel(choice, summary)}
             </Button>
           </div>
-          <HeadOutcomeLine outcome={failure} />
+          <HeadOutcomeLine outcome={line} />
         </StickyBar>
       )}
 
