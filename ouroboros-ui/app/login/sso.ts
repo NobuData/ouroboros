@@ -57,6 +57,22 @@ export type DiscoveryState =
    */
   | { readonly status: "refused"; readonly message: string };
 
+/**
+ * Whether this deployment has an SSO provider, which is what decides whether step 1 offers
+ * enterprise SSO at all ([#2161](https://github.com/NobuData/ouroboros/issues/2161)).
+ *
+ * **Always `false` today, because no deployment can configure one**: SAML and OIDC are
+ * [#722](https://github.com/NobuData/ouroboros/issues/722), and until it lands every domain is
+ * answered *not configured*. Offering the field anyway invited a visitor to use something that
+ * does not exist. This is the counterpart of `SsoEnforcement` in `ouroboros-rest`: #722
+ * replaces this one body with the service's answer, and the form behind it is already live.
+ *
+ * @returns `false` — no SSO provider exists in this release.
+ */
+export function ssoProviderConfigured(): boolean {
+  return false;
+}
+
 /** The state the form begins in, before anything has been submitted. */
 export const DISCOVERY_WAITING: DiscoveryState = { status: "waiting" };
 

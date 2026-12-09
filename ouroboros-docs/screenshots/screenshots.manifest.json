@@ -70,11 +70,11 @@
       "signedOut": true,
       "ready": "text=Continue with GitHub",
       "clip": "page",
-      "caption": "The sign-in page: continue with GitHub or your company's single sign-on.",
-      "alt": "The Ouroboros sign-in page, with the brand panel on the left and, on the right, Step 1 Sign in with Continue with GitHub and an enterprise SSO domain field, and a Step 2 preview of choosing where the loop runs.",
-      "capturedAt": "2026-12-04T21:15:02.484Z",
-      "uiVersion": "0.178.0",
-      "seedRef": "2abde6bae10b52d9318c7dfa3b38dfd545c8668f"
+      "caption": "The sign-in page: continue with GitHub.",
+      "alt": "The Ouroboros sign-in page, with the brand panel on the left and, on the right, Step 1 Sign in with Continue with GitHub, and a Step 2 preview of choosing where the loop runs.",
+      "capturedAt": "2026-12-09T03:08:55.155Z",
+      "uiVersion": "0.178.9",
+      "seedRef": "829ca3d382f49051929a5c4b79611be142d60829"
     },
     {
       "id": "user-guide.sign-in.pending",

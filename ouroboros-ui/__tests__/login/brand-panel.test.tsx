@@ -13,16 +13,22 @@ import { BrandPanel } from "@/app/login/brand-panel";
  */
 
 describe("<BrandPanel>", () => {
-  it("carries the mockup's three brand lines, in order", () => {
+  it("carries the three brand lines, in order", () => {
     const { container } = render(<BrandPanel />);
 
     const lines = [...container.querySelectorAll(".login-brand__line")];
 
     expect(lines.map((line) => line.textContent)).toEqual([
       "Point it at your backlog.",
-      "It plans, codes, builds, reviews, and merges.",
+      "It plans, codes, builds, reviews, and opens a draft pull request.",
       "You watch the loop turn.",
     ]);
+  });
+
+  it("does not claim the loop merges, which it does not (#2161)", () => {
+    const { container } = render(<BrandPanel />);
+
+    expect(container.textContent).not.toMatch(/\bmerg(e|es|ed|ing)\b/i);
   });
 
   it("carries only claims true of every installation, as a list", () => {

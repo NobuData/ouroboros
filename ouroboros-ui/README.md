@@ -922,8 +922,8 @@ scroll container, `html`/`body` being locked for the shell's benefit.
 ┌───────────────────────────────┬─────────────────────────┐
 │                               │  Step 1 · Sign in       │
 │      ◎ OUROBOROS              │  [ Continue with GitHub]│
-│      Infinity in Autonomy     │  ─ or enterprise SSO ─  │
-│                               │  Company domain  ▢      │
+│      Infinity in Autonomy     │                         │
+│                               │                         │
 │   Point it at your backlog.   ├─────────────────────────┤
 │   It plans, codes, builds…    │  After sign-in · Step 2 │
 │   You watch the loop turn.    │  ◉ AR acme-robotics ✓[◉]│
@@ -1021,8 +1021,13 @@ is a `POST` rather than a `GET` to avoid.
 
 ### What it does not pretend
 
-- **Enterprise SSO says what the service says**, and nothing of its own. The field and button
-  rendered inert behind one `SSO_UNAVAILABLE` constant until
+- **Enterprise SSO is offered only where a provider is configured**, and no release can
+  configure one yet, so the sign-in card draws none of it
+  ([#2161](https://github.com/NobuData/ouroboros/issues/2161); `ssoProviderConfigured` in
+  [`sso.ts`](app/login/sso.ts)). The brand line says the loop opens a draft pull request,
+  where the mockup says it merges.
+- **Where it is offered, SSO says what the service says**, and nothing of its own. The field and
+  button rendered inert behind one `SSO_UNAVAILABLE` constant until
   [#712](https://github.com/NobuData/ouroboros/issues/712) gave them an endpoint — the design
   system's answer (§ 3.5) to a control that cannot act. They submit now, to
   `POST /api/v1/auth/discover`, and the sentence under them is the response's `message` in

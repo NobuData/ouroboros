@@ -2,7 +2,7 @@
 title: "Sign in"
 sidebar_label: "Sign in"
 sidebar_position: 1
-description: "Signing in with GitHub or SSO, choosing a workspace, and the workspace recovery screen."
+description: "Signing in with GitHub, choosing a workspace, and the workspace recovery screen."
 ---
 
 You sign in to Ouroboros at `/login`, in two steps: who you are, then which workspace you
@@ -13,12 +13,11 @@ workspace on this browser before, signing in takes you straight back to that pag
 
 ## Step 1 — sign in
 
-Choose one:
+Choose **Continue with GitHub** to sign in with your GitHub account. Each domain is its own
+isolated tenant.
 
-- **Continue with GitHub** — sign in with your GitHub account. This is the usual way in.
-- **Continue with SSO** — if your company signs in through its own identity provider (SAML
-  2.0 or OIDC — Okta, Entra ID, Google Workspace), type your **Company domain**, for example
-  `acme.ouroboros.dev`, and continue. Each domain is its own isolated tenant.
+Single sign-on through your company's identity provider is not available yet, so the page does
+not offer it.
 
 Once you are in, the card reads **Signed in** and shows your name and email.
 
@@ -27,7 +26,7 @@ Once you are in, the card reads **Signed in** and shows your name and email.
 On a development build you also see a **Development sign-in** form with **Email** and
 **Password** fields. It is for local development and demonstration data only: a production
 Ouroboros refuses email and password sign-in, whatever a browser sends, so on your team's
-deployment you sign in with GitHub or SSO.
+deployment you sign in with GitHub.
 
 :::
 
@@ -58,8 +57,8 @@ GitHub App with least-privilege scopes — contents, issues and pull requests on
 repositories you enable, nothing else.
 
 If you have no workspace yet, step 2 reads **No workspace yet**: ask an owner of your
-team's workspace to invite you. Setting up sign-in itself — registering the GitHub OAuth app
-and configuring SSO — is an administrator's job; see
+team's workspace to invite you. Setting up sign-in itself — registering the GitHub OAuth app —
+is an administrator's job; see
 [Sign-in and workspace](../../administration/sign-in-and-workspace.mdx).
 
 ## A workspace scheduled for deletion
@@ -85,8 +84,6 @@ When the window closes, the workspace and its data are destroyed.
   be reached; check your network, then try again.
 - **"Sign-in was refused"** — GitHub or the service turned the sign-in down. Try again; if
   it keeps happening, ask your administrator to check the sign-in configuration.
-- **"domain must be a company domain, such as acme.ouroboros.dev"** — the SSO field needs
-  your company's domain, not an email address.
 - **Every page sends you to "Your account is waiting for approval"** — your account has not
   been approved yet. See [Waiting for approval](#waiting-for-approval).
 - **You land back on sign-in from a page you had open** — your session ended. Sign in

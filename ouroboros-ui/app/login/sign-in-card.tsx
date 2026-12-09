@@ -6,13 +6,14 @@ import { GithubMark } from "./github-mark";
 import { Monogram, initials } from "./monogram";
 import { GITHUB_PROVIDER, socialSignIn } from "./sign-in";
 import { SignInButton } from "./sign-in-button";
+import { ssoProviderConfigured } from "./sso";
 import { SsoForm } from "./sso-form";
 
 /**
  * Step 1 of the mockup: sign in.
  *
  * Two shapes, one card. Before a session exists it is the control — "Continue with GitHub",
- * the enterprise-SSO form, and the isolation note. After one exists it states who is signed
+ * the enterprise-SSO block where a provider is configured, and the isolation note. After one exists it states who is signed
  * in, because a numbered step that vanished once it was done would leave the second card
  * labelled "Step 2" with no step 1 above it.
  *
@@ -48,6 +49,12 @@ import { SsoForm } from "./sso-form";
  * [#722](https://github.com/NobuData/ouroboros/issues/722) starts answering `true`. See
  * `sso-form.tsx` for why that half is a Client Component and this card is not.
  *
+ * ### The SSO block is drawn only where there is a provider
+ *
+ * The divider, the form and the explainer are one block, shown or left out together
+ * ([#2161](https://github.com/NobuData/ouroboros/issues/2161)). No release configures a
+ * provider yet — see `ssoProviderConfigured` in `sso.ts`.
+ *
  * What the removal also restores is the mockup's own copy. The explainer below is
  * `docs/mockups/01-login.html` line for line; while the constant existed it was appended to
  * that sentence, which made the one paragraph the mockup writes into a paragraph and a
@@ -66,9 +73,14 @@ const SSO_EXPLAINER_ID = "login-sso-why";
  * Step 1's card.
  *
  * @param props.user The signed-in person, or `null` while nobody is.
+ * @param props.ssoConfigured Whether to offer enterprise SSO. Defaults to what the deployment
+ *   has, which is `ssoProviderConfigured()`.
  * @returns The card: the sign-in controls, or the identity they produced.
  */
-export function SignInCard({ user }: Readonly<{ user: SessionUser | null }>) {
+export function SignInCard({
+  user,
+  ssoConfigured = ssoProviderConfigured(),
+}: Readonly<{ user: SessionUser | null; ssoConfigured?: boolean }>) {
   if (user !== null) {
     return (
       <Card as="section" tone="ground" size="lg" aria-labelledby="login-step-1">
@@ -99,13 +111,17 @@ export function SignInCard({ user }: Readonly<{ user: SessionUser | null }>) {
         Continue with GitHub
       </SignInButton>
 
-      <p className="login-or">Or enterprise SSO</p>
+      {ssoConfigured && (
+        <>
+          <p className="login-or">Or enterprise SSO</p>
 
-      <SsoForm describedBy={SSO_EXPLAINER_ID} />
+          <SsoForm describedBy={SSO_EXPLAINER_ID} />
 
-      <p className="login-note login-note--faint" id={SSO_EXPLAINER_ID}>
-        SAML 2.0 and OIDC via your identity provider — Okta, Entra ID, Google Workspace.
-      </p>
+          <p className="login-note login-note--faint" id={SSO_EXPLAINER_ID}>
+            SAML 2.0 and OIDC via your identity provider — Okta, Entra ID, Google Workspace.
+          </p>
+        </>
+      )}
 
       {/*
         The development sign-in, and the gate that keeps it out of a production render. The
