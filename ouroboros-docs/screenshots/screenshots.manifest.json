@@ -350,11 +350,11 @@
           "hover": ".issues-bar"
         }
       ],
-      "caption": "Three issues ticked: the selection bar totals their estimate and queues them under a workflow.",
-      "alt": "The backlog with #484, #489 and #487 ticked and, along the bottom, the selection bar reading 3 issues selected, est. 3h 40m combined autonomous work, with an Assign workflow menu button and a Queue → suggested button. Above the table, a warning says live execution is off for this deployment.",
-      "capturedAt": "2026-12-04T21:15:02.484Z",
-      "uiVersion": "0.178.0",
-      "seedRef": "2abde6bae10b52d9318c7dfa3b38dfd545c8668f"
+      "caption": "Three issues ticked: the selection bar totals their estimate, sizes them, and queues them under a workflow.",
+      "alt": "The backlog with #484, #489 and #487 ticked and, along the bottom, the selection bar reading 3 issues selected, est. 3h 40m combined autonomous work, with Size selected and Assign workflow buttons and a Queue → suggested button. Above the table, a warning says live execution is off for this deployment.",
+      "capturedAt": "2026-12-09T04:20:27.701Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "f7b701d19e2dc863fadde79eba6e5b230daafecc"
     },
     {
       "id": "user-guide.issues.waiting-reason",

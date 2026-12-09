@@ -9,6 +9,8 @@ import {
   QUEUE_ISSUE_CODES,
   type QueueOutcome,
   SEE_QUEUE_LABEL,
+  SIZE_ROLE_REASON,
+  SIZE_SELECTED_LABEL,
   deselectLabel,
   selectedLabel,
 } from "@/app/issues/bar";
@@ -35,6 +37,9 @@ import { settle } from "../helpers/settle";
 /** What the action answers, per case. */
 const queueUnder = vi.fn();
 
+/** What Size selected answers, per case. */
+const sizeSelected = vi.fn();
+
 /** What tells the server's own render that the backlog moved. */
 const refresh = vi.fn();
 
@@ -42,6 +47,7 @@ vi.mock("@/app/issues/head-actions", () => ({
   queueUnder: (ids: readonly string[], workflow: string | null) => queueUnder(ids, workflow),
   queueSelected: vi.fn(),
   reestimateAll: vi.fn(),
+  sizeSelected: (ids: readonly string[]) => sizeSelected(ids),
   syncBacklog: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -146,6 +152,7 @@ function deferred(): { promise: Promise<QueueOutcome>; answer: (outcome: QueueOu
 beforeEach(() => {
   queueUnder.mockReset().mockResolvedValue({ ok: true, queued: queuedSelection(3, 125) });
   refresh.mockReset();
+  sizeSelected.mockReset().mockResolvedValue({ ok: true, message: "Sizing 2 issues." });
 });
 
 describe("with nothing selected", () => {
@@ -351,6 +358,49 @@ describe("a press", () => {
 
     second.answer({ ok: true, queued: queuedSelection(1, 45) });
     expect(await screen.findByRole("status")).toHaveTextContent("Queued 1 issue");
+  });
+});
+
+describe("Size selected (#2204)", () => {
+  /** The bar's sizing action. */
+  function sizeButton(): HTMLElement {
+    return screen.getByRole("button", { name: SIZE_SELECTED_LABEL });
+  }
+
+  it("sizes exactly the selection, keeps it, re-reads the route and says what started", async () => {
+    render(bar());
+    select(FIRST, SECOND);
+
+    fireEvent.click(sizeButton());
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sizing 2 issues."));
+    expect(sizeSelected).toHaveBeenCalledExactlyOnceWith([FIRST, SECOND]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(queueUnder).not.toHaveBeenCalled();
+    // The selection is kept, so the sized issues can be queued next.
+    expect(sentence()).toContain(selectedLabel(2));
+  });
+
+  it("draws a refusal as a line in the bar and re-reads nothing", async () => {
+    sizeSelected.mockResolvedValue({ ok: false, reason: "Try again later." });
+    render(bar());
+    select(FIRST);
+
+    fireEvent.click(sizeButton());
+
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Try again later."));
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("is inert for a viewer, with the role as the reason", () => {
+    render(bar(false));
+    select(FIRST);
+
+    expect(sizeButton()).toHaveAttribute("aria-disabled", "true");
+    expect(sizeButton()).toHaveAttribute("title", SIZE_ROLE_REASON);
+
+    fireEvent.click(sizeButton());
+    expect(sizeSelected).not.toHaveBeenCalled();
   });
 });
 

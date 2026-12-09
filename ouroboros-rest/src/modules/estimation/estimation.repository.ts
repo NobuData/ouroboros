@@ -263,6 +263,49 @@ export class EstimationRepository {
   }
 
   /**
+   * Which of these ids name an issue in this workspace (#2204).
+   *
+   * @param organizationId - The workspace.
+   * @param issueIds - The selection.
+   * @returns The ids that belong to the workspace; an id of another workspace is simply absent.
+   */
+  async issueIdsIn(organizationId: string, issueIds: readonly string[]): Promise<string[]> {
+    if (issueIds.length === 0) return [];
+
+    const rows = await this.database.db
+      .selectFrom("github_issues")
+      .select("id")
+      .where("organization_id", "=", organizationId)
+      .where("id", "in", [...issueIds])
+      .execute();
+
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * Move the selected issues that are **not** already `estimating` into `estimating` (#2204) —
+   * {@link claimBacklog} for a selection, in one statement for the same reason.
+   *
+   * @param organizationId - The workspace.
+   * @param issueIds - The selection.
+   * @returns The ids this statement claimed.
+   */
+  async claimSelected(organizationId: string, issueIds: readonly string[]): Promise<string[]> {
+    if (issueIds.length === 0) return [];
+
+    const rows = await this.database.db
+      .updateTable("github_issues")
+      .set({ sizing_status: "estimating" })
+      .where("organization_id", "=", organizationId)
+      .where("id", "in", [...issueIds])
+      .where("sizing_status", "!=", "estimating")
+      .returning("id")
+      .execute();
+
+    return rows.map((row) => row.id);
+  }
+
+  /**
    * Every issue of a workspace that has no estimate and none in flight (FS.4, #2160).
    *
    * @param organizationId - The workspace.

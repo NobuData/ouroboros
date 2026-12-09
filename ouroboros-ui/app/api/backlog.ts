@@ -318,6 +318,30 @@ export const backlog = {
   },
 
   /**
+   * Size the selected issues — the selection bar's **Size selected**
+   * ([#2204](https://github.com/NobuData/ouroboros/issues/2204)). An issue whose body declares a
+   * "Level of effort" keeps that size; the rest are sized by the workspace's `estimate` model.
+   *
+   * @param issueIds The selected issues, by `github_issues.id`.
+   * @param client The client to call through. Defaults to the server-side one.
+   * @returns How many were queued, how many were already being estimated, and how many were
+   *   selected.
+   * @throws {ApiError} What the service answered — {@link FORBIDDEN_CODE} for a `viewer`,
+   *   {@link ISSUE_NOT_FOUND_CODE} when an id is not this workspace's (nothing is queued), and
+   *   {@link ESTIMATION_RATE_LIMITED_CODE} past the workspace's per-minute limit.
+   */
+  async estimateSelected(
+    issueIds: readonly string[],
+    client: ApiClient = api(),
+  ): Promise<EstimationFanout> {
+    return unwrap(
+      await client.POST("/api/v1/backlog/estimate-selected", {
+        body: { issueIds: [...issueIds] },
+      }),
+    );
+  },
+
+  /**
    * Queue a selection of issues for the loop — all of them, or none.
    *
    * @param selection The issues, by `github_issues.id`, in the order to append them, and the
