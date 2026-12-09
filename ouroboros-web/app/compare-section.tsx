@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { COMPARE_AS_OF, COMPARE_ROWS, COMPETITORS, type Mark } from "./compare";
+import { COMPARE_AS_OF, COMPARE_ROWS, COMPARE_SOURCES, COMPETITORS, type Mark } from "./compare";
 
 const SYMBOL: Record<Mark, { glyph: string; label: string }> = {
   yes: { glyph: "●", label: "Documented" },
@@ -34,7 +34,9 @@ export default function CompareSection() {
                 <th scope="col">Capability</th>
                 <th scope="col" className="ours">Ouroboros</th>
                 {COMPETITORS.map((c) => (
-                  <th scope="col" key={c}>{c}</th>
+                  <th scope="col" key={c}>
+                    <a className="matrix-source" href={COMPARE_SOURCES[c]} target="_blank" rel="noopener">{c}</a>
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -73,8 +75,8 @@ export default function CompareSection() {
           (not proven absent) · · not assessed
         </p>
         <p className="matrix-legend">
-          Other products: each vendor&rsquo;s public documentation as read on {COMPARE_AS_OF}; they
-          may have changed since. Ouroboros: what is in the application today.
+          Other products: each vendor&rsquo;s public documentation, linked from its column, as read
+          on {COMPARE_AS_OF}; they may have changed since. Ouroboros: what is in the application today.
         </p>
       </div>
     </section>
