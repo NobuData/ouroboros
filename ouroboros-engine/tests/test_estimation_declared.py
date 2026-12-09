@@ -1,4 +1,4 @@
-"""A declared "Level of effort" is the estimate, and no model is asked (#2204)."""
+"""A declared level of effort is the estimate, and no model is asked (#2204, #2209)."""
 
 from __future__ import annotations
 
@@ -68,14 +68,61 @@ def test_a_declared_t_shirt_size_is_read(body: str, effort: str) -> None:
         None,
         "",
         "No size here.",
-        "| **Effort** | Medium |",
-        "Level of effort: Medium",
         "The level of effort is unclear, see M for details",
+        "This effort is high priority",
+        "| **Priority** | High |",
+        "| **Risk** | Low |",
+        "A low-effort change: high value",
+        "Effort: Low-Medium",
+        "Effort: medium / high",
+        "Level of effort: M/L",
+        "Effort: Medium to High",
+        "Effort: Moderate",
+        "```\n| **Level of effort** | M |\n```",
+        "~~~md\nEffort: High\n~~~",
         "| **Level of effort** | XXL |",
     ],
 )
 def test_a_body_without_a_declared_size_declares_nothing(body: str | None) -> None:
     assert declared_effort(body) is None
+
+
+@pytest.mark.parametrize(
+    ("body", "effort"),
+    [
+        ("| **Effort** | Low |", "s"),
+        ("| **Effort** | Medium |", "m"),
+        ("Level of effort: Medium", "m"),
+        ("Effort: Mid", "m"),
+        ("Effort - High", "l"),
+        ("- **Estimated effort:** high", "l"),
+        ("| LEVEL OF EFFORT | low |", "s"),
+        ("Effort \u2014 Medium-sized, see below", "m"),
+        ("Level of effort: M - see notes", "m"),
+    ],
+)
+def test_a_declared_level_word_is_read(body: str, effort: str) -> None:
+    found = declared_effort(body)
+
+    assert found is not None
+    assert found[0] == effort
+    assert found[1] == body.strip()
+
+
+def test_a_t_shirt_size_wins_over_an_earlier_level_word() -> None:
+    body = "| **Effort** | High |\n| **Level of effort** | S |"
+
+    assert declared_effort(body) == ("s", "| **Level of effort** | S |")
+
+
+def test_a_level_word_after_a_fenced_block_is_read() -> None:
+    body = "```\nLevel of effort: XL\n```\n| **Effort** | Low |"
+
+    assert declared_effort(body) == ("s", "| **Effort** | Low |")
+
+
+def test_the_first_level_word_wins() -> None:
+    assert declared_effort("Effort: High\nEffort: Low") == ("l", "Effort: High")
 
 
 def test_the_first_declaration_wins() -> None:
@@ -106,6 +153,23 @@ def test_a_declared_size_is_the_estimate_and_nothing_else_is_asked(
     budget = EFFORT_BUDGETS["l"]
     assert estimate.breakdown.est_minutes == budget.est_minutes
     assert estimate.breakdown.est_tokens == budget.est_tokens
+    honours_context(estimate, request.context)
+
+
+def test_a_declared_level_word_is_the_estimate_and_nothing_else_is_asked(
+    estimate_request: EstimateRequest,
+) -> None:
+    inner = Counting()
+    request = with_body(estimate_request, "| **Effort** | Medium |\n\nBody text.")
+
+    estimate = DeclaredEstimator(inner).estimate(request)
+
+    assert inner.calls == 0
+    assert estimate.effort == "m"
+    assert estimate.trace.estimator == DECLARED
+    assert estimate.trace.tokens_used == 0
+    assert estimate.trace.signals[0] == "declared: | **Effort** | Medium |"
+    assert estimate.breakdown.est_minutes == EFFORT_BUDGETS["m"].est_minutes
     honours_context(estimate, request.context)
 
 

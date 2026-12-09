@@ -1,15 +1,27 @@
 """A size the issue already declares — read before any model is asked (#2204).
 
 Issues filed by ``create-issues`` (and by people following the same template) carry their
-size in the body, as a row of the *Quick Summary* table::
+size in the body, as rows of the *Quick Summary* table::
 
     | **Level of effort** | M |
+    | **Effort** | Medium |
 
 When the body states it, that size *is* the estimate: the person or workflow that wrote the
-issue has already sized it, and asking a model again costs money to second-guess them. The
-match is deliberately narrow — the words "Level of effort", then only markdown punctuation,
-then one T-shirt size standing alone — so "Level of effort: Medium" or a sentence that merely
-mentions the phrase does not count, and the model sizes those as before.
+issue has already sized it, and asking a model again costs money to second-guess them.
+
+Two forms count (#2209):
+
+* a **T-shirt size** — ``XS``, ``S``, ``M``, ``L`` or ``XL`` — after *Level of effort* or
+  *Effort*;
+* a **level word** — *Low* (``s``), *Medium* or *Mid* (``m``), *High* (``l``) — after the
+  same labels.
+
+The label must be followed only by markdown punctuation and spaces, then the value as a whole
+word, so a sentence that merely mentions effort ("this effort is high priority") and other rows
+(*Priority*, *Risk*) do not count. A range (``Low-Medium``, ``M/L``, ``Medium to High``) is not
+a declaration. Text inside fenced code blocks is ignored, so a quoted template does not size the
+issue. A T-shirt size anywhere in the body wins over a level word, because it is the more precise
+of the two; otherwise the first declaration counts. Anything else is sized by the model as before.
 
 :class:`DeclaredEstimator` wraps the estimator that would otherwise answer (the model
 estimator, with the heuristic behind it), so every sizing path — sync, *Re-estimate all*,
@@ -42,13 +54,66 @@ DECLARED = "declared"
 #: a workflow sized the issue on purpose, and short of 100 because nothing checked it.
 DECLARED_CONFIDENCE = 90
 
-#: "Level of effort", any case, then only markdown punctuation and spaces (``**``, ``|``,
-#: ``:``, ``-``, ``_``), then a T-shirt size that is a whole word. ``XS`` and ``XL`` are tried
-#: before ``S`` and ``L`` so the longer size wins.
-_DECLARED = re.compile(
-    r"level\s+of\s+effort[\s*_|:\-]*\b(XS|XL|S|M|L)\b",
+#: The label: "Level of effort" or "Effort", any case, not glued to a word or hyphen before it
+#: (so "low-effort" is not a label), then only markdown punctuation and spaces (``**``, ``|``,
+#: ``:``, ``-``, ``_``, ``=``, dashes).
+_LABEL = r"(?<![\w-])(?:level\s+of\s+)?effort[\s*_|:=\-\u2013\u2014]*"
+
+#: Every value either form allows — what may follow a value to make it a range.
+_ANY_VALUE = r"(?:xs|xl|s|m|l|low|medium|mid|high)\b"
+
+#: After a value: not the start of a range such as ``-Medium``, ``/ L`` or `` to High``.
+_NOT_A_RANGE = rf"(?!\s*(?:-|/|\u2013|\u2014|\bto\b|\bor\b)\s*{_ANY_VALUE})"
+
+#: A declared T-shirt size. ``XS`` and ``XL`` are tried before ``S`` and ``L`` so the longer
+#: size wins.
+_DECLARED_SIZE = re.compile(
+    rf"{_LABEL}\b(XS|XL|S|M|L)\b{_NOT_A_RANGE}",
     re.IGNORECASE,
 )
+
+#: A declared level word — *Low*, *Medium*, *Mid* or *High* — mapped by :data:`LEVEL_EFFORTS`.
+_DECLARED_LEVEL = re.compile(
+    rf"{_LABEL}\b(low|medium|mid|high)\b{_NOT_A_RANGE}",
+    re.IGNORECASE,
+)
+
+#: The size each level word stands for.
+LEVEL_EFFORTS: dict[str, Effort] = {
+    "low": "s",
+    "medium": "m",
+    "mid": "m",
+    "high": "l",
+}
+
+#: A fenced code block's opening or closing line: three or more backticks or tildes.
+_FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def _prose_lines(body: str) -> list[str]:
+    """The body's lines outside fenced code blocks.
+
+    Args:
+        body: The issue body.
+
+    Returns:
+        Every line that is not a fence or inside one. An unclosed fence hides the rest of the
+        body, as a markdown renderer would.
+    """
+    lines: list[str] = []
+    fence: str | None = None
+    for line in body.splitlines():
+        opening = _FENCE.match(line)
+        if opening is not None:
+            marker = opening.group(1)
+            if fence is None:
+                fence = marker
+            elif marker == fence:
+                fence = None
+            continue
+        if fence is None:
+            lines.append(line)
+    return lines
 
 
 def declared_effort(body: str | None) -> tuple[Effort, str] | None:
@@ -59,20 +124,25 @@ def declared_effort(body: str | None) -> tuple[Effort, str] | None:
 
     Returns:
         The declared effort (lower case, one of :data:`EFFORTS`) and the stripped line it was
-        read from, or ``None`` when the body declares no size. Only the first declaration
-        counts.
+        read from, or ``None`` when the body declares no size. The first T-shirt size wins;
+        failing one, the first level word (:data:`LEVEL_EFFORTS`).
     """
     if not body:
         return None
 
-    for line in body.splitlines():
-        match = _DECLARED.search(line)
-        if match is not None:
-            effort = match.group(1).lower()
+    level: tuple[Effort, str] | None = None
+    for line in _prose_lines(body):
+        size = _DECLARED_SIZE.search(line)
+        if size is not None:
+            effort = size.group(1).lower()
             if effort in EFFORTS:
                 return cast("Effort", effort), line.strip()
+        if level is None:
+            word = _DECLARED_LEVEL.search(line)
+            if word is not None:
+                level = LEVEL_EFFORTS[word.group(1).lower()], line.strip()
 
-    return None
+    return level
 
 
 class DeclaredEstimator:
