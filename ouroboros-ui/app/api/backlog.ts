@@ -82,6 +82,13 @@ export type IssueDetail = components["schemas"]["IssueDetail"];
 export type BacklogIssueDetail = components["schemas"]["BacklogIssueDetail"];
 
 /**
+ * What the latest estimation of an issue did, or is doing — the panel's **Estimation** block
+ * ([#2207](https://github.com/NobuData/ouroboros/issues/2207)). A summary: the model, the
+ * engine calls made, the last failure's short reason; never the request or the answer.
+ */
+export type IssueEstimation = components["schemas"]["IssueEstimation"];
+
+/**
  * The estimate in force, in full — everything the panel draws below the excerpt, where
  * {@link BacklogEstimate} is the four-field summary a table cell needs.
  */

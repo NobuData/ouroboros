@@ -811,6 +811,16 @@
   color: var(--err);
 }
 
+/* The panel's Estimation block (#2207): spaced from what comes before it like a section. */
+.issues-panel__estimation {
+  margin-block-start: var(--sp-8);
+}
+
+/* The last failed engine call's reason, in the error hue the trace's lead uses. */
+.issues-panel__estimation-error {
+  color: var(--err);
+}
+
 /* The estimating state, and the wait for a detail: a sentence over the breakdown's skeleton. */
 .issues-panel__sizing,
 .issues-panel__waiting {

@@ -612,8 +612,38 @@ export interface GithubIssuesTable {
    * writes and the only value it writes.
    */
   sizing_status: Generated<SizingStatus>;
+  /**
+   * What the latest estimation did, summarised for the issue panel (V166, #2207). Null until an
+   * estimation runs, and set back to null when one is requested. Written as a JSON string;
+   * `pg` hands it back parsed.
+   */
+  estimation_attempt: ColumnType<EstimationAttemptDocument | null, string | null, string | null>;
   created_at: Stamped;
   updated_at: Stamped;
+}
+
+/** `github_issues.estimation_attempt.outcome` — the V166 CHECK, mirrored. */
+export type EstimationAttemptOutcome = "running" | "sized" | "needs_human" | "no_route";
+
+/**
+ * `github_issues.estimation_attempt` (V166, #2207): a summary of one estimation, never its
+ * request or the engine's answer. Keys are the database's `snake_case`.
+ */
+export interface EstimationAttemptDocument {
+  /** Where it got to. */
+  readonly outcome: EstimationAttemptOutcome;
+  /** When the estimator claimed the issue, ISO-8601. */
+  readonly started_at: string;
+  /** When it reached its outcome, ISO-8601; null while running. */
+  readonly ended_at: string | null;
+  /** The model the request named, or null. */
+  readonly model: string | null;
+  /** Why the request named no model, or null. */
+  readonly model_unavailable: string | null;
+  /** Engine calls made so far. */
+  readonly attempts: number;
+  /** The last failed call's short reason, or null. */
+  readonly last_error: string | null;
 }
 
 /**
@@ -8684,6 +8714,7 @@ export const TABLE_COLUMNS = {
     "sizing_status",
     "created_at",
     "updated_at",
+    "estimation_attempt",
   ],
   issue_estimates: [
     "id",

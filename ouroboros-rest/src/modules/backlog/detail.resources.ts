@@ -67,6 +67,7 @@ import type {
 } from "../db/schema";
 import type { QueueWaiting } from "../admission/admission";
 import type { BacklogRow } from "./listing.resources";
+import { issueEstimation, type IssueEstimation } from "../estimation/estimation.attempt";
 import type { IssueDetailRow, IssueEstimateRow } from "./detail.repository";
 
 /**
@@ -111,6 +112,11 @@ export interface BacklogIssueDetail extends Omit<BacklogRow, "estimate"> {
   readonly ghCreatedAt: string;
   /** The issue on GitHub — the href behind **Open on GitHub ↗**. Always `https`, by constraint. */
   readonly ghUrl: string;
+  /**
+   * What the latest estimation did, or is doing — the panel's **Estimation** block (#2207).
+   * `null` when there is no record and nothing is waiting.
+   */
+  readonly estimation?: IssueEstimation | null;
 }
 
 /** The *AI Work Breakdown* panel's numbers, in this API's names. */
@@ -262,6 +268,8 @@ export interface IssueDetail {
  *
  * @param row - The issue, already scoped to the workspace by the statement that read it.
  * @param versions - Every estimate of that issue, oldest first. Empty for an unsized issue.
+ * @param queue - The issue's place in the run queue.
+ * @param now - The clock the estimation's `stuck` is measured against.
  * @returns The panel. `estimate` is the highest version among `versions` — decision K4's
  *   latest-wins, asserted here rather than assumed from the order the rows arrived in.
  */
@@ -269,11 +277,12 @@ export function issueDetail(
   row: IssueDetailRow,
   versions: readonly IssueEstimateRow[],
   queue: DetailQueue = NOT_QUEUED,
+  now: Date = new Date(),
 ): IssueDetail {
   const inForce = latest(versions);
 
   return {
-    issue: detailIssue(row, queue),
+    issue: detailIssue(row, queue, now),
     estimate: inForce === undefined ? null : estimateDetail(inForce),
     history: versions.map(estimateVersion),
   };
@@ -316,7 +325,7 @@ export const NOT_QUEUED: DetailQueue = { itemId: null, waiting: null };
  * @param row - The joined issue and its repository.
  * @returns The panel's head, tags and excerpt.
  */
-function detailIssue(row: IssueDetailRow, queue: DetailQueue): BacklogIssueDetail {
+function detailIssue(row: IssueDetailRow, queue: DetailQueue, now: Date): BacklogIssueDetail {
   return {
     id: row.id,
     number: row.number,
@@ -333,6 +342,7 @@ function detailIssue(row: IssueDetailRow, queue: DetailQueue): BacklogIssueDetai
     authorLogin: row.authorLogin,
     ghCreatedAt: row.ghCreatedAt.toISOString(),
     ghUrl: row.ghUrl,
+    estimation: issueEstimation(row.sizingStatus, row.estimationAttempt, row.touchedAt, now),
   };
 }
 

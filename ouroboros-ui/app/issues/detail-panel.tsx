@@ -49,6 +49,7 @@ import {
 import { PanelBreakdown } from "./panel-breakdown";
 import { PanelExcerpt } from "./panel-excerpt";
 import { PanelSkeleton } from "./panel-skeleton";
+import { PanelEstimation } from "./panel-estimation";
 import { PanelTrace } from "./panel-trace";
 import type { SeenRowMap } from "./seen-rows";
 import { useIssueSelection, useSeenRows } from "./selection";
@@ -261,6 +262,8 @@ function OpenIssue({
         <EmptyState note={needsHumanLine(null)} title={NEEDS_HUMAN_TITLE} variant="flush" />
       )}
 
+      {issue.estimation != null && <PanelEstimation estimation={issue.estimation} now={now} />}
+
       <IssueActions id={id} issue={issue} mayContribute={mayContribute} seen={seen} state={state} />
 
       {(state === "sized" || state === "needs_human") && estimate !== null && (
@@ -440,7 +443,11 @@ function IssueActions({
         <Button
           aria-busy={pending === "estimate" || undefined}
           onClick={() => void reestimate()}
-          reason={reestimateOneReason(issue.sizingStatus, mayContribute)}
+          reason={reestimateOneReason(
+            issue.sizingStatus,
+            mayContribute,
+            issue.estimation?.stuck === true,
+          )}
           size="sm"
           tone="ghost"
         >
