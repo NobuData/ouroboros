@@ -10,6 +10,7 @@ import {
   VERSION_CONSTRAINT,
   isVersionCollision,
 } from "./estimation.repository";
+import { noRouteAttempt, startedAttempt } from "./estimation.attempt";
 
 /**
  * The statements ([#107](https://github.com/NobuData/ouroboros/issues/107)).
@@ -194,11 +195,12 @@ describe("EstimationRepository", () => {
 
       expect(database.sql()).toHaveLength(1);
       expect(database.statements[0]?.sql).toBe(
-        'update "ouroboros"."github_issues" set "sizing_status" = $1 ' +
-          'where "organization_id" = $2 and "sizing_status" != $3 returning "id"',
+        'update "ouroboros"."github_issues" set "sizing_status" = $1, "estimation_attempt" = $2 ' +
+          'where "organization_id" = $3 and "sizing_status" != $4 returning "id"',
       );
       expect(database.statements[0]?.parameters).toEqual([
         "estimating",
+        null,
         FIXTURE_WORKSPACE,
         "estimating",
       ]);
@@ -222,13 +224,84 @@ describe("EstimationRepository", () => {
       // unconditional is the `where` clause having exactly one predicate in it — and a
       // `toContain` cannot say that a second one is absent.
       expect(database.statements[0]?.sql).toBe(
-        'update "ouroboros"."github_issues" set "sizing_status" = $1 where "id" = $2',
+        'update "ouroboros"."github_issues" set "sizing_status" = $1, "estimation_attempt" = $2 ' +
+          'where "id" = $3',
       );
-      expect(database.statements[0]?.parameters).toEqual(["estimating", FIXTURE_ISSUE_ID]);
+      // The last estimation's record goes with the request (#2207): the issue now reads queued.
+      expect(database.statements[0]?.parameters).toEqual(["estimating", null, FIXTURE_ISSUE_ID]);
     });
 
     it("answers false when the row is gone", async () => {
       await expect(repository.claim(FIXTURE_ISSUE_ID)).resolves.toBe(false);
+    });
+  });
+
+  describe("the estimation record (#2207)", () => {
+    const RECORD = startedAttempt(new Date("2026-12-09T15:00:00.000Z"));
+
+    it("begins an estimation with its record, unconditionally", async () => {
+      database.answers({ numAffectedRows: 1n });
+
+      await expect(repository.begin(FIXTURE_ISSUE_ID, RECORD)).resolves.toBe(true);
+
+      expect(database.statements[0]?.sql).toBe(
+        'update "ouroboros"."github_issues" set "sizing_status" = $1, "estimation_attempt" = $2 ' +
+          'where "id" = $3',
+      );
+      expect(database.statements[0]?.parameters).toEqual([
+        "estimating",
+        JSON.stringify(RECORD),
+        FIXTURE_ISSUE_ID,
+      ]);
+    });
+
+    it("notes progress without moving the status", async () => {
+      await repository.note(FIXTURE_ISSUE_ID, RECORD);
+
+      expect(database.statements[0]?.sql).toBe(
+        'update "ouroboros"."github_issues" set "estimation_attempt" = $1 where "id" = $2',
+      );
+    });
+
+    it("releases only a row still estimating back to unsized, and records why either way", async () => {
+      const record = noRouteAttempt(new Date("2026-12-09T15:00:00.000Z"));
+      await repository.release(FIXTURE_ISSUE_ID, record);
+
+      expect(database.statements[0]?.sql).toBe(
+        'update "ouroboros"."github_issues" set "sizing_status" = case when sizing_status = ' +
+          "'estimating' then 'unsized' else sizing_status end, \"estimation_attempt\" = $1 " +
+          'where "id" = $2',
+      );
+      expect(database.statements[0]?.parameters).toEqual([
+        JSON.stringify(record),
+        FIXTURE_ISSUE_ID,
+      ]);
+    });
+
+    it("settles with the record when one is given, and leaves it alone when not", async () => {
+      await repository.settle(FIXTURE_ISSUE_ID, "needs_human", RECORD);
+      await repository.settle(FIXTURE_ISSUE_ID, "needs_human");
+
+      expect(database.statements[0]?.parameters).toEqual([
+        "needs_human",
+        JSON.stringify(RECORD),
+        FIXTURE_ISSUE_ID,
+      ]);
+      expect(database.statements[1]?.sql).toBe(
+        'update "ouroboros"."github_issues" set "sizing_status" = $1 where "id" = $2',
+      );
+    });
+
+    it("claims a selected issue again once it has been estimating for over two minutes", async () => {
+      const now = new Date("2026-12-09T15:10:00.000Z");
+      await repository.claimSelected(FIXTURE_WORKSPACE, [FIXTURE_ISSUE_ID], now);
+
+      expect(database.statements[0]?.sql).toContain(
+        'and ("sizing_status" != $5 or "updated_at" < $6)',
+      );
+      expect(database.statements[0]?.parameters).toContainEqual(
+        new Date("2026-12-09T15:08:00.000Z"),
+      );
     });
   });
 

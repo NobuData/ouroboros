@@ -47,6 +47,7 @@ import { Injectable, Logger } from "@nestjs/common";
 
 import { EstimationLimiter } from "./estimation.limiter";
 import { EstimationOrchestrator } from "./estimation.orchestrator";
+import { isStuck } from "./estimation.attempt";
 import { EstimationRepository } from "./estimation.repository";
 import {
   alreadyEstimating,
@@ -83,7 +84,7 @@ export class EstimationTriggerService {
    * @returns The issue as it now stands: `estimating`, and queued.
    * @throws {TooManyRequestsError} `estimation_rate_limited` when the window is full.
    * @throws {NotFoundError} `issue_not_found` when this workspace has no such issue.
-   * @throws {ConflictError} `issue_already_estimating` when one is already in flight.
+   * @throws {ConflictError} `issue_already_estimating` when one is already in flight and has made progress in the last two minutes (#2207).
    */
   async estimate(
     organizationId: string,
@@ -101,8 +102,11 @@ export class EstimationTriggerService {
     // Both halves of *already estimating*, and they answer different failures. The column is
     // what any replica can see, and survives a restart. The queue is what this process knows
     // about an issue it has claimed and not yet started — a row it queued a moment ago still
-    // says `sized` until the work reaches it.
-    if (issue.sizingStatus === "estimating" || this.orchestrator.estimating(issueId)) {
+    // says `sized` until the work reaches it. A row that has said `estimating` with no progress
+    // for longer than ESTIMATION_STUCK_AFTER_MS, and that this process is not working on, may
+    // be asked again (#2207): nothing else would move it before the recovery sweep.
+    const stuck = isStuck(issue.sizingStatus, issue.touchedAt, now);
+    if ((issue.sizingStatus === "estimating" && !stuck) || this.orchestrator.estimating(issueId)) {
       throw alreadyEstimating("estimating");
     }
 
@@ -187,7 +191,9 @@ export class EstimationTriggerService {
       throw issueNotFound(missing);
     }
 
-    const claimed = await this.issues.claimSelected(organizationId, issueIds);
+    // An issue this process is still working on is left alone, stuck-looking or not (#2207).
+    const idle = issueIds.filter((id) => !this.orchestrator.estimating(id));
+    const claimed = await this.issues.claimSelected(organizationId, idle, now);
     // As in {@link estimateAll}: a claimed row the queue refuses is already in flight here.
     const enqueued = claimed.filter((id) => this.orchestrator.enqueue(id)).length;
 

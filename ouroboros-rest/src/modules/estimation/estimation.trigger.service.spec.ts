@@ -46,6 +46,7 @@ function row(overrides: Partial<EstimableIssueRow> = {}): EstimableIssueRow {
     labels: ["bug", "i2c"],
     repo: "acme-robotics/helios-firmware",
     sizingStatus: "sized",
+    touchedAt: NOW,
     ...overrides,
   };
 }
@@ -236,6 +237,31 @@ describe("refusing one issue", () => {
     );
     expect(stubs.orchestrator.enqueue).not.toHaveBeenCalled();
   });
+
+  it("re-estimates an issue stuck in estimating for over two minutes (#2207)", async () => {
+    const stuckSince = new Date(NOW.getTime() - 121_000);
+    const { service, stubs } = build({
+      issue: row({ sizingStatus: "estimating", touchedAt: stuckSince }),
+    });
+
+    await expect(service.estimate(ORG, ISSUE, NOW)).resolves.toMatchObject({
+      status: "estimating",
+    });
+    expect(stubs.issues.claim).toHaveBeenCalledWith(ISSUE);
+    expect(stubs.orchestrator.enqueue).toHaveBeenCalledWith(ISSUE);
+  });
+
+  it("still refuses a stuck-looking issue this process is working on", async () => {
+    const { service, stubs } = build({
+      issue: row({ sizingStatus: "estimating", touchedAt: new Date(NOW.getTime() - 300_000) }),
+      inQueue: true,
+    });
+
+    expect((await refusal(service.estimate(ORG, ISSUE, NOW))).code).toBe(
+      ESTIMATION_ERRORS.alreadyEstimating,
+    );
+    expect(stubs.orchestrator.enqueue).not.toHaveBeenCalled();
+  });
 });
 
 describe("re-estimating the whole backlog", () => {
@@ -327,9 +353,18 @@ describe("sizing a selection (#2204)", () => {
     });
 
     expect(stubs.issues.issueIdsIn).toHaveBeenCalledWith(ORG, ["a", "b", "c"]);
-    expect(stubs.issues.claimSelected).toHaveBeenCalledWith(ORG, ["a", "b", "c"]);
+    expect(stubs.issues.claimSelected).toHaveBeenCalledWith(ORG, ["a", "b", "c"], NOW);
     expect(stubs.orchestrator.enqueue.mock.calls).toEqual([["a"], ["c"]]);
     expect(stubs.issues.claimBacklog).not.toHaveBeenCalled();
+  });
+
+  it("leaves out an issue this process is still working on (#2207)", async () => {
+    const { service, stubs } = build({ inWorkspace: ["a", "b"], claimed: ["a"] });
+    stubs.orchestrator.estimating.mockImplementation((id: string) => id === "b");
+
+    await service.estimateSelected(ORG, ["a", "b"], NOW);
+
+    expect(stubs.issues.claimSelected).toHaveBeenCalledWith(ORG, ["a"], NOW);
   });
 
   it("answers 202 with everything skipped when the whole selection is already in flight", async () => {

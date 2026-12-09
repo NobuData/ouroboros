@@ -73,10 +73,19 @@ import type {
   EstimateSubject,
   EstimationContext,
 } from "../engine/engine.contract";
+import { engineDiagnosis } from "../engine/engine.errors";
+import type { EstimationAttemptDocument } from "../db/schema";
 import { describeForLog } from "../errors/failure";
 import { EstimationContextService, type EstimationVocabulary } from "./estimation.context";
 import { EstimationKnowledge, factsOf } from "./estimation.knowledge";
-import { EstimationModelService } from "./estimation.model";
+import { EstimationModelService, type EstimationModelChoice } from "./estimation.model";
+import {
+  endedAttempt,
+  noRouteAttempt,
+  startedAttempt,
+  withFailure,
+  withModel,
+} from "./estimation.attempt";
 import { ResizeReviewEmitter } from "./resize-review.emitter";
 import { draftEstimateRow, estimateRow, statusFor, ticketEstimateRow } from "./estimation.outcome";
 import { EstimationQueue } from "./estimation.queue";
@@ -194,6 +203,17 @@ export interface SweepReport {
    * is the only way anybody would know.
    */
   readonly inFlight: number;
+}
+
+/**
+ * What {@link EstimationOrchestrator}'s engine call reports as it goes, for an issue's record
+ * (#2207). Each callback must not reject; the orchestrator's own never do.
+ */
+interface AttemptProgress {
+  /** The model was chosen, or there is none — before the first call. */
+  chosen(choice: EstimationModelChoice): Promise<void>;
+  /** Call `attempt` (counting from 1) failed with `error`. */
+  failed(attempt: number, error: unknown): Promise<void>;
 }
 
 @Injectable()
@@ -406,27 +426,65 @@ export class EstimationOrchestrator implements EstimationIntake {
     const context = await this.context.forWorkspace(issue.organizationId);
 
     if (context === undefined) {
-      // The workspace routes nothing, so there is no model an estimate could name. The row
-      // stays as it is — `unsized` for a newly synced issue — because this is a fact about the
-      // installation rather than about the issue. `estimation.context.ts` has logged the
-      // sentence a person needs; repeating it per issue would bury it.
+      // The workspace routes nothing, so there is no model an estimate could name — a fact
+      // about the installation rather than about the issue, and `estimation.context.ts` has
+      // logged it. A request has already moved the issue into `estimating`, though, and left
+      // there it would stay forever: the sweep would re-queue it and this would return again
+      // (#2207). So it is given back `unsized`, with a record that says why.
+      await this.record(issue, () => this.issues.release(issueId, noRouteAttempt(new Date())));
       return;
     }
 
-    if (!(await this.issues.claim(issueId))) {
+    let record = startedAttempt(new Date());
+
+    if (!(await this.issues.begin(issueId, record))) {
       this.logger.log(`Issue ${issueId} disappeared before it could be claimed.`);
       return;
     }
 
     const manifest = await this.knowledge.manifestFor(issue.organizationId, issue.repo);
-    const estimate = await this.size(issue, withFacts(context, manifest));
+    const estimate = await this.size(issue, withFacts(context, manifest), {
+      chosen: async (choice) => {
+        record = withModel(record, choice);
+        await this.record(issue, () => this.issues.note(issueId, record));
+      },
+      failed: async (attempt, error) => {
+        record = withFailure(record, attempt, engineDiagnosis(error));
+        await this.record(issue, () => this.issues.note(issueId, record));
+      },
+    });
 
     if (estimate === undefined) {
-      await this.giveUp(issue, "the engine could not be reached or could not answer");
+      await this.giveUp(
+        issue,
+        "the engine could not be reached or could not answer",
+        endedAttempt(record, "needs_human", new Date()),
+      );
       return;
     }
 
-    await this.store(issue, estimate, manifest);
+    await this.store(issue, estimate, manifest, record);
+  }
+
+  /**
+   * Write an estimation's record, and never fail the estimation for it (#2207).
+   *
+   * The record is for a person reading the panel; the status is what the pipeline runs on. A
+   * record that cannot be written is logged and the work goes on.
+   *
+   * @param issue - The issue, for the log line.
+   * @param write - The write.
+   * @returns When the write has finished or failed.
+   */
+  private async record(issue: EstimableIssueRow, write: () => Promise<unknown>): Promise<void> {
+    try {
+      await write();
+    } catch (error) {
+      this.logger.error(
+        `Could not record the estimation of ${issue.repo}#${String(issue.number)}`,
+        describeForLog(error),
+      );
+    }
   }
 
   /**
@@ -616,6 +674,7 @@ export class EstimationOrchestrator implements EstimationIntake {
    *
    * @param issue - The issue, as the read returned it.
    * @param context - The vocabularies an answer may use.
+   * @param progress - Told the model chosen and each failed call, for the issue's record (#2207).
    * @returns The estimate, or `undefined` when every attempt failed. The engine's own
    *   diagnosis never reaches here — `EngineClient` maps every failure to one
    *   `engine_unavailable` and logs the real one — so what this method adds is the attempt
@@ -624,6 +683,7 @@ export class EstimationOrchestrator implements EstimationIntake {
   private async size(
     issue: EstimableIssueRow,
     context: EstimationContext,
+    progress?: AttemptProgress,
   ): Promise<Estimate | undefined> {
     return this.attempt(
       `${issue.repo}#${String(issue.number)}`,
@@ -639,6 +699,7 @@ export class EstimationOrchestrator implements EstimationIntake {
       },
       issue.organizationId,
       { kind: "issue", id: issue.issueId },
+      progress,
     );
   }
 
@@ -652,6 +713,8 @@ export class EstimationOrchestrator implements EstimationIntake {
    * @param request - The sizing request, without its model.
    * @param organizationId - The workspace, whose routing chooses the model.
    * @param sized - What the model call is metered against.
+   * @param progress - Told the model chosen and each failed call; omitted for tickets and
+   *   drafts, which keep no record.
    * @returns The estimate, or `undefined` when every attempt failed.
    */
   private async attempt(
@@ -659,8 +722,10 @@ export class EstimationOrchestrator implements EstimationIntake {
     request: EstimateRequest,
     organizationId: string,
     sized: EstimateSubject,
+    progress?: AttemptProgress,
   ): Promise<Estimate | undefined> {
     const choice = await this.models.choose(organizationId, sized);
+    await progress?.chosen(choice);
     const routed: EstimateRequest =
       choice.model === undefined
         ? { ...request, modelUnavailable: choice.unavailable }
@@ -675,6 +740,7 @@ export class EstimationOrchestrator implements EstimationIntake {
             `(attempt ${String(attempt)} of ${String(MAX_ENGINE_ATTEMPTS)})`,
           describeForLog(error),
         );
+        await progress?.failed(attempt, error);
       }
     }
 
@@ -688,6 +754,7 @@ export class EstimationOrchestrator implements EstimationIntake {
    * @param estimate - What the engine answered.
    * @param manifest - The context manifest whose facts the request carried, recorded against the
    *   stored estimate (#414); `undefined` when none was assembled.
+   * @param record - The estimation's record so far; written, ended, with the estimate (#2207).
    * @returns When the row is written, or when the write failed and the issue has been given up
    *   on instead. A write that V026 refuses is an estimator producing something the schema
    *   forbids: it would fail identically on every retry, so retrying it is how a row gets stuck
@@ -697,6 +764,7 @@ export class EstimationOrchestrator implements EstimationIntake {
     issue: EstimableIssueRow,
     estimate: Estimate,
     manifest: ContextManifest | undefined,
+    record: EstimationAttemptDocument,
   ): Promise<void> {
     const status = statusFor(estimate, this.config.estimationConfidenceFloor);
     // The estimator's clock and the row's are the same instant for this synchronous call, and
@@ -707,10 +775,16 @@ export class EstimationOrchestrator implements EstimationIntake {
     const estimateId = randomUUID();
 
     try {
-      const version = await this.issues.persist(issue.issueId, status, (next) => ({
-        ...estimateRow(issue.issueId, next, estimate, sizedAt),
-        id: estimateId,
-      }));
+      const version = await this.issues.persist(
+        issue.issueId,
+        status,
+        (next) => ({
+          ...estimateRow(issue.issueId, next, estimate, sizedAt),
+          id: estimateId,
+        }),
+        // The call that answered is one past the ones that failed.
+        endedAttempt(record, status, sizedAt, record.attempts + 1),
+      );
 
       this.logger.log(
         `${issue.repo}#${String(issue.number)} is ${status} — ` +
@@ -724,7 +798,16 @@ export class EstimationOrchestrator implements EstimationIntake {
         describeForLog(error),
       );
 
-      await this.giveUp(issue, "the estimate could not be stored");
+      await this.giveUp(
+        issue,
+        "the estimate could not be stored",
+        endedAttempt(
+          { ...record, last_error: "the estimate could not be stored" },
+          "needs_human",
+          new Date(),
+          record.attempts + 1,
+        ),
+      );
       return;
     }
 
@@ -738,11 +821,16 @@ export class EstimationOrchestrator implements EstimationIntake {
    * @param reason - What went wrong, in the words a person reading the log needs. No engine
    *   body and no driver message: `EngineClient` and `describeForLog` have already written the
    *   diagnosis, and this is the sentence that says what was *done* about it.
+   * @param record - The estimation's record as it ended, written with the status (#2207).
    * @returns When the status is written. A failure to write even this is logged and dropped —
    *   the row is left `estimating`, which is precisely the state the sweep exists to find, so
    *   the recovery path is already the answer.
    */
-  private async giveUp(issue: EstimableIssueRow, reason: string): Promise<void> {
+  private async giveUp(
+    issue: EstimableIssueRow,
+    reason: string,
+    record: EstimationAttemptDocument,
+  ): Promise<void> {
     this.logger.warn(
       `${issue.repo}#${String(issue.number)} needs a human: ${reason}. ` +
         "No estimate was stored — there is nothing to store, and a fabricated one would put " +
@@ -750,7 +838,7 @@ export class EstimationOrchestrator implements EstimationIntake {
     );
 
     try {
-      await this.issues.settle(issue.issueId, "needs_human");
+      await this.issues.settle(issue.issueId, "needs_human", record);
     } catch (error) {
       this.logger.error(
         `Could not move ${issue.repo}#${String(issue.number)} to needs_human; the recovery ` +

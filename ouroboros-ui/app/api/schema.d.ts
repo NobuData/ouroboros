@@ -27617,6 +27617,65 @@ export interface components {
              * @example https://github.com/acme-robotics/helios-firmware/issues/485
              */
             ghUrl: string;
+            /**
+             * @description What the latest estimation of this issue did, or is doing — the panel's
+             *     **Estimation** block ([#2207](https://github.com/NobuData/ouroboros/issues/2207)).
+             *     `null` when no estimation has run since this field was added and none is waiting.
+             *     A summary only: never the request sent to the engine or its answer.
+             */
+            estimation?: components["schemas"]["IssueEstimation"] | null;
+        };
+        /**
+         * IssueEstimation
+         * @description One estimation of an issue, summarised
+         *     ([#2207](https://github.com/NobuData/ouroboros/issues/2207)). Which model it was sent
+         *     to, how many engine calls it made, and why the last one failed — what was otherwise only
+         *     in the service log.
+         */
+        IssueEstimation: {
+            /**
+             * @description `queued` — requested, and waiting for the estimator. `running` — the estimator has
+             *     it. `sized` and `needs_human` — where it ended. `no_route` — given back `unsized`
+             *     because the workspace has no model route an estimate could name.
+             * @example running
+             * @enum {string}
+             */
+            outcome: "queued" | "running" | "sized" | "needs_human" | "no_route";
+            /**
+             * Format: date-time
+             * @description When it started — or, while `queued`, when it was requested.
+             * @example 2026-12-09T15:04:00.000Z
+             */
+            since: string;
+            /**
+             * Format: date-time
+             * @description When it reached its outcome; `null` while `queued` or `running`.
+             */
+            endedAt: string | null;
+            /**
+             * @description The model the request named, or `null` when none was chosen yet or there is none.
+             * @example claude-sonnet-5-5
+             */
+            model: string | null;
+            /** @description Why the request named no model — the estimator then answers by heuristic — or why it could not run at all for `no_route`. */
+            modelUnavailable: string | null;
+            /**
+             * @description Engine calls made so far.
+             * @example 1
+             */
+            attempts: number;
+            /**
+             * @description Why the last failed engine call failed, in a short phrase naming no address —
+             *     `the engine responded 503`, `no answer within 150 s` — or `null`.
+             * @example no answer within 150 s
+             */
+            lastError: string | null;
+            /**
+             * @description Whether the issue has read `estimating` for more than two minutes without progress.
+             *     **Re-estimate** may then be pressed again.
+             * @example false
+             */
+            stuck: boolean;
         };
         /**
          * IssueEstimateDetail

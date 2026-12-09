@@ -15,7 +15,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest
-  version: "0.44.4"
+  version: "0.44.5"
   summary: The public API of Ouroboros — the only boundary between the browser and everything behind it.
   description: |-
     The **communications layer** of
@@ -64982,6 +64982,69 @@ components:
           format: uri
           description: The issue on GitHub — the href behind **Open on GitHub ↗**. Always `https`.
           examples: [https://github.com/acme-robotics/helios-firmware/issues/485]
+        estimation:
+          description: |-
+            What the latest estimation of this issue did, or is doing — the panel's
+            **Estimation** block ([#2207](https://github.com/NobuData/ouroboros/issues/2207)).
+            `null` when no estimation has run since this field was added and none is waiting.
+            A summary only: never the request sent to the engine or its answer.
+          oneOf:
+            - $ref: "#/components/schemas/IssueEstimation"
+            - type: "null"
+
+    IssueEstimation:
+      type: object
+      title: IssueEstimation
+      description: |-
+        One estimation of an issue, summarised
+        ([#2207](https://github.com/NobuData/ouroboros/issues/2207)). Which model it was sent
+        to, how many engine calls it made, and why the last one failed — what was otherwise only
+        in the service log.
+      additionalProperties: false
+      required: [outcome, since, endedAt, model, modelUnavailable, attempts, lastError, stuck]
+      properties:
+        outcome:
+          type: string
+          enum: [queued, running, sized, needs_human, no_route]
+          description: |-
+            `queued` — requested, and waiting for the estimator. `running` — the estimator has
+            it. `sized` and `needs_human` — where it ended. `no_route` — given back `unsized`
+            because the workspace has no model route an estimate could name.
+          examples: [running]
+        since:
+          type: string
+          format: date-time
+          description: |-
+            When it started — or, while `queued`, when it was requested.
+          examples: ["2026-12-09T15:04:00.000Z"]
+        endedAt:
+          type: [string, "null"]
+          format: date-time
+          description: When it reached its outcome; `null` while `queued` or `running`.
+        model:
+          type: [string, "null"]
+          description: The model the request named, or `null` when none was chosen yet or there is none.
+          examples: [claude-sonnet-5-5]
+        modelUnavailable:
+          type: [string, "null"]
+          description: Why the request named no model — the estimator then answers by heuristic — or why it could not run at all for `no_route`.
+        attempts:
+          type: integer
+          minimum: 0
+          description: Engine calls made so far.
+          examples: [1]
+        lastError:
+          type: [string, "null"]
+          description: |-
+            Why the last failed engine call failed, in a short phrase naming no address —
+            `the engine responded 503`, `no answer within 150 s` — or `null`.
+          examples: [no answer within 150 s]
+        stuck:
+          type: boolean
+          description: |-
+            Whether the issue has read `estimating` for more than two minutes without progress.
+            **Re-estimate** may then be pressed again.
+          examples: [false]
 
     IssueEstimateDetail:
       type: object

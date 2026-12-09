@@ -42,6 +42,11 @@ import {
   needsHumanLine,
   quoted,
 } from "@/app/issues/panel";
+import {
+  ESTIMATION_EYEBROW,
+  ESTIMATION_OUTCOME_LABEL,
+  ESTIMATION_STUCK_NOTE,
+} from "@/app/issues/estimation-view";
 import { tableRows } from "@/app/issues/table";
 import { type HeadOutcome, NOTHING_QUEUED, QUEUE_ROLE_REASON } from "@/app/issues/view";
 import { DEFAULT_POLL_SECONDS, type PollAnswer } from "@/app/poll";
@@ -405,6 +410,68 @@ describe("the other three states", () => {
     expect(drawn.queryByText(BREAKDOWN_EYEBROW)).toBeNull();
     expect(action(QUEUE_ONE_LABEL)).toHaveAttribute("title", QUEUE_NOT_SIZED.estimating);
     expect(action(REESTIMATE_ONE_LABEL)).toHaveAttribute("title", REESTIMATE_ONE_BUSY);
+  });
+
+  it("estimating and stuck: the Estimation block says what it did, and Re-estimate can be pressed (#2207)", async () => {
+    const detail = estimatingDetail();
+    answers = [
+      fresh({
+        ...detail,
+        issue: {
+          ...detail.issue,
+          estimation: {
+            outcome: "running",
+            since: "2026-09-10T14:50:00.000Z",
+            endedAt: null,
+            model: "claude-sonnet-5-5",
+            modelUnavailable: null,
+            attempts: 1,
+            lastError: "no answer within 150 s",
+            stuck: true,
+          },
+        },
+      }),
+    ];
+    await opened(483);
+
+    const block = within(screen.getByRole("region", { name: ESTIMATION_EYEBROW }));
+
+    expect(block.getByText(ESTIMATION_OUTCOME_LABEL.running)).toBeInTheDocument();
+    expect(block.getByText("claude-sonnet-5-5")).toBeInTheDocument();
+    expect(block.getByText("no answer within 150 s")).toHaveClass("issues-panel__estimation-error");
+    expect(block.getByText(ESTIMATION_STUCK_NOTE)).toBeInTheDocument();
+    expect(action(REESTIMATE_ONE_LABEL)).not.toHaveAttribute("title");
+  });
+
+  it("an issue given back for want of a route says so and links Model routing (#2207)", async () => {
+    const detail = estimatingDetail("unsized");
+    answers = [
+      fresh({
+        ...detail,
+        issue: {
+          ...detail.issue,
+          estimation: {
+            outcome: "no_route",
+            since: "2026-09-10T14:50:00.000Z",
+            endedAt: "2026-09-10T14:50:00.000Z",
+            model: null,
+            modelUnavailable: "This workspace has no model route for implement or docs.",
+            attempts: 0,
+            lastError: null,
+            stuck: false,
+          },
+        },
+      }),
+    ];
+    await opened(483);
+
+    const block = within(screen.getByRole("region", { name: ESTIMATION_EYEBROW }));
+
+    expect(block.getByText(ESTIMATION_OUTCOME_LABEL.no_route)).toBeInTheDocument();
+    expect(
+      block.getByText("This workspace has no model route for implement or docs."),
+    ).toBeInTheDocument();
+    expect(block.getByRole("link", { name: MODEL_ROUTING_LABEL })).toBeInTheDocument();
   });
 
   it("needs human: the err pill, the estimate that sent it there, and the trace opening with why", async () => {

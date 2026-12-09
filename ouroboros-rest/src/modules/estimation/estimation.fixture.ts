@@ -60,6 +60,7 @@ export function issueRow(overrides: Partial<EstimableIssueRow> = {}): EstimableI
     labels: ["bug", "i2c", "watchdog"],
     repo: FIXTURE_SLUG,
     sizingStatus: "unsized",
+    touchedAt: new Date("2026-09-10T15:00:00.000Z"),
     ...overrides,
   };
 }

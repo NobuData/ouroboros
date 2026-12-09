@@ -45,12 +45,37 @@ export const ENGINE_UNAVAILABLE_MESSAGE =
   "The engine is not available right now. Try again in a moment.";
 
 /**
+ * Why each failure happened, for the callers inside this service that record it (#2207).
+ *
+ * A side table rather than a property, so the diagnosis can never reach a response body: the
+ * envelope serialises `{code, message, details}` and nothing else, and this map is not on the
+ * error at all. Weak, so an error that is dropped takes its diagnosis with it.
+ */
+const DIAGNOSES = new WeakMap<UpstreamError, string>();
+
+/**
  * `502` — the engine could not serve this request.
  *
+ * @param diagnosis - A short reason, in words an operator can act on and naming no address —
+ *   `the engine responded 503`, `no answer within 150 s`. Kept beside the error for
+ *   {@link engineDiagnosis}, never in it. Omit when there is nothing to add.
  * @returns The error to throw. It carries no `details`: everything that would go in them —
  *   the status the engine answered, the code the socket failed with, the address that was
  *   called — is in the service log instead, for the reason this file's header gives.
  */
-export function engineUnavailable(): UpstreamError {
-  return new UpstreamError(ENGINE_ERRORS.unavailable, ENGINE_UNAVAILABLE_MESSAGE);
+export function engineUnavailable(diagnosis?: string): UpstreamError {
+  const error = new UpstreamError(ENGINE_ERRORS.unavailable, ENGINE_UNAVAILABLE_MESSAGE);
+  if (diagnosis !== undefined) DIAGNOSES.set(error, diagnosis);
+  return error;
+}
+
+/**
+ * The short reason an engine call failed, when it was one.
+ *
+ * @param error - Whatever was caught.
+ * @returns The diagnosis {@link engineUnavailable} was given, or `undefined` for any other
+ *   error, or for an engine failure that was given none.
+ */
+export function engineDiagnosis(error: unknown): string | undefined {
+  return error instanceof UpstreamError ? DIAGNOSES.get(error) : undefined;
 }

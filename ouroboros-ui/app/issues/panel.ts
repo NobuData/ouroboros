@@ -325,14 +325,17 @@ export const REESTIMATE_ONE_BUSY = "This issue is being estimated now — the pa
  *
  * @param sizingStatus Where the issue is.
  * @param mayContribute Whether this reader's role may re-estimate one issue.
+ * @param stuck Whether it has been estimating for over two minutes with no progress — then it
+ *   may be asked again (#2207).
  * @returns The reason, or `undefined` when the button may be pressed.
  */
 export function reestimateOneReason(
   sizingStatus: BacklogIssueDetail["sizingStatus"],
   mayContribute: boolean,
+  stuck = false,
 ): string | undefined {
   if (!mayContribute) return REESTIMATE_ONE_ROLE_REASON;
-  if (sizingStatus === "estimating") return REESTIMATE_ONE_BUSY;
+  if (sizingStatus === "estimating" && !stuck) return REESTIMATE_ONE_BUSY;
   return undefined;
 }
 

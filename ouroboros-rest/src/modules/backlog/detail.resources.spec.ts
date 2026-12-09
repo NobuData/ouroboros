@@ -42,6 +42,8 @@ function issue(overrides: Partial<IssueDetailRow> = {}): IssueDetailRow {
     authorLogin: "field-support",
     ghCreatedAt: new Date("2026-09-08T15:41:12.000Z"),
     ghUrl: "https://github.com/acme-robotics/helios-firmware/issues/485",
+    estimationAttempt: null,
+    touchedAt: new Date("2026-09-08T15:41:12.000Z"),
     ...overrides,
   };
 }
@@ -97,7 +99,55 @@ describe("the issue half of the panel", () => {
       authorLogin: "field-support",
       ghCreatedAt: "2026-09-08T15:41:12.000Z",
       ghUrl: "https://github.com/acme-robotics/helios-firmware/issues/485",
+      estimation: null,
     });
+  });
+
+  it("says what the latest estimation did, from its record (#2207)", () => {
+    const detail = issueDetail(
+      issue({
+        sizingStatus: "needs_human",
+        estimationAttempt: {
+          outcome: "needs_human",
+          started_at: "2026-12-09T15:00:00.000Z",
+          ended_at: "2026-12-09T15:05:00.000Z",
+          model: "claude-sonnet-5-5",
+          model_unavailable: null,
+          attempts: 2,
+          last_error: "no answer within 150 s",
+        },
+      }),
+      [],
+      undefined,
+      new Date("2026-12-09T16:00:00.000Z"),
+    );
+
+    expect(detail.issue.estimation).toEqual({
+      outcome: "needs_human",
+      since: "2026-12-09T15:00:00.000Z",
+      endedAt: "2026-12-09T15:05:00.000Z",
+      model: "claude-sonnet-5-5",
+      modelUnavailable: null,
+      attempts: 2,
+      lastError: "no answer within 150 s",
+      stuck: false,
+    });
+  });
+
+  it("calls an issue requested and not yet started queued, and stuck past two minutes", () => {
+    const requested = new Date("2026-12-09T15:00:00.000Z");
+    const row = issue({
+      sizingStatus: "estimating",
+      estimationAttempt: null,
+      touchedAt: requested,
+    });
+
+    expect(
+      issueDetail(row, [], undefined, new Date("2026-12-09T15:01:00.000Z")).issue.estimation,
+    ).toMatchObject({ outcome: "queued", since: "2026-12-09T15:00:00.000Z", stuck: false });
+    expect(
+      issueDetail(row, [], undefined, new Date("2026-12-09T15:02:01.000Z")).issue.estimation,
+    ).toMatchObject({ outcome: "queued", stuck: true });
   });
 
   it("carries the queued pill the table's row carries, since the panel queues too", () => {

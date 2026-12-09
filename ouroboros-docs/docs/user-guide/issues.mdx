@@ -109,6 +109,11 @@ the backlog — *No model route for implement or docs, so issues stay unsized.* 
 You don't need to press anything afterwards: saving a route sizes the issues that were waiting.
 Setting up the route before you connect the source avoids the wait altogether.
 
+If you choose **Re-estimate**, **Size selected** or **Re-estimate all** before a route exists,
+the issue goes back to **unsized** rather than waiting as **estimating…**. Its
+[Estimation block](#what-an-estimation-did) reads **Not run — no model route**, with the reason
+and **Open Model routing →**.
+
 ### A size the issue already declares
 
 If an issue's description already states its size, that size is used and no model is asked.
@@ -166,6 +171,29 @@ than **sized**. The estimate is still shown, so you can see what the estimator t
 - **Re-estimate all** at the top of the screen sizes every issue the workspace mirrors, open
   or closed, whatever the filters show. It asks first — **Re-estimate the whole backlog?** —
   and leaves alone any issue already being estimated. Only owners and admins can use it.
+
+**An issue stuck in estimating…** — one that has been **estimating…** for more than two
+minutes with no progress — can be sized again with **Re-estimate** or **Size selected**. Until
+then, **Re-estimate** is unavailable while the issue is being estimated. **Re-estimate all**
+still leaves it alone.
+
+### What an estimation did
+
+The detail panel's **Estimation** block shows the issue's latest estimation, while it runs and
+after it ends:
+
+| Row | What it says |
+| --- | --- |
+| **Status** | **Waiting for the estimator**, **Running**, **Sized**, **Gave up — needs a human**, or **Not run — no model route** |
+| **Started** | How long ago it started — **Requested** while it is still waiting |
+| **Model** | The model the estimate was sent to, or why none was — in which case the built-in rules size the issue |
+| **Engine calls** | How many times it asked the engine; it tries twice before giving up |
+| **Last error** | Why the last call failed, such as **no answer within 150 s** or **the engine responded 503** |
+
+Past two minutes with no progress the block adds *This issue has been estimating for over two
+minutes with no progress.* The block never shows the issue text or the request sent to the
+engine. For the full error, an administrator can read the service log — see
+[Operations § Troubleshooting](../administration/operations.mdx#troubleshooting).
 
 ## Queueing issues for the loop
 
@@ -260,6 +288,10 @@ was turned on. Open the issue and choose **Confirm for live run**. If you do not
   **Clear filters**.
 - **An issue you just opened on GitHub is missing.** The next sync brings it in; choose the
   sync tag to sync now.
+- **An issue stays at "estimating…".** Open it: the **Estimation** block says which model it
+  was sent to and why the last call failed. After two minutes with no progress, choose
+  **Re-estimate**. If it reads **Not run — no model route**, add a route first — see
+  [Sizing needs a model route](#sizing-needs-a-model-route).
 - **"This workspace has asked for too many estimates in the last minute."** Re-estimates are
   rate-limited; wait the seconds it names.
 - **"One of the selected issues is not in this workspace any more, so nothing was sized."** An

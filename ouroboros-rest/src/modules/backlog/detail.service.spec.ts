@@ -41,6 +41,8 @@ const ROW: IssueDetailRow = {
   authorLogin: "field-support",
   ghCreatedAt: new Date("2026-09-08T15:41:12.000Z"),
   ghUrl: "https://github.com/acme-robotics/helios-firmware/issues/485",
+  estimationAttempt: null,
+  touchedAt: new Date("2026-09-08T15:41:12.000Z"),
 };
 
 /** One estimate row. */
