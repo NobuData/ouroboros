@@ -117,15 +117,28 @@ and **Open Model routing →**.
 ### A size the issue already declares
 
 If an issue's description already states its size, that size is used and no model is asked.
-The description must contain the words **Level of effort** followed by a T-shirt size — `XS`,
-`S`, `M`, `L` or `XL` — as issues filed by `create-issues` do:
+The description needs the label **Level of effort** or **Effort**, followed by either:
+
+- a **T-shirt size**: `XS`, `S`, `M`, `L` or `XL`;
+- a **level**: **Low** (sized `S`), **Medium** or **Mid** (`M`), or **High** (`L`).
+
+Issues filed by `create-issues` carry both:
 
 ```markdown
 | **Level of effort** | M |
+| **Effort** | Medium |
 ```
 
-`Level of effort: L` works too; `Level of effort: Medium` does not, because Medium is not a
-T-shirt size. A declared size is **sized by declared** at 90% confidence, and the first signal
+`Level of effort: L`, `Effort: High` and `- **Estimated effort:** low` work too. Case does not
+matter. If the description has both a T-shirt size and a level, the T-shirt size wins. These
+are left to the model:
+
+- a range such as `Effort: Low-Medium` or `Level of effort: M/L`;
+- a sentence that only mentions effort, such as "this effort is high priority";
+- other rows, such as **Priority** or **Risk**;
+- anything inside a fenced code block.
+
+A declared size is **sized by declared** at 90% confidence, and the first signal
 in the trace quotes the line it was read from. This applies however the issue is sized: when it
 first syncs, on **Re-estimate**, **Size selected** or **Re-estimate all**. To have a model
 size it instead, remove the line from the issue on GitHub and re-estimate it.
