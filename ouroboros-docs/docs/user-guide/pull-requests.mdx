@@ -244,6 +244,8 @@ that branch only.
 3. Choose **Queue &lt;workflow&gt;** — for example **Queue code-review**. **Keep on this page**
    closes the dialog without queueing anything.
 
+<Screenshot id="user-guide.pr.run-on-pull-request" />
+
 Under the buttons, the page then says what was queued — **code-review is queued on PR #514.** —
 with **Open the queue →**. The pull request waits in **Up next in queue** on the dashboard like
 a queued issue, shown as **PR #514**.
@@ -308,6 +310,8 @@ change is left out rather than posted somewhere else, and the summary says how m
 **Running it again does not repeat it.** A second review of the same commit posts no new
 comments; it updates the summary. Push a new commit and the next review is a new one, for that
 commit, with the same single summary brought up to date.
+
+<Screenshot id="user-guide.pr.code-review-findings" />
 
 **Dry-run does not stop the review.** If the repository is in
 [dry-run](../administration/policies.mdx#dry-run), the review and its summary are still posted,
@@ -392,6 +396,8 @@ request is a **draft**, but always posts its comment. On a pull request that is 
 review it pushes nothing, skips its build, and finishes with **nothing was pushed to pull
 request #514 (held back by dry-run)**. Either way every item's outcome is listed in the
 [run console](./runs/console.mdx#the-agent-transcript).
+
+<Screenshot id="user-guide.pr.fix-round" />
 
 ## Merging
 
