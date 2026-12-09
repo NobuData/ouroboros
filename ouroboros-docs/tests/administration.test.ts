@@ -340,12 +340,14 @@ describe("the sign-in & workspace settings page (#1192)", () => {
     expect(SIGN_IN).toContain("`NODE_ENV=production`");
   });
 
-  it("describes enterprise SSO as absent, quoting the answer every domain gets", () => {
-    const discovery = rest("modules", "auth", "discovery.service.ts");
-    const message = /export const NO_SSO_MESSAGE = "([^"]+)";/.exec(discovery)?.[1];
-    expect(message).toBeDefined();
-    expect(discovery).toContain("return { ssoAvailable: false, message: NO_SSO_MESSAGE };");
-    expect(SIGN_IN).toContain(`*${message ?? ""}*`);
+  it("describes enterprise SSO as absent, and the sign-in page as not offering it", () => {
+    expect(source("ouroboros-ui", "app", "login", "sso.ts")).toMatch(
+      /function ssoProviderConfigured\(\): boolean \{\s*return false;/,
+    );
+    expect(source("ouroboros-ui", "app", "login", "sign-in-card.tsx")).toContain(
+      "{ssoConfigured && (",
+    );
+    expect(SIGN_IN).toContain("no company-domain field and no SSO button");
     expect(rest("modules", "settings", "workspace.sso.ts")).toContain(
       "return Promise.resolve(false);",
     );

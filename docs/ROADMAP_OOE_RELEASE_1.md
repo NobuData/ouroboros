@@ -208,7 +208,7 @@ Dates are targets. No velocity has been recorded for this order.
 | 23 | ✅ [#2158](https://github.com/NobuData/ouroboros/issues/2158) | S | FS.2 · `scripts` | Gives the agent the error, not the last sixty lines of a six-module log: a red `scripts/self-build.sh` ends with an excerpt of each failed step that fits the engine's tail for one or two failures. |
 | 24 | ✅ [#2159](https://github.com/NobuData/ouroboros/issues/2159) | M | FS.3 · `ouroboros-rest` | A pull request merged on GitHub is seen as merged by Ouroboros without anyone pressing anything: a sweep on the backlog sync's cadence syncs every open mirrored pull request of an active source, and the sync that first sees a merge finishes the run as `merged`. Host reviews are not stored yet. |
 | 25 | ✅ [#2160](https://github.com/NobuData/ouroboros/issues/2160) | S | FS.4 · `ouroboros-rest` | Connecting the backlog before the model route no longer leaves every issue unsized: saving a route sizes the waiting issues, the Issues tab names the missing `implement`/`docs` route, and V165 gives every workspace both task kinds so the route can be created. |
-| 26 | ⬜ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | XS | FS.10 · `ouroboros-ui` | The page the public signs in on says two things that are not true. |
+| 26 | ✅ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | XS | FS.10 · `ouroboros-ui` | The sign-in page says the loop opens a draft pull request, not that it merges, and offers enterprise SSO only where a provider is configured — none can be before #722. |
 | 27 | ⬜ [#2126](https://github.com/NobuData/ouroboros/issues/2126) | M | FR.5 · `ouroboros-web` | Traces every claim on the rewritten landing page to a closed issue and re-reads each competitor's documentation for the feature matrix, before the site image is deployed. **Moved up from 32.** The comparison it was meant to check before deployment is already public at `www.ouroboros.build`. **Needs you:** it reads seven vendors' documentation on the web; a loop run cannot. Also remove the two Coming-soon entries that shipped (#2115, #2116). |
 
 #### ▶ You do this — Hook up the hosted team for testing the build
@@ -497,7 +497,7 @@ All are on the `RC1` or `RC2` milestone and on the matching project board.
 | ⬜ [#2163](https://github.com/NobuData/ouroboros/issues/2163) | FS.7 | Smoke suite green: baselines, goldens, selectors and a budget the suite fits in |
 | ⬜ [#2164](https://github.com/NobuData/ouroboros/issues/2164) | FS.8 | failure-modes and readability legs: green, inside their limits, and run when smoke fails |
 | ⬜ [#2165](https://github.com/NobuData/ouroboros/issues/2165) | FS.9 | Inbox "allow once": the resumed loop ends needs_human instead of completing |
-| ⬜ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | FS.10 | Sign-in page: remove "merges" and the enterprise SSO offer |
+| ✅ [#2161](https://github.com/NobuData/ouroboros/issues/2161) | FS.10 | Sign-in page: remove "merges" and the enterprise SSO offer |
 | ⬜ [#2169](https://github.com/NobuData/ouroboros/issues/2169) | FS.11 | A turn limit per stage in the workflow DSL |
 | ⬜ [#2170](https://github.com/NobuData/ouroboros/issues/2170) | FS.12 | Farm jobs can build only the changed modules |
 | ⬜ [#2171](https://github.com/NobuData/ouroboros/issues/2171) | FS.13 | How a loop pull request closes its issue |

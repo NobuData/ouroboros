@@ -3,8 +3,10 @@ import Image from "next/image";
 /**
  * The 55% half of the mockup: the tagline lockup, the three brand lines, the trust row.
  *
- * Everything here is copy and brand: the mockup's three lines verbatim, and a trust row
- * cut down to what is true of every installation. The mockup's "SOC 2 Type II" and
+ * Everything here is copy and brand: the mockup's three lines, and a trust row cut down to
+ * what is true of every installation. The second line departs from the mockup, which ends it
+ * "and merges": the loop opens draft pull requests and a person merges them
+ * ([#2161](https://github.com/NobuData/ouroboros/issues/2161)). The mockup's "SOC 2 Type II" and
  * "SSO / SAML" badges are withdrawn (`docs/SECURITY_MODEL.md` § 8.3) — this page renders on
  * every deployment, and no audit or SAML guarantee holds on all of them. The lockup is the asset pair #14
  * cut from the brand sheet, and it is a **pair** for the reason `docs/BRAND.md` gives: the
@@ -26,10 +28,13 @@ const LOCKUP = { width: 640, height: 471 } as const;
 /** The alt text the whole lockup carries — the mark plus the tagline it sets. */
 const LOCKUP_ALT = "Ouroboros — Infinity in Autonomy";
 
-/** The mockup's three lines, in order, dimmest to brightest by CSS. */
+/**
+ * The three brand lines, in order, dimmest to brightest by CSS. Never claim a step the loop does
+ * not take.
+ */
 const LINES = [
   "Point it at your backlog.",
-  "It plans, codes, builds, reviews, and merges.",
+  "It plans, codes, builds, reviews, and opens a draft pull request.",
   "You watch the loop turn.",
 ] as const;
 

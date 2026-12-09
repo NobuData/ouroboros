@@ -77,7 +77,7 @@ describe("the login screen, signed out", () => {
 
     expect(within(brand).getByText("Point it at your backlog.")).toBeInTheDocument();
     expect(
-      within(brand).getByText("It plans, codes, builds, reviews, and merges."),
+      within(brand).getByText("It plans, codes, builds, reviews, and opens a draft pull request."),
     ).toBeInTheDocument();
     expect(within(brand).getByText("You watch the loop turn.")).toBeInTheDocument();
     expect(within(brand).queryByText("SOC 2 Type II")).not.toBeInTheDocument();

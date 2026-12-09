@@ -114,11 +114,10 @@ describe("the sign-in screen", () => {
       <LoginScreen state={{ step: "sign-in" }} user={null} />,
     );
 
-    // "Continue with GitHub", and "Continue with SSO" — live since
-    // [#718](https://github.com/NobuData/ouroboros/issues/718), and inert before it.
-    expect(signedOut.container.querySelectorAll(".ou-btn")).toHaveLength(2);
-    // The company-domain field.
-    expect(signedOut.container.querySelectorAll(".ou-input")).toHaveLength(1);
+    // "Continue with GitHub" alone. The enterprise-SSO button and its domain field are drawn
+    // only where a provider is configured, and none can be (#2161).
+    expect(signedOut.container.querySelectorAll(".ou-btn")).toHaveLength(1);
+    expect(signedOut.container.querySelectorAll(".ou-input")).toHaveLength(0);
 
     vi.unstubAllEnvs();
 
@@ -143,9 +142,9 @@ describe("the sign-in screen", () => {
     // grows a second set of field styles nobody measured.
     const { container } = render(<LoginScreen state={{ step: "sign-in" }} user={null} />);
 
-    // The two above, plus "Sign in"; the domain field, plus the address and the password.
-    expect(container.querySelectorAll(".ou-btn")).toHaveLength(3);
-    expect(container.querySelectorAll(".ou-input")).toHaveLength(3);
+    // The one above, plus "Sign in"; the address and the password.
+    expect(container.querySelectorAll(".ou-btn")).toHaveLength(2);
+    expect(container.querySelectorAll(".ou-input")).toHaveLength(2);
   });
 
   it.each(LOGIN_STATES)("has no shape of its own left in the %s state", (_, state) => {

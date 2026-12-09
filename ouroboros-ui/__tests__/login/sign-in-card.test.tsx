@@ -9,8 +9,9 @@ import { sessionUser } from "../helpers/login";
  * Step 1 of the mockup, in both of its shapes.
  *
  * The card composes three controls and owns none of them, so what is asserted here is the
- * composition: that every piece of the mockup is on the card, in the mockup's own words, and
- * that the signed-in shape stops offering all three at once. The controls themselves have
+ * composition: which pieces of the mockup are on the card, in the mockup's own words — the
+ * enterprise-SSO block only where a provider is configured (#2161) — and that the signed-in
+ * shape stops offering all of them at once. The controls themselves have
  * suites of their own — `sign-in-button.test.tsx`, `sso-form.test.tsx`,
  * `dev-sign-in.test.tsx`.
  *
@@ -47,8 +48,32 @@ describe("<SignInCard>, signed out", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("carries the mockup's enterprise-domain field, with its example domain", () => {
+  it("offers no enterprise SSO, because no deployment can configure a provider (#2161)", () => {
+    const { container } = render(<SignInCard user={null} />);
+
+    expect(screen.queryByLabelText("Company domain")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /continue with sso/i }),
+    ).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/enterprise SSO|SAML|OIDC|identity provider/i);
+  });
+
+  it("keeps the mockup's isolation copy", () => {
     render(<SignInCard user={null} />);
+
+    expect(screen.getByText(/Each domain is an isolated tenant/)).toBeInTheDocument();
+  });
+
+  it("is the page's heading, since it is the first thing on the screen", () => {
+    render(<SignInCard user={null} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in");
+  });
+});
+
+describe("<SignInCard>, with an SSO provider configured", () => {
+  it("carries the mockup's enterprise-domain field, with its example domain", () => {
+    render(<SignInCard user={null} ssoConfigured />);
 
     expect(screen.getByLabelText("Company domain")).toHaveAttribute(
       "placeholder",
@@ -56,10 +81,8 @@ describe("<SignInCard>, signed out", () => {
     );
   });
 
-  it("lets the SSO half act, because there is an endpoint behind it now", () => {
-    // *Asserts disabled* became *asserts submits* — #718's acceptance criterion, and the
-    // reason `SSO_UNAVAILABLE` no longer exists to gate this.
-    render(<SignInCard user={null} />);
+  it("lets the SSO half act, because there is an endpoint behind it", () => {
+    render(<SignInCard user={null} ssoConfigured />);
 
     const button = screen.getByRole("button", { name: /continue with sso/i });
 
@@ -69,33 +92,20 @@ describe("<SignInCard>, signed out", () => {
   });
 
   it("claims nothing about SSO of its own before anything has been asked", () => {
-    // The whole of the deleted constant: the card used to say "not configured yet" to a
-    // visitor who had typed nothing, which is an answer to a question nobody put — and which
-    // would have gone on being said after #722 made it false.
-    render(<SignInCard user={null} />);
+    render(<SignInCard user={null} ssoConfigured />);
 
     expect(screen.queryByText(/not configured/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the mockup's SSO and isolation copy, verbatim", () => {
-    // Verbatim matters on the first of these: while the constant existed it was appended to
-    // this sentence, turning the one paragraph the mockup writes into a paragraph and a
-    // disclaimer.
-    render(<SignInCard user={null} />);
+  it("keeps the mockup's SSO copy, verbatim", () => {
+    render(<SignInCard user={null} ssoConfigured />);
 
+    expect(screen.getByText(/or enterprise SSO/i)).toBeInTheDocument();
     expect(
       screen.getByText(
         "SAML 2.0 and OIDC via your identity provider — Okta, Entra ID, Google Workspace.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Each domain is an isolated tenant/)).toBeInTheDocument();
-    expect(screen.getByText(/or enterprise SSO/i)).toBeInTheDocument();
-  });
-
-  it("is the page's heading, since it is the first thing on the screen", () => {
-    render(<SignInCard user={null} />);
-
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in");
   });
 });
 
@@ -122,13 +132,12 @@ describe("the development sign-in", () => {
 
   it("leaves the mockup's own controls alone in a production build", () => {
     // The gate is around the development form and nothing else. A build that quietly lost
-    // the GitHub button or the SSO field would pass the case above.
+    // the GitHub button would pass the case above.
     vi.stubEnv("NODE_ENV", "production");
 
     render(<SignInCard user={null} />);
 
     expect(screen.getByRole("button", { name: /continue with github/i })).toBeInTheDocument();
-    expect(screen.getByLabelText("Company domain")).toBeInTheDocument();
   });
 });
 
@@ -141,7 +150,7 @@ describe("<SignInCard>, signed in", () => {
   });
 
   it("stops offering every way to sign in at once", () => {
-    render(<SignInCard user={sessionUser()} />);
+    render(<SignInCard user={sessionUser()} ssoConfigured />);
 
     expect(
       screen.queryByRole("button", { name: /continue with github/i }),
