@@ -3,7 +3,12 @@ import { join } from "node:path";
 
 import { HttpStatus } from "@nestjs/common";
 
-import { ENGINE_ERRORS, ENGINE_UNAVAILABLE_MESSAGE, engineUnavailable } from "./engine.errors";
+import {
+  ENGINE_ERRORS,
+  ENGINE_UNAVAILABLE_MESSAGE,
+  engineDiagnosis,
+  engineUnavailable,
+} from "./engine.errors";
 
 /**
  * The one code this gateway answers with, and the two promises made about it.
@@ -86,5 +91,25 @@ describe("an engine that could not serve the request", () => {
 
   it("is a fresh error each time, so nothing accumulates on a shared instance", () => {
     expect(engineUnavailable()).not.toBe(engineUnavailable());
+  });
+});
+
+describe("a diagnosis kept beside the error (#2207)", () => {
+  it("is read back for the error it was given to, and never put in the envelope", () => {
+    const error = engineUnavailable("the engine responded 503");
+
+    expect(engineDiagnosis(error)).toBe("the engine responded 503");
+    expect(error.envelope()).toEqual({
+      code: ENGINE_ERRORS.unavailable,
+      message: ENGINE_UNAVAILABLE_MESSAGE,
+      details: {},
+    });
+    expect(JSON.stringify(error.getResponse())).not.toContain("503");
+  });
+
+  it("is absent for an engine failure given none, and for any other error", () => {
+    expect(engineDiagnosis(engineUnavailable())).toBeUndefined();
+    expect(engineDiagnosis(new Error("the engine responded 503"))).toBeUndefined();
+    expect(engineDiagnosis("text")).toBeUndefined();
   });
 });

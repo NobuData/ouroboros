@@ -807,7 +807,7 @@ export class EngineClient {
       this.logger.error(`${this.describe(init)} ${url} answered with a body that is not JSON`, {
         cause: error,
       });
-      throw engineUnavailable();
+      throw engineUnavailable("the engine's answer was not JSON");
     }
 
     const parsed = schema.safeParse(payload);
@@ -820,7 +820,7 @@ export class EngineClient {
         `${this.describe(init)} ${url} answered outside the /v0 contract: ` +
           JSON.stringify(parsed.error.issues),
       );
-      throw engineUnavailable();
+      throw engineUnavailable("the engine's answer did not match its contract");
     }
 
     return parsed.data;
@@ -855,7 +855,7 @@ export class EngineClient {
       this.logger.error(`${this.describe(init)} ${url} responded ${response.status}`);
     }
 
-    throw engineUnavailable();
+    throw engineUnavailable(refusalDiagnosis(response.status));
   }
 
   /**
@@ -895,7 +895,7 @@ export class EngineClient {
         );
 
         if (!retryable) {
-          throw engineUnavailable();
+          throw engineUnavailable(transportDiagnosis(error, timeoutMs));
         }
       }
     }
@@ -924,6 +924,43 @@ export class EngineClient {
   private describe(init: RequestInit): string {
     return (init.method ?? "GET").toUpperCase();
   }
+}
+
+/**
+ * A non-2xx answer, worded for the issue panel (#2207).
+ *
+ * @param status - The status the engine answered.
+ * @returns `the engine refused this service's shared secret` for a `401`, which is the
+ *   deployment's to fix, and `the engine responded <status>` otherwise.
+ */
+export function refusalDiagnosis(status: number): string {
+  return status === ENGINE_UNAUTHORIZED
+    ? "the engine refused this service's shared secret"
+    : `the engine responded ${String(status)}`;
+}
+
+/**
+ * A transport failure, worded for the issue panel (#2207). Names no address: the engine's URL
+ * is internal topology, for the reason `engine.errors.ts` gives.
+ *
+ * @param error - Whatever `fetch` rejected with.
+ * @param timeoutMs - The deadline the call had.
+ * @returns `no answer within 150 s`, `the call was cancelled`, or
+ *   `the engine could not be reached (ECONNREFUSED)`.
+ */
+export function transportDiagnosis(error: unknown, timeoutMs: number): string {
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return `no answer within ${String(Math.round(timeoutMs / 1000))} s`;
+  }
+  if (error instanceof Error && error.name === "AbortError") {
+    return "the call was cancelled";
+  }
+
+  const code = failureCode(error);
+
+  return code === undefined
+    ? "the engine could not be reached"
+    : `the engine could not be reached (${code})`;
 }
 
 /**

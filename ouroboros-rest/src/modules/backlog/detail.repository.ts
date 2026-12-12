@@ -60,6 +60,7 @@ import {
   type EstimateEffort,
   type EstimateRisk,
   type EstimateTraceDocument,
+  type EstimationAttemptDocument,
   type GithubIssueState,
   type QueueItem,
   type SizingStatus,
@@ -88,6 +89,10 @@ export interface IssueDetailRow {
   readonly ghCreatedAt: Date;
   /** The issue on GitHub. */
   readonly ghUrl: string;
+  /** What the latest estimation did (V166, #2207), parsed by the driver; `null` for none. */
+  readonly estimationAttempt: EstimationAttemptDocument | null;
+  /** When the row last changed — what an `estimating` issue's staleness is measured from. */
+  readonly touchedAt: Date;
 }
 
 /** One version of an estimate, in full — the panel's, and the history's. */
@@ -165,6 +170,8 @@ export class BacklogDetailRepository {
         "github_issues.author_login as authorLogin",
         "github_issues.gh_created_at as ghCreatedAt",
         "github_issues.gh_url as ghUrl",
+        "github_issues.estimation_attempt as estimationAttempt",
+        "github_issues.updated_at as touchedAt",
         // `owner/name` in the statement rather than in TypeScript, for `listing.repository.ts`'s
         // reason: the read stays one round trip and the assembly has nowhere else to live.
         sql<string>`${sql.ref("github_orgs.login")} || '/' || ${sql.ref("github_repos.name")}`.as(

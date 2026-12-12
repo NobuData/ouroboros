@@ -35,7 +35,7 @@
  * presses again. What it will not do is print a code.
  */
 
-import type { QueueWorkflow, QueuedSelection } from "@/app/api/backlog";
+import type { EstimationFanout, QueueWorkflow, QueuedSelection } from "@/app/api/backlog";
 import { durationOfMinutes } from "@/app/format";
 import { DASHBOARD_PATH, DASHBOARD_QUEUE_HASH } from "@/app/paths";
 
@@ -399,3 +399,56 @@ export const DISMISS_LABEL = "Dismiss";
 
 /** Where the toast's link goes: the dashboard, at its *Up next in queue* card. */
 export const DASHBOARD_QUEUE_HREF = `${DASHBOARD_PATH}#${DASHBOARD_QUEUE_HASH}`;
+
+/**
+ * The selection bar's **Size selected** ([#2204](https://github.com/NobuData/ouroboros/issues/2204)).
+ * An issue whose body declares a "Level of effort" keeps that size; the rest are sized by the
+ * workspace's `estimate` model.
+ */
+export const SIZE_SELECTED_LABEL = "Size selected";
+
+/** What a viewer's inert **Size selected** says. */
+export const SIZE_ROLE_REASON = "Sizing issues is for workspace owners, admins and members.";
+
+/** What a press says when an issue left the workspace before it was sent. */
+export const SIZE_NOT_FOUND =
+  "One of the selected issues is not in this workspace any more, so nothing was sized.";
+
+/** What a refused press says when the service gave no sentence of its own. */
+export const SIZE_FAILED = "The selected issues could not be sized.";
+
+/**
+ * Why **Size selected** cannot act, if it cannot.
+ *
+ * @param selected How many issues are selected.
+ * @param mayContribute Whether this reader's role may size issues.
+ * @returns The reason, or `undefined` when it can act.
+ */
+export function sizeReason(selected: number, mayContribute: boolean): string | undefined {
+  if (!mayContribute) return SIZE_ROLE_REASON;
+  if (selected === 0) return "Select the issues to size first.";
+  return undefined;
+}
+
+/**
+ * What a **Size selected** press that took says.
+ *
+ * @param fanout The service's answer: queued, already in flight, and selected.
+ * @returns One sentence, naming the issues left alone when there were any.
+ */
+export function sizedOutcome({ enqueued, skipped }: EstimationFanout): string {
+  const started = enqueued === 0 ? "Nothing new was sized." : `Sizing ${sizedCount(enqueued)}.`;
+  if (skipped === 0) return started;
+
+  return `${started} ${sizedCount(skipped)} already being estimated ${skipped === 1 ? "was" : "were"} left alone.`;
+}
+
+/**
+ * A count of issues, in words.
+ *
+ * @param count How many.
+ * @returns `1 issue`, `3 issues`.
+ */
+function sizedCount(count: number): string {
+  return `${String(count)} ${count === 1 ? "issue" : "issues"}`;
+}

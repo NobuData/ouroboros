@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ThemedLogo from "../themed-logo";
 import ThemeToggle from "../theme-toggle";
+import "./lite.css";
 import {
-  LITE_COMMANDS, LITE_DAY, LITE_DOCS, LITE_FEATURES, LITE_PIPELINE, LITE_REPO_URL,
+  CONTACT_URL, LITE_COMMANDS, LITE_DAY, LITE_FEATURES, LITE_INVITE, LITE_PIPELINE, LITE_REPO_URL,
+  OUROBOROS_REPO_URL,
 } from "../lite";
 
 export const metadata: Metadata = {
   title: "Ouroboros Lite — tickets to pull requests from your terminal",
   description:
-    "Ouroboros Lite works through your tickets while you do something else: it sizes, implements, reviews, fixes and validates each one, records a narrated demo, and writes the day's report. It merges only when you say so.",
+    "Ouroboros Lite works through your tickets while you do something else: it sizes, implements, reviews, fixes and validates each one, records a narrated demo, and writes the day's report. It merges only when you say so. Invitation only.",
   openGraph: {
     title: "Ouroboros Lite",
     description: "Pick tickets in the morning. Read one page in the evening. Merges only when you say so.",
@@ -123,7 +125,8 @@ ouro doctor           # fix whatever says failed`;
 
 /**
  * The Ouroboros Lite page: the command-line loop, what it does today, and how to start.
- * What Lite's OOE plans next is on /coming-soon, not here.
+ * Lite is invitation only, so nothing links into its private repository: the way in is
+ * {@link CONTACT_URL}, through the public Ouroboros project.
  *
  * @returns The page.
  */
@@ -143,10 +146,9 @@ export default function LitePage() {
             <a href="#demos">Demos</a>
             <a href="#server">Server</a>
             <a href="#start">Start</a>
-            <Link href="/coming-soon#lite-next">Coming next</Link>
           </nav>
-          <a className="btn primary sm" href={LITE_DOCS.readme} style={{ marginLeft: 12 }}>
-            Read the README
+          <a className="btn primary sm" href={CONTACT_URL} style={{ marginLeft: 12 }}>
+            Ask for an invitation
           </a>
           <ThemeToggle />
         </div>
@@ -156,7 +158,7 @@ export default function LitePage() {
         {/* hero */}
         <section className="hero wrap lite-hero">
           <span className="release-pill rise d1">
-            <span className="release-pill__name">LITE</span>
+            <span className="release-pill__name">INVITATION ONLY</span>
             The Ouroboros loop, as one command
           </span>
           <span className="eyebrow rise d1">ouroboros lite — ouro, on your terminal</span>
@@ -168,9 +170,12 @@ export default function LitePage() {
             what it did. It&rsquo;s like a junior developer who never merges unless you say so.
           </p>
           <div className="hero-cta rise d4">
-            <a className="btn primary" href="#start">Install it</a>
+            <a className="btn primary" href={CONTACT_URL}>Ask for an invitation</a>
             <a className="btn ghost" href="#pipeline">What a run does ↓</a>
           </div>
+          <p className="loop-qualifier rise d4">
+            Lite is invitation only. {LITE_INVITE}
+          </p>
         </section>
 
         {/* the day */}
@@ -275,9 +280,6 @@ export default function LitePage() {
                 <li><span><b>Ollama, local or remote</b> — including a host behind a user and password.</span></li>
                 <li><span><b>Checked first</b> — an unreachable server or a model that isn&rsquo;t pulled refuses the run before it starts.</span></li>
               </ul>
-              <p className="loop-qualifier">
-                <a href={LITE_DOCS.ollama}>Which steps suit an open-source model →</a>
-              </p>
             </div>
             <div className="dive-shot reveal">
               <Term title="~/.ouroboros/config.yaml">{MODELS_CFG}</Term>
@@ -371,10 +373,6 @@ export default function LitePage() {
                 <li><span><b>A Docker image</b> — non-root, credentials from the environment only, and a clone cache so later runs only fetch.</span></li>
                 <li><span><b>Hosting</b> — a VPS behind HTTPS with Docker Compose and Caddy.</span></li>
               </ul>
-              <p className="loop-qualifier">
-                <a href={LITE_DOCS.server}>The REST API →</a>{" "}
-                <a href={LITE_DOCS.hosting}>Hosting →</a>
-              </p>
             </div>
             <div className="dive-shot reveal">
               <Term title="terminal">{SERVER_OUT}</Term>
@@ -420,6 +418,9 @@ export default function LitePage() {
                   <li><span><b>--minimal</b> — the core only, without the demo-video tools.</span></li>
                   <li><span><b>Docker</b> — or build the image and run it on a server.</span></li>
                 </ul>
+                <p className="loop-qualifier">
+                  The repository is private. {LITE_INVITE}
+                </p>
               </div>
               <div className="dive-shot reveal">
                 <Term title="terminal">{INSTALL}</Term>
@@ -433,13 +434,11 @@ export default function LitePage() {
           <h2>Your tickets, worked while you do something else.</h2>
           <p>
             A pull request per ticket, a demo of each, one page at the end of the day. Merged only when
-            you say so.
+            you say so. Lite is invitation only. {LITE_INVITE}
           </p>
           <div className="hero-cta">
-            <a className="btn primary" href={LITE_DOCS.readme}>Read the README</a>
-            <a className="btn ghost" href={LITE_REPO_URL} target="_blank" rel="noopener">Source on GitHub</a>
-            <Link className="btn ghost" href="/coming-soon#lite-next">What&rsquo;s coming next</Link>
-            <Link className="btn ghost" href="/">The full Ouroboros platform</Link>
+            <a className="btn primary" href={CONTACT_URL}>Ask for an invitation</a>
+            <a className="btn ghost" href={OUROBOROS_REPO_URL} target="_blank" rel="noopener">The Ouroboros project</a>
           </div>
         </section>
       </main>

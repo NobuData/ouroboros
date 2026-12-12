@@ -256,7 +256,7 @@ Dates are targets. No velocity has been recorded for this order.
 | # | Issue | Size | Ref · module | What it does |
 |--:|-------|:----:|--------------|--------------|
 | 28 | ⬜ [#2119](https://github.com/NobuData/ouroboros/issues/2119) | M | FQ.6 · `ouroboros` | Runs the three-skill chain once against `NobuData/ouroboros` on `ouroboros.build` and counts every human action it needed. Tooling landed in #2144. The run is the owner's; it cannot pass until D1, #2145, FS.1–FS.4 are done. |
-| 29 | ⬜ [#2148](https://github.com/NobuData/ouroboros/issues/2148) | S* | bug · `ouroboros-docs` | The four screenshots are captured from the real run. **Needs you:** a seeded stack and Docker, or the FS.15 job. |
+| 29 | ✅ [#2148](https://github.com/NobuData/ouroboros/issues/2148) | S* | bug · `ouroboros-docs` | The four screenshots are captured from the real run. **Needs you:** a seeded stack and Docker, or the FS.15 job. |
 | 30 | ⬜ [#2120](https://github.com/NobuData/ouroboros/issues/2120) | S | FQ.V · `ouroboros` | Validates Epic FQ on one `main` commit and closes it. Ran once on 2026-12-07: not passed. Re-run after the rows above. |
 | | **P2b — Green gates: nothing below can be validated, benchmarked or released while these are red** | | | |
 | 31 | ⬜ [#2162](https://github.com/NobuData/ouroboros/issues/2162) | S | FS.6 · `scripts` | Make the reference run able to finish. |

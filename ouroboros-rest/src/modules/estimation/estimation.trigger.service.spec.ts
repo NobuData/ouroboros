@@ -46,6 +46,7 @@ function row(overrides: Partial<EstimableIssueRow> = {}): EstimableIssueRow {
     labels: ["bug", "i2c"],
     repo: "acme-robotics/helios-firmware",
     sizingStatus: "sized",
+    touchedAt: NOW,
     ...overrides,
   };
 }
@@ -57,6 +58,8 @@ interface Stubs {
     claim: jest.Mock;
     backlogCounts: jest.Mock;
     claimBacklog: jest.Mock;
+    issueIdsIn: jest.Mock;
+    claimSelected: jest.Mock;
   };
   orchestrator: { enqueue: jest.Mock; estimating: jest.Mock };
   limiter: EstimationLimiter;
@@ -76,6 +79,7 @@ function build(
     counts?: { total: number; estimating: number };
     claimed?: string[];
     admits?: boolean;
+    inWorkspace?: string[];
   } = {},
 ): { service: EstimationTriggerService; stubs: Stubs } {
   const stubs: Stubs = {
@@ -86,6 +90,8 @@ function build(
       claim: jest.fn().mockResolvedValue(true),
       backlogCounts: jest.fn().mockResolvedValue(overrides.counts ?? { total: 9, estimating: 0 }),
       claimBacklog: jest.fn().mockResolvedValue(overrides.claimed ?? [ISSUE]),
+      issueIdsIn: jest.fn().mockResolvedValue(overrides.inWorkspace ?? [ISSUE]),
+      claimSelected: jest.fn().mockResolvedValue(overrides.claimed ?? [ISSUE]),
     },
     orchestrator: {
       enqueue: jest.fn().mockReturnValue(overrides.admits ?? true),
@@ -231,6 +237,31 @@ describe("refusing one issue", () => {
     );
     expect(stubs.orchestrator.enqueue).not.toHaveBeenCalled();
   });
+
+  it("re-estimates an issue stuck in estimating for over two minutes (#2207)", async () => {
+    const stuckSince = new Date(NOW.getTime() - 121_000);
+    const { service, stubs } = build({
+      issue: row({ sizingStatus: "estimating", touchedAt: stuckSince }),
+    });
+
+    await expect(service.estimate(ORG, ISSUE, NOW)).resolves.toMatchObject({
+      status: "estimating",
+    });
+    expect(stubs.issues.claim).toHaveBeenCalledWith(ISSUE);
+    expect(stubs.orchestrator.enqueue).toHaveBeenCalledWith(ISSUE);
+  });
+
+  it("still refuses a stuck-looking issue this process is working on", async () => {
+    const { service, stubs } = build({
+      issue: row({ sizingStatus: "estimating", touchedAt: new Date(NOW.getTime() - 300_000) }),
+      inQueue: true,
+    });
+
+    expect((await refusal(service.estimate(ORG, ISSUE, NOW))).code).toBe(
+      ESTIMATION_ERRORS.alreadyEstimating,
+    );
+    expect(stubs.orchestrator.enqueue).not.toHaveBeenCalled();
+  });
 });
 
 describe("re-estimating the whole backlog", () => {
@@ -308,6 +339,72 @@ describe("re-estimating the whole backlog", () => {
     expect(refused.code).toBe(ESTIMATION_ERRORS.backlogEstimating);
     expect(refused.details).toEqual({ estimating: 9 });
     expect(stubs.orchestrator.enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("sizing a selection (#2204)", () => {
+  it("claims and queues exactly the selection, and reports what it took", async () => {
+    const { service, stubs } = build({ inWorkspace: ["a", "b", "c"], claimed: ["a", "c"] });
+
+    await expect(service.estimateSelected(ORG, ["a", "b", "c"], NOW)).resolves.toEqual({
+      enqueued: 2,
+      skipped: 1,
+      total: 3,
+    });
+
+    expect(stubs.issues.issueIdsIn).toHaveBeenCalledWith(ORG, ["a", "b", "c"]);
+    expect(stubs.issues.claimSelected).toHaveBeenCalledWith(ORG, ["a", "b", "c"], NOW);
+    expect(stubs.orchestrator.enqueue.mock.calls).toEqual([["a"], ["c"]]);
+    expect(stubs.issues.claimBacklog).not.toHaveBeenCalled();
+  });
+
+  it("leaves out an issue this process is still working on (#2207)", async () => {
+    const { service, stubs } = build({ inWorkspace: ["a", "b"], claimed: ["a"] });
+    stubs.orchestrator.estimating.mockImplementation((id: string) => id === "b");
+
+    await service.estimateSelected(ORG, ["a", "b"], NOW);
+
+    expect(stubs.issues.claimSelected).toHaveBeenCalledWith(ORG, ["a"], NOW);
+  });
+
+  it("answers 202 with everything skipped when the whole selection is already in flight", async () => {
+    const { service } = build({ inWorkspace: ["a", "b"], claimed: [] });
+
+    await expect(service.estimateSelected(ORG, ["a", "b"], NOW)).resolves.toEqual({
+      enqueued: 0,
+      skipped: 2,
+      total: 2,
+    });
+  });
+
+  it("counts a claimed row the queue already held as skipped", async () => {
+    const { service } = build({ inWorkspace: ["a"], claimed: ["a"], admits: false });
+
+    await expect(service.estimateSelected(ORG, ["a"], NOW)).resolves.toEqual({
+      enqueued: 0,
+      skipped: 1,
+      total: 1,
+    });
+  });
+
+  it("refuses the whole selection 404 when one id is not this workspace's, and claims nothing", async () => {
+    const { service, stubs } = build({ inWorkspace: ["a"] });
+
+    await expect(refusal(service.estimateSelected(ORG, ["a", "elsewhere"], NOW))).resolves.toEqual(
+      expect.objectContaining({ status: 404, code: "issue_not_found" }),
+    );
+
+    expect(stubs.issues.claimSelected).not.toHaveBeenCalled();
+    expect(stubs.orchestrator.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("costs one attempt against the window however many issues it names", async () => {
+    const { service, stubs } = build({ inWorkspace: ["a", "b", "c"], claimed: ["a", "b", "c"] });
+    const attempt = jest.spyOn(stubs.limiter, "attempt");
+
+    await service.estimateSelected(ORG, ["a", "b", "c"], NOW);
+
+    expect(attempt).toHaveBeenCalledTimes(1);
   });
 });
 

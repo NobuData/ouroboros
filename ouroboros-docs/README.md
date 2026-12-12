@@ -321,6 +321,7 @@ harness — run it against a throwaway stack only, before capturing those ids:
 | --- | --- | --- |
 | `screenshots/live-run.mjs` | `user-guide.run.live` | A live-origin run, opened through the executor routes |
 | `screenshots/first-loop.sql` | `user-guide.first-loop.timeline`, `user-guide.first-loop.review` | `acme-onboarding`'s first loop on #488 — the workflow, the run and its draft pull request (`psql -f`) |
+| `screenshots/skill-chain.sql` | `user-guide.pr.code-review-findings`, `user-guide.pr.fix-round` | A review run and a fix round's transcript entries on two completed seeded runs (`psql -f`; on a stack where it was applied before, reset those runs' `event_seq` and `event_bytes` first) |
 
 A few others need `rest` started with a setting the e2e stack does not use. Recreate `rest`
 and `ui` together with `up --no-deps --force-recreate` (`ui` shares `rest`'s network, so

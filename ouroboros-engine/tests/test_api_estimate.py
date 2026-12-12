@@ -165,10 +165,25 @@ def test_the_heuristic_is_the_estimator_installed_by_default(
 def test_the_model_estimator_is_installed_with_the_heuristic_behind_it(
     client: TestClient,
 ) -> None:
+    from ouroboros_engine.estimation.declared import DeclaredEstimator
     from ouroboros_engine.estimation.model import ModelEstimator
 
-    assert isinstance(client.app.state.estimator, ModelEstimator)
+    # A declared "Level of effort" is read first (#2204); the model estimator sizes the rest.
+    assert isinstance(client.app.state.estimator, DeclaredEstimator)
+    assert isinstance(client.app.state.estimator._inner, ModelEstimator)
     assert client.app.state.estimator.name == "heuristic-v0"
+
+
+def test_a_declared_level_of_effort_is_the_estimate(
+    client: TestClient, estimate_body: dict
+) -> None:
+    estimate_body["issue"]["body"] = "| **Level of effort** | L |\n\nDo the thing."
+
+    body = client.post(ESTIMATE_PATH, json=estimate_body).json()
+
+    assert body["effort"] == "l"
+    assert body["trace"]["estimator"] == "declared"
+    assert body["trace"]["signals"][0] == "declared: | **Level of effort** | L |"
 
 
 def test_the_estimator_runs_off_the_event_loop(

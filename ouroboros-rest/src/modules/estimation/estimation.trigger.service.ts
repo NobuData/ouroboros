@@ -1,5 +1,5 @@
 /**
- * `EstimationTriggerService` — the two things a person can press, and the four guards between
+ * `EstimationTriggerService` — the three things a person can press, and the four guards between
  * a press and an engine call.
  *
  * L.4 ([#108](https://github.com/NobuData/ouroboros/issues/108)). L.3 built a pipeline fed by a
@@ -47,6 +47,7 @@ import { Injectable, Logger } from "@nestjs/common";
 
 import { EstimationLimiter } from "./estimation.limiter";
 import { EstimationOrchestrator } from "./estimation.orchestrator";
+import { isStuck } from "./estimation.attempt";
 import { EstimationRepository } from "./estimation.repository";
 import {
   alreadyEstimating,
@@ -83,7 +84,7 @@ export class EstimationTriggerService {
    * @returns The issue as it now stands: `estimating`, and queued.
    * @throws {TooManyRequestsError} `estimation_rate_limited` when the window is full.
    * @throws {NotFoundError} `issue_not_found` when this workspace has no such issue.
-   * @throws {ConflictError} `issue_already_estimating` when one is already in flight.
+   * @throws {ConflictError} `issue_already_estimating` when one is already in flight and has made progress in the last two minutes (#2207).
    */
   async estimate(
     organizationId: string,
@@ -101,8 +102,11 @@ export class EstimationTriggerService {
     // Both halves of *already estimating*, and they answer different failures. The column is
     // what any replica can see, and survives a restart. The queue is what this process knows
     // about an issue it has claimed and not yet started — a row it queued a moment ago still
-    // says `sized` until the work reaches it.
-    if (issue.sizingStatus === "estimating" || this.orchestrator.estimating(issueId)) {
+    // says `sized` until the work reaches it. A row that has said `estimating` with no progress
+    // for longer than ESTIMATION_STUCK_AFTER_MS, and that this process is not working on, may
+    // be asked again (#2207): nothing else would move it before the recovery sweep.
+    const stuck = isStuck(issue.sizingStatus, issue.touchedAt, now);
+    if ((issue.sizingStatus === "estimating" && !stuck) || this.orchestrator.estimating(issueId)) {
       throw alreadyEstimating("estimating");
     }
 
@@ -157,6 +161,49 @@ export class EstimationTriggerService {
     }
 
     return fanout(counts.total, enqueued);
+  }
+
+  /**
+   * Size a selection of issues — the selection bar's **Size selected** (#2204).
+   *
+   * Counts once against the rate limit, like {@link estimateAll}. Every id must be this
+   * workspace's: one that is not refuses the whole request before anything is claimed, so a
+   * press never half-happens. Issues already in flight are skipped, not refused.
+   *
+   * @param organizationId - The workspace, established by the tenant guard.
+   * @param issueIds - The selection, validated unique uuids.
+   * @param now - The clock, as above.
+   * @returns How many it queued, how many it left alone, and how many were selected.
+   * @throws {TooManyRequestsError} `estimation_rate_limited` when the window is full.
+   * @throws {NotFoundError} `issue_not_found` naming the first id not in this workspace.
+   */
+  async estimateSelected(
+    organizationId: string,
+    issueIds: readonly string[],
+    now: Date = new Date(),
+  ): Promise<EstimationFanout> {
+    this.limit(organizationId, now);
+
+    const found = new Set(await this.issues.issueIdsIn(organizationId, issueIds));
+    const missing = issueIds.find((id) => !found.has(id));
+
+    if (missing !== undefined) {
+      throw issueNotFound(missing);
+    }
+
+    // An issue this process is still working on is left alone, stuck-looking or not (#2207).
+    const idle = issueIds.filter((id) => !this.orchestrator.estimating(id));
+    const claimed = await this.issues.claimSelected(organizationId, idle, now);
+    // As in {@link estimateAll}: a claimed row the queue refuses is already in flight here.
+    const enqueued = claimed.filter((id) => this.orchestrator.enqueue(id)).length;
+
+    if (enqueued > 0) {
+      this.logger.log(
+        `Sizing ${String(enqueued)} selected issue(s) for workspace ${organizationId}.`,
+      );
+    }
+
+    return fanout(issueIds.length, enqueued);
   }
 
   /**

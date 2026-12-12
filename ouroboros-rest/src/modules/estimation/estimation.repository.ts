@@ -52,7 +52,13 @@ import { sql, type Transaction } from "kysely";
 
 import { UNIQUE_VIOLATION, isDatabaseFailure } from "../tenancy/constraints";
 import { DatabaseService } from "../db/db.service";
-import type { Database, NewIssueEstimate, SizingStatus } from "../db/schema";
+import type {
+  Database,
+  EstimationAttemptDocument,
+  NewIssueEstimate,
+  SizingStatus,
+} from "../db/schema";
+import { ESTIMATION_STUCK_AFTER_MS } from "./estimation.attempt";
 import type { EstimatedStatus } from "./estimation.outcome";
 import type { EstimableTicketRow } from "./estimation.ticket";
 
@@ -107,6 +113,11 @@ export interface EstimableIssueRow {
   readonly repo: string;
   /** Where the issue is in the pipeline right now. */
   readonly sizingStatus: SizingStatus;
+  /**
+   * When the row last changed (`updated_at`). For an `estimating` issue that is when it was
+   * claimed, or when its estimation last recorded progress — what `isStuck` measures.
+   */
+  readonly touchedAt: Date;
 }
 
 /** One ticket draft, with everything a sizing request is built from (AL.4, #280). */
@@ -253,9 +264,61 @@ export class EstimationRepository {
   async claimBacklog(organizationId: string): Promise<string[]> {
     const rows = await this.database.db
       .updateTable("github_issues")
-      .set({ sizing_status: "estimating" })
+      .set({ sizing_status: "estimating", estimation_attempt: null })
       .where("organization_id", "=", organizationId)
       .where("sizing_status", "!=", "estimating")
+      .returning("id")
+      .execute();
+
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * Which of these ids name an issue in this workspace (#2204).
+   *
+   * @param organizationId - The workspace.
+   * @param issueIds - The selection.
+   * @returns The ids that belong to the workspace; an id of another workspace is simply absent.
+   */
+  async issueIdsIn(organizationId: string, issueIds: readonly string[]): Promise<string[]> {
+    if (issueIds.length === 0) return [];
+
+    const rows = await this.database.db
+      .selectFrom("github_issues")
+      .select("id")
+      .where("organization_id", "=", organizationId)
+      .where("id", "in", [...issueIds])
+      .execute();
+
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * Move the selected issues that are **not** already `estimating` into `estimating` (#2204) —
+   * {@link claimBacklog} for a selection, in one statement for the same reason.
+   *
+   * @param organizationId - The workspace.
+   * @param issueIds - The selection.
+   * @returns The ids this statement claimed.
+   */
+  async claimSelected(
+    organizationId: string,
+    issueIds: readonly string[],
+    now: Date = new Date(),
+  ): Promise<string[]> {
+    if (issueIds.length === 0) return [];
+
+    const stuckBefore = new Date(now.getTime() - ESTIMATION_STUCK_AFTER_MS);
+
+    const rows = await this.database.db
+      .updateTable("github_issues")
+      .set({ sizing_status: "estimating", estimation_attempt: null })
+      .where("organization_id", "=", organizationId)
+      .where("id", "in", [...issueIds])
+      // An issue stuck in `estimating` is claimed again (#2207); one still moving is left alone.
+      .where((eb) =>
+        eb.or([eb("sizing_status", "!=", "estimating"), eb("updated_at", "<", stuckBefore)]),
+      )
       .returning("id")
       .execute();
 
@@ -301,6 +364,7 @@ export class EstimationRepository {
         "github_issues.body as body",
         "github_issues.labels as labels",
         "github_issues.sizing_status as sizingStatus",
+        "github_issues.updated_at as touchedAt",
         // `owner/name`, which is the one shape the L.1 contract's `issue.repo` accepts. Built
         // in the statement rather than in TypeScript so the read is one round trip and the
         // mapping has nowhere else to live.
@@ -329,11 +393,71 @@ export class EstimationRepository {
   async claim(issueId: string): Promise<boolean> {
     const result = await this.database.db
       .updateTable("github_issues")
-      .set({ sizing_status: "estimating" })
+      // The last estimation's record goes with the request for a new one (#2207), so an issue
+      // waiting in the queue reads as queued rather than as the attempt before.
+      .set({ sizing_status: "estimating", estimation_attempt: null })
       .where("id", "=", issueId)
       .executeTakeFirst();
 
     return result.numUpdatedRows > 0n;
+  }
+
+  /**
+   * Start an estimation: move the issue into `estimating` with its record (#2207).
+   *
+   * {@link claim}, for the orchestrator, which knows what it is about to do.
+   *
+   * @param issueId - `github_issues.id`.
+   * @param attempt - The record, `running`.
+   * @returns `true` when a row was claimed, `false` when the issue no longer exists.
+   */
+  async begin(issueId: string, attempt: EstimationAttemptDocument): Promise<boolean> {
+    const result = await this.database.db
+      .updateTable("github_issues")
+      .set({ sizing_status: "estimating", estimation_attempt: JSON.stringify(attempt) })
+      .where("id", "=", issueId)
+      .executeTakeFirst();
+
+    return result.numUpdatedRows > 0n;
+  }
+
+  /**
+   * Record an estimation's progress without moving the issue (#2207) — a failed attempt, the
+   * model it chose.
+   *
+   * @param issueId - `github_issues.id`.
+   * @param attempt - The record as it now stands.
+   * @returns When the row is written.
+   */
+  async note(issueId: string, attempt: EstimationAttemptDocument): Promise<void> {
+    await this.database.db
+      .updateTable("github_issues")
+      .set({ estimation_attempt: JSON.stringify(attempt) })
+      .where("id", "=", issueId)
+      .execute();
+  }
+
+  /**
+   * Give a claimed issue back, unsized, because its workspace cannot size anything yet (#2207).
+   *
+   * A request moves an issue into `estimating` before the work starts. When the work then finds
+   * no model route, leaving the row there would keep it `estimating` forever: the sweep would
+   * re-queue it, and the work would find no route again. Only a row still `estimating` is moved;
+   * the record is written either way, so the panel says why.
+   *
+   * @param issueId - `github_issues.id`.
+   * @param attempt - The record, `no_route`.
+   * @returns When the row is written.
+   */
+  async release(issueId: string, attempt: EstimationAttemptDocument): Promise<void> {
+    await this.database.db
+      .updateTable("github_issues")
+      .set({
+        sizing_status: sql<SizingStatus>`case when sizing_status = 'estimating' then 'unsized' else sizing_status end`,
+        estimation_attempt: JSON.stringify(attempt),
+      })
+      .where("id", "=", issueId)
+      .execute();
   }
 
   /**
@@ -345,6 +469,8 @@ export class EstimationRepository {
    * @param build - Turns a version number into the row to insert. A function rather than a
    *   row, because the version is only known inside the transaction and a retry needs a
    *   *different* one — see this file's header.
+   * @param record - The estimation's record, as it ended (#2207), written in the same
+   *   transaction; omit to leave it as it is.
    * @returns The version that was written.
    * @throws Whatever the database refused, once the retries are spent. A check violation is
    *   an estimator producing something V026 forbids, and it reaches the orchestrator as a
@@ -354,6 +480,7 @@ export class EstimationRepository {
     issueId: string,
     status: EstimatedStatus,
     build: (version: number) => NewIssueEstimate,
+    record?: EstimationAttemptDocument,
   ): Promise<number> {
     for (let attempt = 1; ; attempt += 1) {
       try {
@@ -364,7 +491,11 @@ export class EstimationRepository {
 
           await trx
             .updateTable("github_issues")
-            .set({ sizing_status: status })
+            .set(
+              record === undefined
+                ? { sizing_status: status }
+                : { sizing_status: status, estimation_attempt: JSON.stringify(record) },
+            )
             .where("id", "=", issueId)
             .execute();
 
@@ -390,12 +521,21 @@ export class EstimationRepository {
    * @param issueId - `github_issues.id`.
    * @param status - Where to leave it. `needs_human` for an issue the engine could not size;
    *   see the orchestrator for why nothing else is ever passed.
+   * @param attempt - The estimation's record, as it ended (#2207); omit to leave it as it is.
    * @returns `true` when a row was moved, `false` when the issue no longer exists.
    */
-  async settle(issueId: string, status: EstimatedStatus): Promise<boolean> {
+  async settle(
+    issueId: string,
+    status: EstimatedStatus,
+    attempt?: EstimationAttemptDocument,
+  ): Promise<boolean> {
     const result = await this.database.db
       .updateTable("github_issues")
-      .set({ sizing_status: status })
+      .set(
+        attempt === undefined
+          ? { sizing_status: status }
+          : { sizing_status: status, estimation_attempt: JSON.stringify(attempt) },
+      )
       .where("id", "=", issueId)
       .executeTakeFirst();
 

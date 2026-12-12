@@ -1,17 +1,22 @@
 /**
  * Ouroboros Lite: the loop as a command-line tool, `ouro`. Everything here is in Lite today, read
- * from its README and docs. What its Order-of-Execution document (docs/OOE.md) plans next is on
- * /coming-soon (app/coming-soon.ts, the "lite-next" group) and nowhere on these pages.
+ * from its README and docs. What its Order-of-Execution document plans next stays there.
+ *
+ * Lite is invitation only: its repository is private, so the site links nothing inside it. Every
+ * way in goes through the public Ouroboros project.
  */
 
-/** Lite's repository. */
+/** Lite's repository. Private: named in the clone command for invited users, never linked. */
 export const LITE_REPO_URL = "https://github.com/NobuData/ouroboros-lite";
 
-/** Lite's README, where every command is documented. */
-export const LITE_README_URL = `${LITE_REPO_URL}#readme`;
+/** The public Ouroboros project, where an invitation to Lite is asked for. */
+export const OUROBOROS_REPO_URL = "https://github.com/NobuData/ouroboros";
 
-/** A doc in Lite's repository. */
-const doc = (file: string) => `${LITE_REPO_URL}/blob/main/docs/${file}`;
+/** Where to contact the Ouroboros project. */
+export const CONTACT_URL = `${OUROBOROS_REPO_URL}/issues/new/choose`;
+
+/** How to get into Lite, said the same way everywhere. */
+export const LITE_INVITE = "Contact us through the Ouroboros project for an invitation.";
 
 /** One part of a working day with Lite. */
 export type LiteMoment = { when: string; title: string; copy: string; cmd: string };
@@ -118,15 +123,3 @@ export const LITE_COMMANDS: readonly { cmd: string; does: string }[] = [
   { cmd: "ouro serve", does: "The REST API, on a server" },
   { cmd: "ouro remote", does: "Save a server, then run commands on it" },
 ];
-
-/** Links into Lite's own documentation. */
-export const LITE_DOCS = {
-  readme: LITE_README_URL,
-  plan: doc("PLAN.md"),
-  ooe: doc("OOE.md"),
-  ollama: doc("OLLAMA.md"),
-  server: doc("SERVER.md"),
-  hosting: doc("HOSTING.md"),
-  docker: doc("DOCKER.md"),
-  cli: doc("CLI.md"),
-};

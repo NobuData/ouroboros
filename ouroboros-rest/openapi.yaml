@@ -15,7 +15,7 @@ openapi: 3.1.0
 
 info:
   title: ouroboros-rest
-  version: "0.44.3"
+  version: "0.44.5"
   summary: The public API of Ouroboros — the only boundary between the browser and everything behind it.
   description: |-
     The **communications layer** of
@@ -4073,6 +4073,111 @@ paths:
                 code: estimation_rate_limited
                 message: This workspace has asked for too many estimates. Wait before trying again.
                 details: { retryAfterSeconds: 24 }
+        "500":
+          description: |-
+            `internal_error` — the service itself failed. The message is a constant and
+            `details` is empty, deliberately.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/backlog/estimate-selected:
+    post:
+      tags: [backlog]
+      summary: Size a selection of issues
+      description: |-
+        The Issues selection bar's **Size selected**
+        ([#2204](https://github.com/NobuData/ouroboros/issues/2204)). Each selected issue that
+        is not already being estimated is moved into `estimating` and queued through the
+        estimation pipeline, which writes a **new version** of its estimate.
+
+        **A declared size comes first.** An issue whose body states its size — a
+        `Level of effort` followed by `XS`, `S`, `M`, `L` or `XL`, as `create-issues` writes
+        it — is sized at that size with no model call, and its trace names the estimator
+        `declared`. Any other issue is sized by the model on the workspace's `estimate` route.
+        This holds on every sizing path, not only this one.
+
+        **`member`, `admin` or `owner`**, like re-estimating one issue: this sizes exactly what
+        was selected, never the whole backlog. It counts **once** against the workspace's
+        estimation rate limit, however many issues it names.
+
+        **Every id must be this workspace's.** An id that names no issue here — another
+        workspace's included — refuses the whole request as `404 issue_not_found`, and nothing
+        is queued. Ids already being estimated are left alone and counted in `skipped`; that is
+        a `202`, never a `409`, because the rest of the selection was still sized.
+      operationId: estimateSelectedIssues
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EstimateSelectedRequest"
+            example:
+              issueIds:
+                - e1000000-0000-0000-0000-000000000485
+                - e1000000-0000-0000-0000-000000000486
+      responses:
+        "202":
+          description: |-
+            Accepted — `enqueued` issues are queued, `skipped` were already being estimated, and
+            `total` is how many were selected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstimationFanout"
+              example: { enqueued: 2, skipped: 1, total: 3 }
+        "400":
+          description: |-
+            `organization_required` — this session is not acting in any workspace and this
+            operation names none.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: |-
+            `unauthenticated` — this request carries no session, or one this service will not
+            honour.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: |-
+            `forbidden` — you are a `viewer` of this workspace; sizing issues is `member+`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: |-
+            `issue_not_found` — one of `issueIds` names no issue in this workspace, and nothing
+            was queued; or `tenant_not_found` — the `X-Ouro-Tenant` header names no workspace
+            you are a member of.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: |-
+            `validation_failed` — `issueIds` is missing, empty, longer than 100, holds a
+            duplicate, or holds something that is not a uuid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: |-
+            `estimation_rate_limited` — this **workspace** has asked for more than 30 estimates
+            in the last minute, whoever asked. `details.retryAfterSeconds` says how long until
+            the window has room, and it is never zero.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "500":
           description: |-
             `internal_error` — the service itself failed. The message is a constant and
@@ -64238,6 +64343,27 @@ components:
             the issue sees this same word.
           examples: [estimating]
 
+    EstimateSelectedRequest:
+      type: object
+      title: EstimateSelectedRequest
+      description: |-
+        The issues **Size selected** sizes
+        ([#2204](https://github.com/NobuData/ouroboros/issues/2204)).
+      additionalProperties: false
+      required: [issueIds]
+      properties:
+        issueIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          description: |-
+            `github_issues.id` of each selected issue — this service's uuids, not GitHub's
+            issue numbers. Each must belong to this workspace.
+          items:
+            type: string
+            format: uuid
+
     EstimationFanout:
       type: object
       title: EstimationFanout
@@ -64856,6 +64982,69 @@ components:
           format: uri
           description: The issue on GitHub — the href behind **Open on GitHub ↗**. Always `https`.
           examples: [https://github.com/acme-robotics/helios-firmware/issues/485]
+        estimation:
+          description: |-
+            What the latest estimation of this issue did, or is doing — the panel's
+            **Estimation** block ([#2207](https://github.com/NobuData/ouroboros/issues/2207)).
+            `null` when no estimation has run since this field was added and none is waiting.
+            A summary only: never the request sent to the engine or its answer.
+          oneOf:
+            - $ref: "#/components/schemas/IssueEstimation"
+            - type: "null"
+
+    IssueEstimation:
+      type: object
+      title: IssueEstimation
+      description: |-
+        One estimation of an issue, summarised
+        ([#2207](https://github.com/NobuData/ouroboros/issues/2207)). Which model it was sent
+        to, how many engine calls it made, and why the last one failed — what was otherwise only
+        in the service log.
+      additionalProperties: false
+      required: [outcome, since, endedAt, model, modelUnavailable, attempts, lastError, stuck]
+      properties:
+        outcome:
+          type: string
+          enum: [queued, running, sized, needs_human, no_route]
+          description: |-
+            `queued` — requested, and waiting for the estimator. `running` — the estimator has
+            it. `sized` and `needs_human` — where it ended. `no_route` — given back `unsized`
+            because the workspace has no model route an estimate could name.
+          examples: [running]
+        since:
+          type: string
+          format: date-time
+          description: |-
+            When it started — or, while `queued`, when it was requested.
+          examples: ["2026-12-09T15:04:00.000Z"]
+        endedAt:
+          type: [string, "null"]
+          format: date-time
+          description: When it reached its outcome; `null` while `queued` or `running`.
+        model:
+          type: [string, "null"]
+          description: The model the request named, or `null` when none was chosen yet or there is none.
+          examples: [claude-sonnet-5-5]
+        modelUnavailable:
+          type: [string, "null"]
+          description: Why the request named no model — the estimator then answers by heuristic — or why it could not run at all for `no_route`.
+        attempts:
+          type: integer
+          minimum: 0
+          description: Engine calls made so far.
+          examples: [1]
+        lastError:
+          type: [string, "null"]
+          description: |-
+            Why the last failed engine call failed, in a short phrase naming no address —
+            `the engine responded 503`, `no answer within 150 s` — or `null`.
+          examples: [no answer within 150 s]
+        stuck:
+          type: boolean
+          description: |-
+            Whether the issue has read `estimating` for more than two minutes without progress.
+            **Re-estimate** may then be pressed again.
+          examples: [false]
 
     IssueEstimateDetail:
       type: object

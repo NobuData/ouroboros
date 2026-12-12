@@ -30,7 +30,8 @@ import type {
   EstimableIssueRow,
   EstimationRepository,
 } from "./estimation.repository";
-import type { NewIssueEstimate } from "../db/schema";
+import type { EstimationAttemptDocument, NewIssueEstimate } from "../db/schema";
+import { NO_ROUTE_REASON, UNKNOWN_ENGINE_FAILURE } from "./estimation.attempt";
 import type { ContextManifest } from "../context-assembly/context-assembly.resources";
 import type {
   AssemblyScope,
@@ -65,6 +66,8 @@ interface RepositoryLog {
   injected: { organizationId: string; injection: InjectionInput }[];
   /** Every model choice asked for (#123): the workspace and what was being sized. */
   chosen: { organizationId: string; subject: EstimateSubject }[];
+  /** Every estimation record written (#2207), in order, with the write that carried it. */
+  records: { issueId: string; via: string; record: EstimationAttemptDocument }[];
 }
 
 /** How a stand-in is told to behave. */
@@ -120,6 +123,7 @@ function build(behaviour: Behaviour = {}) {
     assembled: [],
     injected: [],
     chosen: [],
+    records: [],
   };
   const requests: EstimateRequest[] = [];
   const staleReads: { olderThan: Date; limit: number }[] = [];
@@ -127,19 +131,30 @@ function build(behaviour: Behaviour = {}) {
   const issues = {
     issue: async (issueId: string) =>
       Promise.resolve("issue" in behaviour ? behaviour.issue : issueRow({ issueId })),
-    claim: async (issueId: string) => {
+    begin: async (issueId: string, record: EstimationAttemptDocument) => {
       log.claimed.push(issueId);
+      log.records.push({ issueId, via: "begin", record });
       return Promise.resolve(true);
+    },
+    note: async (issueId: string, record: EstimationAttemptDocument) => {
+      log.records.push({ issueId, via: "note", record });
+      return Promise.resolve();
+    },
+    release: async (issueId: string, record: EstimationAttemptDocument) => {
+      log.records.push({ issueId, via: "release", record });
+      return Promise.resolve();
     },
     persist: async (
       issueId: string,
       status: EstimatedStatus,
       make: (version: number) => NewIssueEstimate,
+      record?: EstimationAttemptDocument,
     ) => {
       if (behaviour.persistFails === true) {
         return Promise.reject(new Error("the column refused it"));
       }
 
+      if (record !== undefined) log.records.push({ issueId, via: "persist", record });
       log.persisted.push({ issueId, status, row: make(1) });
       return Promise.resolve(1);
     },
@@ -164,11 +179,16 @@ function build(behaviour: Behaviour = {}) {
       log.draftsPersisted.push({ draftId, row: make(1) });
       return Promise.resolve(1);
     },
-    settle: async (issueId: string, status: EstimatedStatus) => {
+    settle: async (
+      issueId: string,
+      status: EstimatedStatus,
+      record?: EstimationAttemptDocument,
+    ) => {
       if (behaviour.settleFails === true) {
         return Promise.reject(new Error("the pool is exhausted"));
       }
 
+      if (record !== undefined) log.records.push({ issueId, via: "settle", record });
       log.settled.push({ issueId, status });
       return Promise.resolve(true);
     },
@@ -358,6 +378,63 @@ describe("the happy path", () => {
     expect(log.claimed).toEqual([]);
     expect(log.persisted).toHaveLength(0);
     expect(log.settled).toHaveLength(0);
+    // A request had already moved it into `estimating`: it is given back with the reason, or
+    // the sweep and this path would keep it `estimating` forever (#2207).
+    expect(log.records).toHaveLength(1);
+    expect(log.records[0]).toMatchObject({
+      issueId: FIXTURE_ISSUE_ID,
+      via: "release",
+      record: { outcome: "no_route", model_unavailable: NO_ROUTE_REASON },
+    });
+  });
+
+  it("records the model, each failed call's reason, and the outcome (#2207)", async () => {
+    const { orchestrator, log } = build({
+      model: { unavailable: "No route for estimate; the heuristic answers." },
+      engine: async (attempt) =>
+        Promise.reject(engineUnavailable(attempt === 1 ? "no answer within 150 s" : undefined)),
+    });
+
+    await orchestrator.accept([handoff()]);
+    await orchestrator.settled();
+
+    expect(log.records.map((entry) => entry.via)).toEqual([
+      "begin",
+      "note",
+      "note",
+      "note",
+      "settle",
+    ]);
+    expect(log.records[1]?.record.model_unavailable).toBe(
+      "No route for estimate; the heuristic answers.",
+    );
+    expect(log.records[2]?.record).toMatchObject({
+      attempts: 1,
+      last_error: "no answer within 150 s",
+    });
+    expect(log.records[4]?.record).toMatchObject({
+      outcome: "needs_human",
+      attempts: 2,
+      last_error: UNKNOWN_ENGINE_FAILURE,
+    });
+    expect(log.records[4]?.record.ended_at).not.toBeNull();
+  });
+
+  it("records a sized estimation with the call that answered", async () => {
+    const { orchestrator, log } = build({
+      engine: async (attempt) =>
+        attempt === 1
+          ? Promise.reject(engineUnavailable("the engine responded 503"))
+          : Promise.resolve(estimate()),
+    });
+
+    await orchestrator.accept([handoff()]);
+    await orchestrator.settled();
+
+    expect(log.records.at(-1)).toMatchObject({
+      via: "persist",
+      record: { outcome: "sized", attempts: 2, last_error: "the engine responded 503" },
+    });
   });
 
   it("routes an estimate under the floor to needs_human, and stores it anyway", async () => {

@@ -305,6 +305,11 @@ describe("the actions", () => {
     expect(reestimateOneReason("sized", false)).toBe(REESTIMATE_ONE_ROLE_REASON);
   });
 
+  it("lets a stuck estimation be asked again, and still not by a reader who may not (#2207)", () => {
+    expect(reestimateOneReason("estimating", true, true)).toBeUndefined();
+    expect(reestimateOneReason("estimating", false, true)).toBe(REESTIMATE_ONE_ROLE_REASON);
+  });
+
   it("links only to a web address", () => {
     expect(githubHref("https://github.com/acme-robotics/helios-firmware/issues/485")).toBe(
       "https://github.com/acme-robotics/helios-firmware/issues/485",

@@ -9,6 +9,8 @@ import {
   MAX_ATTEMPTS,
   RETRYABLE_CONNECT_CODES,
   isRetryable,
+  refusalDiagnosis,
+  transportDiagnosis,
 } from "./engine.client";
 import { ENGINE_ERRORS, ENGINE_UNAVAILABLE_MESSAGE } from "./engine.errors";
 import {
@@ -747,3 +749,27 @@ describe("the fetch the client is given", () => {
 function noop(): void {
   return undefined;
 }
+
+describe("the short reasons an estimate's record keeps (#2207)", () => {
+  it("words a refusal by its status, and a shared-secret refusal as the deployment's", () => {
+    expect(refusalDiagnosis(503)).toBe("the engine responded 503");
+    expect(refusalDiagnosis(401)).toBe("the engine refused this service's shared secret");
+  });
+
+  it("words a deadline, a cancellation and a refused connection, naming no address", () => {
+    const timeout = Object.assign(new Error("signal timed out"), { name: "TimeoutError" });
+    const abort = Object.assign(new Error("aborted"), { name: "AbortError" });
+    const refused = new TypeError("fetch failed", {
+      cause: Object.assign(new Error("connect ECONNREFUSED 10.0.0.4:8000"), {
+        code: "ECONNREFUSED",
+      }),
+    });
+
+    expect(transportDiagnosis(timeout, 150_000)).toBe("no answer within 150 s");
+    expect(transportDiagnosis(abort, 5_000)).toBe("the call was cancelled");
+    expect(transportDiagnosis(refused, 5_000)).toBe(
+      "the engine could not be reached (ECONNREFUSED)",
+    );
+    expect(transportDiagnosis(new Error("odd"), 5_000)).toBe("the engine could not be reached");
+  });
+});

@@ -108,10 +108,27 @@
       "ready": "section.tiles .tile",
       "clip": "section.tiles",
       "caption": "Starting workflow templates — pick one, then edit it later in the Workflow Studio.",
-      "alt": "The Choose a starting workflow card with four template tiles: Quick fixes, Feature builder, Docs & chores and Deep refactor.",
-      "capturedAt": "2026-12-04T21:51:27.054Z",
-      "uiVersion": "0.178.1",
-      "seedRef": "984c10c779e4b5b5d605d9deae5deec936a868c7"
+      "alt": "The Choose a starting workflow card with five template tiles: Quick fixes, selected, Feature builder, Docs & chores, Deep refactor, locked until three of ten loops have merged, and Implement, which runs your implement skill on an issue, then reviews and fixes the PR.",
+      "capturedAt": "2026-12-09T16:02:09.894Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "97cd4990d722fd2c3fa7fc8597619c96962f53ed"
+    },
+    {
+      "id": "administration.workflows.skill-templates",
+      "route": "/get-started?repo=acme-robotics/helios-firmware",
+      "workspace": "acme-onboarding",
+      "actions": [
+        {
+          "click": ".tile:has(.tile__name:text-is('Implement')) .tile__select"
+        }
+      ],
+      "ready": ".tile--selected:has(.tile__name:text-is('Implement'))",
+      "clip": ".tile--selected",
+      "caption": "The Implement tile: choosing it creates the Implement, Code review and Fix code workflows and adds their skills.",
+      "alt": "The Implement tile, marked selected: Runs your implement skill on an issue, then reviews and fixes the PR, with its stages implement, build, test and PR, the effort sizes S, M and L, the note the workflow this product is built with, and an Open in the Studio link.",
+      "capturedAt": "2026-12-09T16:02:14.995Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "97cd4990d722fd2c3fa7fc8597619c96962f53ed"
     },
     {
       "id": "user-guide.wizard.first-issue",
@@ -350,11 +367,11 @@
           "hover": ".issues-bar"
         }
       ],
-      "caption": "Three issues ticked: the selection bar totals their estimate and queues them under a workflow.",
-      "alt": "The backlog with #484, #489 and #487 ticked and, along the bottom, the selection bar reading 3 issues selected, est. 3h 40m combined autonomous work, with an Assign workflow menu button and a Queue → suggested button. Above the table, a warning says live execution is off for this deployment.",
-      "capturedAt": "2026-12-04T21:15:02.484Z",
-      "uiVersion": "0.178.0",
-      "seedRef": "2abde6bae10b52d9318c7dfa3b38dfd545c8668f"
+      "caption": "Three issues ticked: the selection bar totals their estimate, sizes them, and queues them under a workflow.",
+      "alt": "The backlog with #484, #489 and #487 ticked and, along the bottom, the selection bar reading 3 issues selected, est. 3h 40m combined autonomous work, with Size selected and Assign workflow buttons and a Queue → suggested button. Above the table, a warning says live execution is off for this deployment.",
+      "capturedAt": "2026-12-09T04:20:27.701Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "f7b701d19e2dc863fadde79eba6e5b230daafecc"
     },
     {
       "id": "user-guide.issues.waiting-reason",
@@ -816,6 +833,53 @@
       "capturedAt": "2026-12-04T21:15:02.484Z",
       "uiVersion": "0.178.0",
       "seedRef": "2abde6bae10b52d9318c7dfa3b38dfd545c8668f"
+    },
+    {
+      "id": "user-guide.pr.run-on-pull-request",
+      "route": "/prs/5eed003a-0000-4000-8000-000000000514?from=dashboard",
+      "workspace": "acme-robotics",
+      "actions": [
+        {
+          "click": ".prv-head button:has-text('Run workflow')"
+        }
+      ],
+      "ready": ".shell-overlay__panel .prv-run__workflow",
+      "clip": ".shell-overlay__panel",
+      "caption": "Run workflow: choose which of the workspace's pull-request workflows to queue on this pull request.",
+      "alt": "The Run a workflow on PR #514 dialog: the Workflow to run on this pull request list, one choice per published workflow with its slug, and the Queue and Keep on this page buttons.",
+      "capturedAt": "2026-12-09T16:00:18.819Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "97cd4990d722fd2c3fa7fc8597619c96962f53ed"
+    },
+    {
+      "id": "user-guide.pr.code-review-findings",
+      "route": "/runs/5eed0009-0000-4000-8000-000000000335",
+      "workspace": "acme-robotics",
+      "ready": ".run-entry__findings",
+      "clip": ".run-transcript__list",
+      "masks": [
+        ".run-entry__time"
+      ],
+      "caption": "A review's findings in the run console: severity, file and line, what is wrong and the suggested change.",
+      "alt": "The run console transcript of a review of pull request #514: the System entry Fetched pull request #514 at 5f0c1b6, the entry The review found 1 critical, 2 suggestions and 0 nits. with its three findings, each with its severity, file and line, and a suggested change on two of them, and the entry Posted one review and its summary on pull request #514.",
+      "capturedAt": "2026-12-09T16:01:20.827Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "97cd4990d722fd2c3fa7fc8597619c96962f53ed"
+    },
+    {
+      "id": "user-guide.pr.fix-round",
+      "route": "/runs/5eed006e-0000-4000-8000-000000000210",
+      "workspace": "acme-robotics",
+      "ready": ".run-entry__findings",
+      "clip": ".run-transcript__list > li:nth-last-child(2)",
+      "masks": [
+        ".run-entry__time"
+      ],
+      "caption": "A fix round in the run console: what became of each item the run collected.",
+      "alt": "The Fix outcomes entry of a fix run on pull request #514: The model accounted for 3 feedback items, then three numbered items — 1 Fixed, with the run's note; 2 Declined, with the run's note; 3 Not acted on, which says Its author is not trusted to direct changes on this repository.",
+      "capturedAt": "2026-12-09T16:01:48.435Z",
+      "uiVersion": "0.178.10",
+      "seedRef": "97cd4990d722fd2c3fa7fc8597619c96962f53ed"
     },
     {
       "id": "user-guide.chatops",

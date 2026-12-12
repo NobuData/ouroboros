@@ -82,6 +82,13 @@ export type IssueDetail = components["schemas"]["IssueDetail"];
 export type BacklogIssueDetail = components["schemas"]["BacklogIssueDetail"];
 
 /**
+ * What the latest estimation of an issue did, or is doing — the panel's **Estimation** block
+ * ([#2207](https://github.com/NobuData/ouroboros/issues/2207)). A summary: the model, the
+ * engine calls made, the last failure's short reason; never the request or the answer.
+ */
+export type IssueEstimation = components["schemas"]["IssueEstimation"];
+
+/**
  * The estimate in force, in full — everything the panel draws below the excerpt, where
  * {@link BacklogEstimate} is the four-field summary a table cell needs.
  */
@@ -315,6 +322,30 @@ export const backlog = {
    */
   async estimateAll(client: ApiClient = api()): Promise<EstimationFanout> {
     return unwrap(await client.POST("/api/v1/backlog/estimate-all", {}));
+  },
+
+  /**
+   * Size the selected issues — the selection bar's **Size selected**
+   * ([#2204](https://github.com/NobuData/ouroboros/issues/2204)). An issue whose body declares a
+   * "Level of effort" keeps that size; the rest are sized by the workspace's `estimate` model.
+   *
+   * @param issueIds The selected issues, by `github_issues.id`.
+   * @param client The client to call through. Defaults to the server-side one.
+   * @returns How many were queued, how many were already being estimated, and how many were
+   *   selected.
+   * @throws {ApiError} What the service answered — {@link FORBIDDEN_CODE} for a `viewer`,
+   *   {@link ISSUE_NOT_FOUND_CODE} when an id is not this workspace's (nothing is queued), and
+   *   {@link ESTIMATION_RATE_LIMITED_CODE} past the workspace's per-minute limit.
+   */
+  async estimateSelected(
+    issueIds: readonly string[],
+    client: ApiClient = api(),
+  ): Promise<EstimationFanout> {
+    return unwrap(
+      await client.POST("/api/v1/backlog/estimate-selected", {
+        body: { issueIds: [...issueIds] },
+      }),
+    );
   },
 
   /**

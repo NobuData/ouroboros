@@ -30,12 +30,12 @@
  * confirmation dialog can be honest about.
  */
 
-import { Controller, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
+import { Body, Controller, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
 
 import type { Organization } from "../db/schema";
 import { ADMINISTRATORS, CONTRIBUTORS, Roles } from "../tenancy/roles.guard";
 import { CurrentTenant } from "../tenancy/tenant.decorators";
-import { EstimateParams } from "./estimation.dto";
+import { EstimateParams, EstimateSelectedBody } from "./estimation.dto";
 import type { EstimationAccepted, EstimationFanout } from "./estimation.resources";
 import { EstimationTriggerService } from "./estimation.trigger.service";
 
@@ -62,6 +62,27 @@ export class EstimationController {
   @HttpCode(HttpStatus.ACCEPTED)
   estimateAll(@CurrentTenant() tenant: Organization): Promise<EstimationFanout> {
     return this.trigger.estimateAll(tenant.id);
+  }
+
+  /**
+   * Size the issues a person selected (#2204). `member+`, like one issue: it sizes exactly the
+   * selection, and counts once against the rate limit. Literal segment, so declared before
+   * `:id/estimate` by the same rule as `estimate-all`.
+   *
+   * @param tenant - The workspace, established by the tenant guard.
+   * @param body - The selected issues' ids.
+   * @returns How many it queued, left alone, and was given.
+   * @throws {NotFoundError} `issue_not_found` when an id is not this workspace's.
+   * @throws {TooManyRequestsError} `estimation_rate_limited` when the window is full.
+   */
+  @Post("estimate-selected")
+  @Roles(...CONTRIBUTORS)
+  @HttpCode(HttpStatus.ACCEPTED)
+  estimateSelected(
+    @CurrentTenant() tenant: Organization,
+    @Body() body: EstimateSelectedBody,
+  ): Promise<EstimationFanout> {
+    return this.trigger.estimateSelected(tenant.id, body.issueIds);
   }
 
   /**

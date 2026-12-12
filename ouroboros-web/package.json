@@ -1,15 +1,13 @@
 {
   "name": "ouroboros-web",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/reference-run.mjs --check && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test \"scripts/*.test.mjs\"",
-    "gen:reference": "node scripts/reference-run.mjs --write",
-    "check:reference": "node scripts/reference-run.mjs --check"
+    "test": "node --test \"scripts/*.test.mjs\""
   },
   "dependencies": {
     "next": "16.3.0",

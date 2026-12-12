@@ -48,12 +48,6 @@ jobs:
       - name: Test
         run: yarn test
 
-      # The hero's figures must be what the newest reference-run bundle gives (DL.4, #1328). This
-      # job has the whole checkout, so the check compares against docs/reference-run/; inside the
-      # Docker build (context ouroboros-web/) only the data file's shape can be checked.
-      - name: Reference-run figures match their bundle
-        run: yarn check:reference
-
       - name: Build
         run: yarn build
 

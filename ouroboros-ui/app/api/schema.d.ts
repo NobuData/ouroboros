@@ -1293,6 +1293,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backlog/estimate-selected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Size a selection of issues
+         * @description The Issues selection bar's **Size selected**
+         *     ([#2204](https://github.com/NobuData/ouroboros/issues/2204)). Each selected issue that
+         *     is not already being estimated is moved into `estimating` and queued through the
+         *     estimation pipeline, which writes a **new version** of its estimate.
+         *
+         *     **A declared size comes first.** An issue whose body states its size — a
+         *     `Level of effort` followed by `XS`, `S`, `M`, `L` or `XL`, as `create-issues` writes
+         *     it — is sized at that size with no model call, and its trace names the estimator
+         *     `declared`. Any other issue is sized by the model on the workspace's `estimate` route.
+         *     This holds on every sizing path, not only this one.
+         *
+         *     **`member`, `admin` or `owner`**, like re-estimating one issue: this sizes exactly what
+         *     was selected, never the whole backlog. It counts **once** against the workspace's
+         *     estimation rate limit, however many issues it names.
+         *
+         *     **Every id must be this workspace's.** An id that names no issue here — another
+         *     workspace's included — refuses the whole request as `404 issue_not_found`, and nothing
+         *     is queued. Ids already being estimated are left alone and counted in `skipped`; that is
+         *     a `202`, never a `409`, because the rest of the selection was still sized.
+         */
+        post: operations["estimateSelectedIssues"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backlog/{id}/estimate": {
         parameters: {
             query?: never;
@@ -27041,6 +27079,18 @@ export interface components {
             status: "unsized" | "estimating" | "sized" | "needs_human";
         };
         /**
+         * EstimateSelectedRequest
+         * @description The issues **Size selected** sizes
+         *     ([#2204](https://github.com/NobuData/ouroboros/issues/2204)).
+         */
+        EstimateSelectedRequest: {
+            /**
+             * @description `github_issues.id` of each selected issue — this service's uuids, not GitHub's
+             *     issue numbers. Each must belong to this workspace.
+             */
+            issueIds: string[];
+        };
+        /**
          * EstimationFanout
          * @description What one **Re-estimate all** took
          *     ([#108](https://github.com/NobuData/ouroboros/issues/108)) — the answer half of the
@@ -27567,6 +27617,65 @@ export interface components {
              * @example https://github.com/acme-robotics/helios-firmware/issues/485
              */
             ghUrl: string;
+            /**
+             * @description What the latest estimation of this issue did, or is doing — the panel's
+             *     **Estimation** block ([#2207](https://github.com/NobuData/ouroboros/issues/2207)).
+             *     `null` when no estimation has run since this field was added and none is waiting.
+             *     A summary only: never the request sent to the engine or its answer.
+             */
+            estimation?: components["schemas"]["IssueEstimation"] | null;
+        };
+        /**
+         * IssueEstimation
+         * @description One estimation of an issue, summarised
+         *     ([#2207](https://github.com/NobuData/ouroboros/issues/2207)). Which model it was sent
+         *     to, how many engine calls it made, and why the last one failed — what was otherwise only
+         *     in the service log.
+         */
+        IssueEstimation: {
+            /**
+             * @description `queued` — requested, and waiting for the estimator. `running` — the estimator has
+             *     it. `sized` and `needs_human` — where it ended. `no_route` — given back `unsized`
+             *     because the workspace has no model route an estimate could name.
+             * @example running
+             * @enum {string}
+             */
+            outcome: "queued" | "running" | "sized" | "needs_human" | "no_route";
+            /**
+             * Format: date-time
+             * @description When it started — or, while `queued`, when it was requested.
+             * @example 2026-12-09T15:04:00.000Z
+             */
+            since: string;
+            /**
+             * Format: date-time
+             * @description When it reached its outcome; `null` while `queued` or `running`.
+             */
+            endedAt: string | null;
+            /**
+             * @description The model the request named, or `null` when none was chosen yet or there is none.
+             * @example claude-sonnet-5-5
+             */
+            model: string | null;
+            /** @description Why the request named no model — the estimator then answers by heuristic — or why it could not run at all for `no_route`. */
+            modelUnavailable: string | null;
+            /**
+             * @description Engine calls made so far.
+             * @example 1
+             */
+            attempts: number;
+            /**
+             * @description Why the last failed engine call failed, in a short phrase naming no address —
+             *     `the engine responded 503`, `no answer within 150 s` — or `null`.
+             * @example no answer within 150 s
+             */
+            lastError: string | null;
+            /**
+             * @description Whether the issue has read `estimating` for more than two minutes without progress.
+             *     **Re-estimate** may then be pressed again.
+             * @example false
+             */
+            stuck: boolean;
         };
         /**
          * IssueEstimateDetail
@@ -37717,6 +37826,167 @@ export interface operations {
                      *       }
                      *     }
                      */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `internal_error` — the service itself failed. The message is a constant and
+             *     `details` is empty, deliberately.
+             */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    estimateSelectedIssues: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The workspace this request is operating in — its slug or its uuid.
+                 *
+                 *     **An override, not the answer.** Since
+                 *     [#713](https://github.com/NobuData/ouroboros/issues/713) the workspace a request acts
+                 *     in is the session's active organization, which is server state: it is set through
+                 *     `/api/auth/organization/set-active`, it is stamped onto every new session, and no
+                 *     header can assert it. This header names a *different* workspace for one request —
+                 *     which is how a client acts outside the active one without changing it for every other
+                 *     request in flight. It is validated exactly as everything else is: a workspace the
+                 *     caller is not a member of is a `404`, the same answer one that does not exist gets.
+                 *
+                 *     On the operations that name a workspace in their path it is **optional and
+                 *     redundant**: the path is the more specific of the two, and a header that names a
+                 *     *different* workspace is a `422` with `code: "tenant_mismatch"` rather than a silent
+                 *     preference for either. It is accepted there so that one client can set it on every
+                 *     request, and it is how the operations that have no workspace in their path say which
+                 *     workspace they mean.
+                 *
+                 *     A caller who omits it is acting in their session's active organization. A session
+                 *     that has none — a person who belongs to no workspace, one whose workspace was
+                 *     deleted, one who was removed from it — gets a `400` with
+                 *     `code: "organization_required"` on any operation that names no workspace of its own.
+                 *     `GET /api/v1/dashboard` ([#70](https://github.com/NobuData/ouroboros/issues/70)) is
+                 *     the first such operation, and it is therefore the first that can answer that code: it
+                 *     is workspace-scoped and has no path to say so in, so this header is the only thing a
+                 *     client can override it with. `GET /api/v1/orgs` names no workspace either and does
+                 *     **not** take this header at all — *which workspaces are yours* is precisely the
+                 *     question somebody in that state is asking, and answering it must not require them to
+                 *     have already chosen one.
+                 *
+                 *     Nothing is inferred from how many workspaces somebody belongs to: the choice is made
+                 *     once, at sign-in or in the picker, and lives on the session.
+                 */
+                "X-Ouro-Tenant"?: components["parameters"]["TenantHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "issueIds": [
+                 *         "e1000000-0000-0000-0000-000000000485",
+                 *         "e1000000-0000-0000-0000-000000000486"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["EstimateSelectedRequest"];
+            };
+        };
+        responses: {
+            /**
+             * @description Accepted — `enqueued` issues are queued, `skipped` were already being estimated, and
+             *     `total` is how many were selected.
+             */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "enqueued": 2,
+                     *       "skipped": 1,
+                     *       "total": 3
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EstimationFanout"];
+                };
+            };
+            /**
+             * @description `organization_required` — this session is not acting in any workspace and this
+             *     operation names none.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `unauthenticated` — this request carries no session, or one this service will not
+             *     honour.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `forbidden` — you are a `viewer` of this workspace; sizing issues is `member+`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `issue_not_found` — one of `issueIds` names no issue in this workspace, and nothing
+             *     was queued; or `tenant_not_found` — the `X-Ouro-Tenant` header names no workspace
+             *     you are a member of.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `validation_failed` — `issueIds` is missing, empty, longer than 100, holds a
+             *     duplicate, or holds something that is not a uuid.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /**
+             * @description `estimation_rate_limited` — this **workspace** has asked for more than 30 estimates
+             *     in the last minute, whoever asked. `details.retryAfterSeconds` says how long until
+             *     the window has room, and it is never zero.
+             */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Error"];
                 };
             };

@@ -3377,6 +3377,43 @@ update ouroboros.github_issues set sizing_status = 'unsized', state = 'open'
 -- depend on is narrower, and each of these is a shape a plausible mapping bug produces:
 -- GitHub's own payload is a list of label *objects*, so `["bug", …]` versus
 -- `[{"name": "bug"}, …]` is one `.map()` apart.
+-- V166 (#2207): the estimation record is a bounded summary with a known outcome.
+update ouroboros.github_issues
+   set estimation_attempt = '{"outcome": "running", "started_at": "2026-12-09T15:00:00Z",
+                              "ended_at": null, "model": "claude-sonnet-5-5",
+                              "model_unavailable": null, "attempts": 1,
+                              "last_error": "no answer within 150 s"}'::jsonb
+ where id = 'd1000000-0000-0000-0000-000000000485';
+
+select pg_temp.must_hold(
+  (select estimation_attempt->>'outcome' = 'running'
+     from ouroboros.github_issues where id = 'd1000000-0000-0000-0000-000000000485'),
+  'an estimation record is stored');
+
+select pg_temp.must_reject(
+  $$update ouroboros.github_issues
+       set estimation_attempt = '{"outcome": "guessed", "started_at": "x", "attempts": 0}'::jsonb
+     where id = 'd1000000-0000-0000-0000-000000000485'$$,
+  'an estimation record rejects an outcome the pipeline does not name',
+  'github_issues_estimation_attempt_shape');
+
+select pg_temp.must_reject(
+  $$update ouroboros.github_issues set estimation_attempt = '[]'::jsonb
+     where id = 'd1000000-0000-0000-0000-000000000485'$$,
+  'an estimation record is an object', 'github_issues_estimation_attempt_shape');
+
+select pg_temp.must_reject(
+  $$update ouroboros.github_issues
+       set estimation_attempt = jsonb_build_object(
+             'outcome', 'running', 'started_at', 'x', 'attempts', 0,
+             'last_error', (select string_agg(md5(i::text), '') from generate_series(1, 200) i))
+     where id = 'd1000000-0000-0000-0000-000000000485'$$,
+  'an estimation record stays a summary — not a request or an answer',
+  'github_issues_estimation_attempt_shape');
+
+update ouroboros.github_issues set estimation_attempt = null
+ where id = 'd1000000-0000-0000-0000-000000000485';
+
 select pg_temp.must_reject(
   $$update ouroboros.github_issues set labels = '[{"name": "bug"}]'::jsonb
     where id = 'd1000000-0000-0000-0000-000000000485'$$,
