@@ -40,7 +40,12 @@ The site shares the product's design system (see `../docs/mockups/assets/ourobor
 - `app/page.tsx` — the landing page: hero → loop → what is new in the release → dashboard
   shot → nine-feature bento (each tile links to its section) → six deep dives (`#studio`,
   `#models`, `#farm`, `#verify`, `#analyzer`, `#needs-you`) → comparison matrix (`#compare`)
-  → instruments trio (`#more`) → self-hosted (`#self-hosted`) → CTA (`#cta`) → footer
+  → Ouroboros Lite (`#lite`) → comparison matrix (`#compare`) → instruments trio (`#more`)
+  → self-hosted (`#self-hosted`) → CTA (`#cta`) → footer
+- `app/lite.ts`, `app/lite-section.tsx`, `app/lite/page.tsx` — Ouroboros Lite (the `ouro` CLI,
+  `NobuData/ouroboros-lite`): the landing page's `#lite` band and the `/lite` page, describing
+  what Lite does today. What Lite's own `docs/OOE.md` plans is the `lite-next` group on
+  `/coming-soon`, one entry per epic
 - `app/compare.ts`, `app/compare-section.tsx` — the feature matrix against other products
 - `app/coming-soon.ts`, `app/coming-soon/page.tsx` — `/coming-soon`: every feature that is
   not in the application yet, and pricing
@@ -60,3 +65,5 @@ The landing page describes **only what is in the application today**. Two rules 
   everything else is `soon`. The other columns record what each vendor's public documentation
   showed on `COMPARE_AS_OF` — re-read their documentation and move that date before changing
   a cell.
+- The same rule holds for Ouroboros Lite: `/lite` and `#lite` say only what Lite does today, and
+  each epic of Lite's OOE is on `/coming-soon#lite-next`. When an epic ships, move it.

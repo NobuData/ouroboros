@@ -6,6 +6,9 @@
 
 const ISSUES = "https://github.com/NobuData/ouroboros/issues";
 
+/** Ouroboros Lite's issues: its OOE (docs/OOE.md) lists the epics below, one parent issue each. */
+const LITE_ISSUES = "https://github.com/NobuData/ouroboros-lite/issues";
+
 /** One feature that is not in the application yet. */
 export type SoonItem = {
   /** What it is, in a few words. */
@@ -51,6 +54,21 @@ export const SOON_GROUPS: readonly SoonGroup[] = [
       { title: "Take over a run in your IDE", copy: "Hand a paused run to your editor and back, instead of checking out its branch by hand.", href: `${ISSUES}/316` },
       { title: "Telemetry export", copy: "Runs as OpenTelemetry traces and metrics.", href: `${ISSUES}/1633` },
       { title: "More skill workflows", copy: "Roadmap and issue-filing workflows, and planning the order in which queued issues run.", href: `${ISSUES}/2117` },
+    ],
+  },
+  {
+    id: "lite-next",
+    title: "Next in Ouroboros Lite",
+    lede: "Lite's Order of Execution: a remote run that is the same as a local one, and sessions you start on a server and walk away from. Ticketed and in order; none of it is in Lite today.",
+    items: [
+      { title: "Client and server agree", copy: "ouro --remote … status served, and a server whose API the client can't speak refused, naming the upgrade.", href: `${LITE_ISSUES}/155` },
+      { title: "A remote run prints what a local one prints", copy: "The same lines, streams, live step timer, --verbose output and exit code, checked by a test that diffs the two.", href: `${LITE_ISSUES}/156` },
+      { title: "Every flag, remotely", copy: "--next with --yes, status --watch, and the settings the server runs with, secrets hidden.", href: `${LITE_ISSUES}/157` },
+      { title: "Reconnect, re-attach, cancel", copy: "A dropped connection resumes without lost or doubled lines; re-attach after closing the laptop; stop a server's run from the laptop.", href: `${LITE_ISSUES}/158` },
+      { title: "Sessions: start it and walk away", copy: "Start work on the server and return at once; every session's times, log and per-ticket results kept, read back and resumed after a restart.", href: `${LITE_ISSUES}/160` },
+      { title: "Session videos on your laptop", copy: "Demos and the day's video kept in a mounted directory, local disk or NFS and SMB, and downloaded to the laptop, resumable and checked.", href: `${LITE_ISSUES}/161` },
+      { title: "Server credentials you set", copy: "The server's token from an environment variable or a Docker secret, and the config and token in a mounted directory of their own.", href: `${LITE_ISSUES}/197` },
+      { title: "One real day, walked away from", copy: "A local–remote parity table for every command and flag, and a day started from the laptop, read back the next day.", href: `${LITE_ISSUES}/159` },
     ],
   },
 ];

@@ -8,7 +8,7 @@ import { PRICING_NOTE, SOON_GROUPS } from "../coming-soon";
 export const metadata: Metadata = {
   title: "Coming soon — Ouroboros",
   description:
-    "What is not in Ouroboros yet: the features in progress for the first full release, what follows, and pricing.",
+    "What is not in Ouroboros yet: the features in progress for the first full release, what follows, what is next in Ouroboros Lite, and pricing.",
 };
 
 /**
@@ -28,6 +28,7 @@ export default function ComingSoon() {
           </Link>
           <nav className="topnav" aria-label="Site">
             <Link href="/">What ships today</Link>
+            <Link href="/lite">Lite today</Link>
             {SOON_GROUPS.map((g) => (
               <a key={g.id} href={`#${g.id}`}>{g.title}</a>
             ))}
@@ -42,8 +43,9 @@ export default function ComingSoon() {
           <span className="eyebrow">Coming soon</span>
           <h1>Not in the application yet.</h1>
           <p>
-            The <Link href="/">front page</Link> describes only what Ouroboros does today. Everything
-            else is listed here, each item linked to the work that tracks it.
+            The <Link href="/">front page</Link> describes only what Ouroboros does today, and the{" "}
+            <Link href="/lite">Lite page</Link> only what Ouroboros Lite does. Everything else is
+            listed here, each item linked to the work that tracks it.
           </p>
         </section>
 

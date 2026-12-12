@@ -7,6 +7,7 @@ import ThemeToggle from "./theme-toggle";
 import RotatingTagline, { RotatingHeadline } from "./rotating-tagline";
 import ReferenceRunStats from "./reference-run";
 import ReleaseSection, { ReleasePill } from "./release-section";
+import LiteSection from "./lite-section";
 
 const STAGES = [
   { label: "PULL", x: 50, y: 9.8, cls: "hot" },
@@ -218,6 +219,7 @@ export default function Home() {
             <a href="#features">Features</a>
             <a href="#studio">Studio</a>
             <a href="#models">Models</a>
+            <a href="#lite">Lite</a>
             <a href="#compare">Compare</a>
             <a href="#self-hosted">Self-hosted</a>
             <Link href="/coming-soon">Coming soon</Link>
@@ -252,6 +254,7 @@ export default function Home() {
           </p>
           <div className="hero-cta rise d4">
             <a className="btn primary" href={DOCS_URL}>Host it yourself</a>
+            <a className="btn ghost" href="#lite">Or start with Ouroboros Lite ↓</a>
             <a className="btn ghost" href="#compare">See how it compares ↓</a>
           </div>
           <ReferenceRunStats />
@@ -431,6 +434,9 @@ export default function Home() {
           ))}
         </section>
 
+        {/* Ouroboros Lite: the loop as a command-line tool */}
+        <LiteSection />
+
         {/* how it compares */}
         <CompareSection />
 
@@ -503,6 +509,7 @@ export default function Home() {
           <div className="hero-cta">
             <a className="btn primary" href={DOCS_URL}>Read the docs</a>
             <a className="btn ghost" href={REPO_URL} target="_blank" rel="noopener">Source on GitHub</a>
+            <Link className="btn ghost" href="/lite">Try Ouroboros Lite</Link>
             <Link className="btn ghost" href="/coming-soon">What&rsquo;s coming soon</Link>
             <a className="btn ghost" href="https://www.youtube.com/@OuroborosBuild" target="_blank" rel="noopener">Explore our YouTube</a>
           </div>
@@ -530,6 +537,7 @@ export default function Home() {
               <li><a href="#models">Models &amp; your keys</a></li>
               <li><a href="#farm">Build Farm</a></li>
               <li><a href="#verify">PR Verification</a></li>
+              <li><Link href="/lite">Ouroboros Lite</Link></li>
             </ul>
           </div>
           <div>

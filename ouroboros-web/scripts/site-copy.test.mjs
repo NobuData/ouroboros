@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const WEB_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const read = (f) => fs.readFileSync(path.join(WEB_ROOT, f), "utf8");
-const LANDING = ["app/page.tsx", "app/layout.tsx", "app/compare-section.tsx"].map(read).join("\n");
+const LANDING = ["app/page.tsx", "app/layout.tsx", "app/compare-section.tsx", "app/lite-section.tsx"].map(read).join("\n");
+const LITE = ["app/lite.ts", "app/lite/page.tsx", "app/lite-section.tsx"].map(read).join("\n");
 
 test("the landing page makes none of the withdrawn or not-yet-true claims", () => {
   const withdrawn = [
@@ -85,7 +86,50 @@ test("every Coming soon entry links to the work that tracks it", async () => {
   assert.ok(SOON_GROUPS.length >= 2);
   for (const g of SOON_GROUPS) {
     for (const item of g.items) {
-      assert.match(item.href ?? "", /^https:\/\/github\.com\/NobuData\/ouroboros\/issues\/\d+$/, `${item.title} has no tracking link`);
+      assert.match(item.href ?? "", /^https:\/\/github\.com\/NobuData\/ouroboros(-lite)?\/issues\/\d+$/, `${item.title} has no tracking link`);
     }
+  }
+});
+
+// Ouroboros Lite: /lite and the landing page's #lite describe what Lite does today. What Lite's
+// OOE (docs/OOE.md in ouroboros-lite: remote run parity, sessions, artifacts, credentials) plans
+// is on /coming-soon#lite-next and nowhere else.
+test("the Lite pages describe none of Lite's OOE as shipped", () => {
+  const planned = [
+    // RSP1.1 (#162): the server does not serve GET /v1/status yet, so remote status does not work.
+    /--remote[^\n]*status/, /v1\/status/,
+    // Epic 4 (#158): reconnect, re-attach and cancel from the laptop.
+    /\bre-?attach/i, /ouro [^\n]*\b(follow|cancel)\b/,
+    // Epics 8 and 9 (#160, #161): sessions and their artifacts.
+    /\bsessions?\b/i, /OURO_ARTIFACTS_DIR/, /\bdownload/i, /walk away/i,
+    // Epic 10 (#197): the token and the config directory set by you.
+    /OURO_SERVER_TOKEN/, /OURO_CONFIG_DIR/, /Docker secret/i,
+    // Not ticketed; only an idea in Lite's IDEAS.md.
+    /web (client|UI)|\bGUI\b/i, /parallel tickets/i,
+  ];
+  for (const claim of planned) assert.doesNotMatch(LITE, claim, `a Lite page still says ${claim}`);
+});
+
+test("every epic of Lite's OOE is on Coming soon, linked to its parent issue", async () => {
+  const { SOON_GROUPS } = await import("../app/coming-soon.ts");
+  const lite = SOON_GROUPS.find((g) => g.id === "lite-next");
+  assert.ok(lite, "Coming soon has no lite-next group");
+  const epics = ["155", "156", "157", "158", "159", "160", "161", "197"];
+  const linked = lite.items.map((i) => i.href?.match(/ouroboros-lite\/issues\/(\d+)$/)?.[1]);
+  assert.deepEqual([...linked].sort(), [...epics].sort());
+  assert.match(read("app/lite/page.tsx"), /href="\/coming-soon#lite-next"/);
+  assert.match(read("app/lite-section.tsx"), /href="\/coming-soon#lite-next"/);
+});
+
+test("the landing page shows Ouroboros Lite and links its page", async () => {
+  const page = read("app/page.tsx");
+  assert.match(page, /<LiteSection \/>/);
+  assert.match(page, /href="#lite"/);
+  assert.match(page, /href="\/lite"/);
+  const { LITE_FEATURES } = await import("../app/lite.ts");
+  const anchors = [...read("app/lite/page.tsx").matchAll(/id="([\w-]+)"/g)].map((m) => m[1]);
+  for (const f of LITE_FEATURES) {
+    const id = f.href.split("#")[1];
+    assert.ok(f.href.startsWith("/lite#") && anchors.includes(id), `${f.title} links to a missing section ${f.href}`);
   }
 });
