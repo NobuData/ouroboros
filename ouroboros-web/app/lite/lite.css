@@ -425,3 +425,15 @@ footer { border-top: 1px solid var(--border); background: var(--bg0); }
 @media (max-width: 560px) { .lite-commands { grid-template-columns: 1fr; } .lite-commands > div { grid-template-columns: 1fr; gap: 2px; } }
 /* A wide terminal block scrolls inside its frame instead of widening a one-column dive. */
 .dive-copy, .dive-shot { min-width: 0; }
+
+/* The screens of `ouro ui`: two columns of framed screenshots, each with a caption. */
+.lite-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+@media (max-width: 940px) { .lite-shots { grid-template-columns: 1fr; } }
+.lite-shot { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lite-shot .frame img { display: block; width: 100%; height: auto; }
+.lite-shot figcaption { color: var(--mut); font-size: 14.5px; }
+.lite-shot figcaption b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.section-head code, .demo-cap code {
+  font-family: var(--f-mono), monospace; font-size: 0.88em;
+  padding: 1px 6px; border-radius: 5px; background: var(--inset); border: 1px solid var(--border);
+}

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import ThemedLogo from "../themed-logo";
 import ThemeToggle from "../theme-toggle";
 import "./lite.css";
 import {
   CONTACT_URL, LITE_COMMANDS, LITE_DAY, LITE_FEATURES, LITE_INVITE, LITE_PIPELINE, LITE_REPO_URL,
-  OUROBOROS_REPO_URL,
+  LITE_UI_SHOTS, LITE_UI_SHOT_SIZE, LITE_UI_TAGLINE, OUROBOROS_REPO_URL, type LiteUiShot,
 } from "../lite";
 
 export const metadata: Metadata = {
@@ -37,6 +38,37 @@ function Term({ title, children }: { title: string; children: string }) {
       </div>
       <pre>{children}</pre>
     </div>
+  );
+}
+
+/**
+ * A screen of `ouro ui` in a browser frame, in both themes; CSS shows the one that matches
+ * `data-theme`, as it does for the logo.
+ *
+ * @param props.shot - The screen to show.
+ * @returns The framed screenshot with its caption.
+ */
+function UiShot({ shot }: { shot: LiteUiShot }) {
+  return (
+    <figure className="lite-shot reveal">
+      <div className="frame">
+        <div className="chrome">
+          <i /><i /><i />
+          <span className="url">127.0.0.1:7374</span>
+        </div>
+        {(["dark", "light"] as const).map((theme) => (
+          <Image
+            key={theme}
+            className={`logo-${theme}`}
+            src={`/lite/ui-${shot.file}-${theme}.png`}
+            alt={shot.alt}
+            sizes="(max-width: 940px) 100vw, 580px"
+            {...LITE_UI_SHOT_SIZE}
+          />
+        ))}
+      </div>
+      <figcaption><b>{shot.title}</b> {shot.caption}</figcaption>
+    </figure>
   );
 }
 
@@ -141,6 +173,7 @@ export default function LitePage() {
           </Link>
           <nav className="topnav" aria-label="Lite">
             <a href="#day">The day</a>
+            <a href="#ui">UI</a>
             <a href="#pipeline">Pipeline</a>
             <a href="#models">Models</a>
             <a href="#demos">Demos</a>
@@ -161,7 +194,7 @@ export default function LitePage() {
             <span className="release-pill__name">INVITATION ONLY</span>
             The Ouroboros loop, as one command
           </span>
-          <span className="eyebrow rise d1">ouroboros lite — ouro, on your terminal</span>
+          <span className="eyebrow rise d1">ouroboros lite — ouro, in your terminal or your browser</span>
           <h1 className="rise d2">
             Pick tickets in the morning. <em>Read one page in the evening.</em>
           </h1>
@@ -191,6 +224,24 @@ export default function LitePage() {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* the UI */}
+        <section className="section" id="ui" style={{ paddingTop: 0 }}>
+          <div className="wrap">
+            <div className="section-head center">
+              <span className="eyebrow">ouro ui</span>
+              <h2>{LITE_UI_TAGLINE}</h2>
+              <p>
+                <code>ouro ui</code> opens the same tickets, runs, logs and reports in your browser,
+                over the server <code>ouro --remote</code> drives. Start in one, carry on in the other.
+              </p>
+            </div>
+            <div className="lite-shots">
+              {LITE_UI_SHOTS.map((shot) => <UiShot key={shot.file} shot={shot} />)}
+            </div>
+            <p className="demo-cap">The screens of <code>ouro ui</code>, in the theme you picked above.</p>
           </div>
         </section>
 
@@ -385,7 +436,7 @@ export default function LitePage() {
           <div className="wrap">
             <div className="section-head center">
               <span className="eyebrow">The commands</span>
-              <h2>Eleven commands. Each with its own help and examples.</h2>
+              <h2>Twelve commands. Each with its own help and examples.</h2>
               <p>
                 Errors go to stderr with the fix on its own line, ready to copy, and color turns itself
                 off when the output is piped.

@@ -54,6 +54,46 @@ export const LITE_PIPELINE: readonly { step: string; does: string }[] = [
   { step: "validate", does: "carries out the pull request's How to test, step by step" },
 ];
 
+/** The line that says the command line and the page of `ouro ui` do the same work. */
+export const LITE_UI_TAGLINE = "CLI or UI — you decide, the functionality is identical.";
+
+/** One screen of `ouro ui`: a screenshot in both themes, at `/lite/ui-<file>-dark|light.png`. */
+export type LiteUiShot = { file: string; title: string; caption: string; alt: string };
+
+/** Width and height of every `ouro ui` screenshot, in pixels. */
+export const LITE_UI_SHOT_SIZE = { width: 1280, height: 800 } as const;
+
+/**
+ * The screens of `ouro ui` shown on the page. The images are the top 1280×800 of the screenshots
+ * Lite's own UI tests take (`ui/e2e/screenshots/` in ouroboros-lite).
+ */
+export const LITE_UI_SHOTS: readonly LiteUiShot[] = [
+  {
+    file: "overview",
+    title: "Overview",
+    caption: "What the server is doing now: the runner, the queue, and what to resume.",
+    alt: "The Overview screen: a running session with four tickets, each ticket's steps, and the sessions that didn't end ok.",
+  },
+  {
+    file: "tickets",
+    title: "Tickets",
+    caption: "The Order of Execution with each ticket's status. Pick tickets, then start.",
+    alt: "The Tickets screen: a repository's eleven tickets with their size and status, and a row of the OOE that couldn't be read.",
+  },
+  {
+    file: "session",
+    title: "A session",
+    caption: "Every step of every ticket: its agent, model, time and result.",
+    alt: "A session's tickets: ticket #101 with implement, review, fix and validate all ok and its pull request merged; #102 at review.",
+  },
+  {
+    file: "session-live",
+    title: "The log",
+    caption: "The run's own lines, live, as the terminal prints them.",
+    alt: "A session's live log: the same lines ouro run prints, with times.",
+  },
+];
+
 /** One feature of Lite, with the section of the /lite page that covers it. */
 export type LiteFeature = { title: string; copy: string; tags: string[]; href: string };
 
@@ -122,4 +162,5 @@ export const LITE_COMMANDS: readonly { cmd: string; does: string }[] = [
   { cmd: "ouro config", does: "List, get and set the config, checked before it is written" },
   { cmd: "ouro serve", does: "The REST API, on a server" },
   { cmd: "ouro remote", does: "Save a server, then run commands on it" },
+  { cmd: "ouro ui", does: "The same work in your browser, on this machine only" },
 ];

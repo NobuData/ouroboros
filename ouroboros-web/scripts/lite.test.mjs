@@ -1,6 +1,5 @@
-// Ouroboros Lite (/lite) describes what Lite does today. What Lite's OOE (docs/OOE.md in
-// ouroboros-lite: remote run parity, sessions, artifacts, credentials) plans stays in that
-// document. Lite is invitation only and its repository private, so /lite links into the public
+// Ouroboros Lite (/lite) describes what Lite does today, in the terminal and in the page of
+// `ouro ui`. What Lite's OOE (docs/OOE.md in ouroboros-lite) plans stays in that document. Lite is invitation only and its repository private, so /lite links into the public
 // Ouroboros project instead.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -18,12 +17,12 @@ test("the Lite page describes none of Lite's OOE as shipped", () => {
     /--remote[^\n]*status/, /v1\/status/,
     // Epic 4 (#158): reconnect, re-attach and cancel from the laptop.
     /\bre-?attach/i, /ouro [^\n]*\b(follow|cancel)\b/,
-    // Epics 8 and 9 (#160, #161): sessions and their artifacts.
-    /\bsessions?\b/i, /OURO_ARTIFACTS_DIR/, /\bdownload/i, /walk away/i,
+    // Epics 8 and 9 (#160, #161): a session's artifacts. Sessions themselves are in `ouro ui`.
+    /OURO_ARTIFACTS_DIR/, /\bdownload/i, /walk away/i,
     // Epic 10 (#197): the token and the config directory set by you.
     /OURO_SERVER_TOKEN/, /OURO_CONFIG_DIR/, /Docker secret/i,
     // Not ticketed; only an idea in Lite's IDEAS.md.
-    /web (client|UI)|\bGUI\b/i, /parallel tickets/i,
+    /parallel tickets/i,
   ];
   for (const claim of planned) assert.doesNotMatch(LITE, claim, `the Lite page still says ${claim}`);
 });
@@ -54,6 +53,22 @@ test("every Lite feature links to a section of the Lite page", async () => {
   for (const f of LITE_FEATURES) {
     const id = f.href.split("#")[1];
     assert.ok(f.href.startsWith("/lite#") && anchors.includes(id), `${f.title} links to a missing section ${f.href}`);
+  }
+});
+
+test("the Lite page shows ouro ui beside the command line", async () => {
+  const { LITE_UI_SHOTS, LITE_UI_TAGLINE } = await import("../app/lite.ts");
+  assert.equal(LITE_UI_TAGLINE, "CLI or UI — you decide, the functionality is identical.");
+  const page = read("app/lite/page.tsx");
+  assert.match(page, /<h2>\{LITE_UI_TAGLINE\}<\/h2>/);
+  assert.match(page, /id="ui"/);
+  assert.ok(LITE_UI_SHOTS.length > 0);
+  for (const shot of LITE_UI_SHOTS) {
+    assert.ok(shot.alt && shot.caption, `${shot.file} has no alt text or caption`);
+    for (const theme of ["dark", "light"]) {
+      const file = `public/lite/ui-${shot.file}-${theme}.png`;
+      assert.ok(fs.existsSync(path.join(WEB_ROOT, file)), `${file} is missing`);
+    }
   }
 });
 
