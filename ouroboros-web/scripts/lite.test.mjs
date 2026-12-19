@@ -12,19 +12,23 @@ const read = (f) => fs.readFileSync(path.join(WEB_ROOT, f), "utf8");
 const LITE = ["app/lite.ts", "app/lite/page.tsx"].map(read).join("\n");
 
 test("the Lite page describes none of Lite's OOE as shipped", () => {
+  // Lite's open roadmaps (docs/OOE.md and docs/roadmaps/ in ouroboros-lite), as of Lite 0.134.1.
   const planned = [
-    // RSP1.1 (#162): the server does not serve GET /v1/status yet, so remote status does not work.
-    /--remote[^\n]*status/, /v1\/status/,
-    // Epic 4 (#158): reconnect, re-attach and cancel from the laptop.
-    /\bre-?attach/i, /ouro [^\n]*\b(follow|cancel)\b/,
-    // Epics 8 and 9 (#160, #161): a session's artifacts. Sessions themselves are in `ouro ui`.
-    /OURO_ARTIFACTS_DIR/, /\bdownload/i, /walk away/i,
-    // Epic 10 (#197): the token and the config directory set by you.
-    /OURO_SERVER_TOKEN/, /OURO_CONFIG_DIR/, /Docker secret/i,
-    // Not ticketed; only an idea in Lite's IDEAS.md.
-    /parallel tickets/i,
+    // Roadmap 19: a conversation in the page that ends in a roadmap. The current OOE.
+    /research session/i, /save as roadmap/i,
+    // Roadmaps 08, 10, 11, 13, 16, 17, 21 and 22: not started.
+    /stacked branch/i, /several servers/i, /\bfarm\b/i, /lessons/i, /plan step/i, /enterprise/i,
+    /planning studio/i, /epic film/i,
+    // The sandbox leaves the network open: sandbox.network is not ticketed yet.
+    /sandbox\.network/,
   ];
   for (const claim of planned) assert.doesNotMatch(LITE, claim, `the Lite page still says ${claim}`);
+});
+
+test("the Lite page says which protections are off until you turn them on", () => {
+  const page = read("app/lite/page.tsx");
+  assert.match(page, /A container per step<\/b> — opt-in, off by default/);
+  assert.match(page, /What a container doesn&rsquo;t stop/);
 });
 
 test("the Lite page links nothing inside Lite's private repository", () => {
@@ -58,7 +62,7 @@ test("every Lite feature links to a section of the Lite page", async () => {
 
 test("the Lite page shows ouro ui beside the command line", async () => {
   const { LITE_UI_SHOTS, LITE_UI_TAGLINE } = await import("../app/lite.ts");
-  assert.equal(LITE_UI_TAGLINE, "CLI or UI — you decide, the functionality is identical.");
+  assert.equal(LITE_UI_TAGLINE, "CLI or UI — you decide.");
   const page = read("app/lite/page.tsx");
   assert.match(page, /<h2>\{LITE_UI_TAGLINE\}<\/h2>/);
   assert.match(page, /id="ui"/);

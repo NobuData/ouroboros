@@ -125,7 +125,7 @@ html:not([data-theme="light"]) img.logo-light { display: none; }
   white-space: nowrap;
 }
 .topnav a:hover { color: var(--ink); background: var(--glow-soft); }
-@media (max-width: 900px) { .topnav { display: none; } }
+@media (max-width: 1140px) { .topnav { display: none; } .topbar .btn.sm { margin-left: auto !important; } }
 
 .topbar .theme-toggle { flex: none; margin-left: 12px; }
 
@@ -369,7 +369,7 @@ footer { border-top: 1px solid var(--border); background: var(--bg0); }
 .lite-hero { padding-bottom: 40px; }
 .lite-hero .release-pill { cursor: default; }
 .lite-day { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-@media (max-width: 940px) { .lite-day { grid-template-columns: 1fr; } }
+@media (max-width: 940px) { .lite-day { grid-template-columns: minmax(0, 1fr); } }
 .lite-moment {
   display: flex; flex-direction: column; gap: 8px; padding: 24px;
   border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface);
